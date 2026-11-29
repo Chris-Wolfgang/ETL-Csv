@@ -84,6 +84,7 @@ public class CsvFieldFormatterTests
         { nameof(AllTypes.NullCustom), null, "" },
         { nameof(AllTypes.Plain), null, "plain" },
         { nameof(AllTypes.Point), null, "(1,2)" },
+        { nameof(AllTypes.NullTextPoint), null, "" },
     };
 
 
@@ -273,6 +274,8 @@ public class CsvFieldFormatterTests
         public PlainClass Plain { get; set; } = new();
 
         public PlainStruct Point { get; set; } = new(1, 2);
+
+        public NullTextStruct NullTextPoint { get; set; }
     }
 
 
@@ -298,6 +301,14 @@ public class CsvFieldFormatterTests
     public readonly record struct PlainStruct(int X, int Y)
     {
         public override string ToString() => $"({X},{Y})";
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public readonly record struct NullTextStruct
+    {
+        public override string? ToString() => null;
     }
 
 
