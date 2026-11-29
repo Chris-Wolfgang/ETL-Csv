@@ -15,7 +15,7 @@ namespace Wolfgang.Etl.Csv;
 /// <see cref="RunAsync"/> is called.
 /// </summary>
 /// <typeparam name="T">The record type consumed by the loader.</typeparam>
-internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     : ICsvLoaderBuilder<T>
     where T : notnull
 {

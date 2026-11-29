@@ -49,7 +49,7 @@ internal static class CsvRecordBindingFactory
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
     public static CsvRecordBinding GetBinding
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type type
     ) =>
         Cache.GetOrAdd(type, CsvRecordBinding.FromAttributes);
 
@@ -66,7 +66,7 @@ internal static class CsvRecordBindingFactory
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
     public static CsvRecordBinding FromColumnMaps
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type type,
         IReadOnlyList<CsvColumnMap> columnMaps
     )
     {
@@ -104,7 +104,7 @@ internal static class CsvRecordBindingFactory
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
     public static CsvRecordBinding Resolve
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type type,
         IReadOnlyList<CsvColumnMap>? columnMaps
     ) =>
         columnMaps is { Count: > 0 }

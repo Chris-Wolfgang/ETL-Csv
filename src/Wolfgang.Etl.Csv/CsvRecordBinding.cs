@@ -25,7 +25,11 @@ internal sealed class CsvRecordBinding
     // The constructors are found by reflection too; the record types reach here only under the public
     // CsvExtractor / CsvLoader constructors' [RequiresUnreferencedCode].
     [RequiresUnreferencedCode("Reflects over the public constructors of the record type.")]
-    private CsvRecordBinding(Type recordType, IReadOnlyList<CsvMemberBinding> members)
+    private CsvRecordBinding
+    (
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type recordType,
+        IReadOnlyList<CsvMemberBinding> members
+    )
     {
         RecordType = recordType;
         Members = members;
@@ -104,7 +108,7 @@ internal sealed class CsvRecordBinding
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
     public static CsvRecordBinding FromAttributes
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type recordType
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type recordType
     )
     {
         var members = new List<CsvMemberBinding>();
@@ -138,7 +142,7 @@ internal sealed class CsvRecordBinding
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
     public static CsvRecordBinding FromColumnMaps
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type recordType,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type recordType,
         IReadOnlyList<CsvColumnMap> columnMaps
     )
     {
@@ -212,7 +216,7 @@ internal sealed class CsvRecordBinding
     // base property is represented by the most derived declaration.
     private static IEnumerable<PropertyInfo> GetProperties
     (
-        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] Type type
     )
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);

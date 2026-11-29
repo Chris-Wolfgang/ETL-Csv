@@ -55,7 +55,7 @@ public sealed class CsvDiscriminatorBuilder<TBase>
     /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="discriminatorValue"/> is null.</exception>
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; the binding reflects over T's public properties, and over its constructors only under the CsvExtractor / CsvLoader constructors' [RequiresUnreferencedCode].")]
-    public CsvDiscriminatorBuilder<TBase> Map<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public CsvDiscriminatorBuilder<TBase> Map<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         string discriminatorValue,
         IReadOnlyList<CsvColumnMap>? columnMaps = null
