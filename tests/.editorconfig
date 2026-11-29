@@ -59,3 +59,7 @@ dotnet_diagnostic.xUnit2013.severity = none
 dotnet_diagnostic.RS0016.severity = none
 dotnet_diagnostic.RS0017.severity = none
 dotnet_diagnostic.RS0037.severity = none
+
+# xUnit1051: pass TestContext.Current.CancellationToken - an xUnit v3 rule. Tests.Aot (xUnit v3) links the
+# Tests.Unit sources, which also build under xUnit 2 where TestContext.Current does not exist.
+dotnet_diagnostic.xUnit1051.severity = suggestion
