@@ -27,7 +27,7 @@ internal static class CsvValueConverter
         var underlying = Nullable.GetUnderlyingType(type);
         if (underlying is not null)
         {
-            if (text.Length == 0 || IsWhiteSpace(text))
+            if (string.IsNullOrWhiteSpace(text))
             {
                 return null;
             }
@@ -58,6 +58,8 @@ internal static class CsvValueConverter
             case IFormattable formattable:
                 return formattable.ToString(string.IsNullOrEmpty(format) ? null : format, culture);
             default:
+                // object.ToString() is annotated string? from .NET Core 3.0 on; the ?? keeps those TFMs warning-free.
+                // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
                 return value.ToString() ?? string.Empty;
         }
     }
@@ -122,15 +124,15 @@ internal static class CsvValueConverter
         if (type == typeof(DateOnly))
         {
             return format is not null
-                ? DateOnly.ParseExact(text, format, culture, DateTimeStyles.None)
-                : DateOnly.Parse(text, culture, DateTimeStyles.None);
+                ? DateOnly.ParseExact(text, format, culture)
+                : DateOnly.Parse(text, culture);
         }
 
         if (type == typeof(TimeOnly))
         {
             return format is not null
-                ? TimeOnly.ParseExact(text, format, culture, DateTimeStyles.None)
-                : TimeOnly.Parse(text, culture, DateTimeStyles.None);
+                ? TimeOnly.ParseExact(text, format, culture)
+                : TimeOnly.Parse(text, culture);
         }
 #endif
 
@@ -211,26 +213,13 @@ internal static class CsvValueConverter
 
         try
         {
+            // TypeConverter.ConvertFrom takes a nullable context (ITypeDescriptorContext?); no context exists here.
+            // ReSharper disable once AssignNullToNotNullAttribute
             return converter.ConvertFrom(context: null, culture, text)!;
         }
         catch (Exception ex) when (ex is not FormatException)
         {
             throw new FormatException($"'{text}' is not a valid {type.Name}.", ex);
         }
-    }
-
-
-
-    private static bool IsWhiteSpace(string text)
-    {
-        foreach (var c in text)
-        {
-            if (!char.IsWhiteSpace(c))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
