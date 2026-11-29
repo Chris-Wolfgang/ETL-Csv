@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795356311789,
+  "lastUpdate": 1795933069301,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "Mutation score": [
@@ -215,6 +215,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
             "value": 90.46,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "4fad0759d8eac40a66171408aec0234d000d7f97",
+          "message": "chore(deps): bump Microsoft.NET.Test.Sdk to 18.12.0 in net10.0-only test projects (#775)\n\nTakes the working part of Dependabot #771. The netcoreapp3.1/net5.0\nxunit.runner.visualstudio bump (2.4.5 -> 2.8.2) is dropped because 2.5+\nfinds zero tests on netcoreapp3.1, and a Dependabot ignore keeps it from\nbeing proposed again.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-28T20:21:10Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/4fad0759d8eac40a66171408aec0234d000d7f97"
+        },
+        "date": 1795933062111,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
+            "value": 90.85,
             "unit": "%"
           }
         ]
