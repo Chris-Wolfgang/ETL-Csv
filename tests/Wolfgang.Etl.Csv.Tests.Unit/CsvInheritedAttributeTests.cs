@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -104,7 +105,7 @@ public class CsvInheritedAttributeTests
 
 
 
-    private static async Task<string> WriteAsync<T>(T item)
+    private static async Task<string> WriteAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(T item)
         where T : notnull
     {
         using var stream = new MemoryStream();

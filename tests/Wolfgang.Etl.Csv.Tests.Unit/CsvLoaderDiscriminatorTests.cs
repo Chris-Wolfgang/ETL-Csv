@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -16,7 +17,7 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 public class CsvLoaderDiscriminatorTests
 {
-    private static (CsvLoader<T> sut, MemoryStream stream) CreateLoader<T>(CsvDiscriminator<T> discriminator)
+    private static (CsvLoader<T> sut, MemoryStream stream) CreateLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(CsvDiscriminator<T> discriminator)
         where T : notnull
     {
         var stream = new MemoryStream();
@@ -36,7 +37,7 @@ public class CsvLoaderDiscriminatorTests
 
 
 
-    private static async Task<string> LoadAndReadAsync<T>(CsvLoader<T> sut, MemoryStream stream, IEnumerable<T> items)
+    private static async Task<string> LoadAndReadAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(CsvLoader<T> sut, MemoryStream stream, IEnumerable<T> items)
         where T : notnull
     {
         await sut.LoadAsync(items.ToAsyncEnumerable());
