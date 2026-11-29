@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Xunit;
@@ -164,6 +165,7 @@ public class CsvRecordBindingRoundTripTests
 
 
 
+    [StructLayout(LayoutKind.Auto)]
     public record struct PointRecord
     {
         public int X { get; set; }
@@ -178,7 +180,7 @@ public class CsvRecordBindingRoundTripTests
     public sealed class NoPublicConstructorRecord
     {
         [ExcludeFromCodeCoverage] // never called: the binding finds no public constructor
-        private NoPublicConstructorRecord()
+        internal NoPublicConstructorRecord()
         {
         }
 

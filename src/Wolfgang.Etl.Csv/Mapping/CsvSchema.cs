@@ -71,7 +71,7 @@ public sealed class CsvSchema
     /// <returns>The type's mapping as a <see cref="CsvSchema"/>.</returns>
     /// <exception cref="InvalidOperationException"><typeparamref name="T"/> has no mappable public properties.</exception>
     [RequiresUnreferencedCode("Reflects over the public properties of T to build the schema.")]
-    public static CsvSchema For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
+    public static CsvSchema For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>()
     {
         var columns = new List<CsvColumnMap>();
 

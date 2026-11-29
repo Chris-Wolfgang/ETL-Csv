@@ -303,7 +303,7 @@ public class CsvValueConverterTests
 
 
 
-        public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+        public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object? value)
         {
             if (value is not string text || text.Split(';') is not { Length: 2 } parts)
             {

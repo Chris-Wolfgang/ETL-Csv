@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 using CsvHelper;
 
 namespace Wolfgang.Etl.Csv;
@@ -22,6 +21,9 @@ internal sealed class CsvBindingReader
 
 
 
+    /// <summary>
+    /// Resolves the columns of <paramref name="binding"/> against the header of <paramref name="reader"/>.
+    /// </summary>
     /// <param name="binding">The layout to read.</param>
     /// <param name="reader">The reader, positioned after its header (when it has one).</param>
     /// <param name="hasHeader">Whether columns are found by header name.</param>

@@ -37,7 +37,7 @@ namespace Wolfgang.Etl.Csv;
 /// }
 /// </code>
 /// </example>
-public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
+public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] TRecord>
     : ExtractorBase<TRecord, CsvExtractorProgress>
     where TRecord : notnull
 {

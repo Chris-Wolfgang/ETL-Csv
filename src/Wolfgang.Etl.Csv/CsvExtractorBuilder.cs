@@ -16,7 +16,7 @@ namespace Wolfgang.Etl.Csv;
 /// to a generic <see cref="EtlPipeline"/> built from it.
 /// </summary>
 /// <typeparam name="T">The record type produced by the extractor.</typeparam>
-internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     : ICsvExtractorBuilder<T>
     where T : notnull
 {

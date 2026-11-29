@@ -23,12 +23,12 @@ internal static class CsvOptionRules
     /// <exception cref="ArgumentException"><paramref name="delimiter"/> is not one ASCII character.</exception>
     public static char ToSeparator(string? delimiter, string paramName = "Delimiter")
     {
-        if (string.IsNullOrEmpty(delimiter))
+        if (delimiter is null || delimiter.Length == 0)
         {
             throw new ArgumentException("Delimiter must not be null or empty.", paramName);
         }
 
-        if (delimiter!.Length != 1 || delimiter[0] > 127)
+        if (delimiter.Length != 1 || delimiter[0] > 127)
         {
             throw new ArgumentException
             (
