@@ -33,14 +33,14 @@ internal abstract class CsvFieldFormatter
     /// <summary>The formatter for <paramref name="property"/>, which has a public getter.</summary>
     public static CsvFieldFormatter Create(PropertyInfo property)
     {
-        var getter = property.GetMethod;
-        var declaringType = property.DeclaringType;
+        // Every binding member has a public getter (CsvMemberBinding.CanRead), and a property always
+        // has a declaring type.
+        var getter = property.GetMethod!;
+        var declaringType = property.DeclaringType!;
 
         if
         (
             !IsDynamicCodeSupported
-            || getter is null
-            || declaringType is null
             || declaringType.IsValueType
             || declaringType.IsInterface
             || !CanBeTypeArgument(property.PropertyType)
