@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -14,7 +15,7 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 public class CsvExtractorDiscriminatorTests
 {
-    private static CsvExtractor<T> CreateExtractor<T>(string csv, CsvDiscriminator<T> discriminator, bool hasHeader)
+    private static CsvExtractor<T> CreateExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(string csv, CsvDiscriminator<T> discriminator, bool hasHeader)
         where T : notnull
     {
         var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
@@ -27,7 +28,7 @@ public class CsvExtractorDiscriminatorTests
 
 
 
-    private static async Task<List<T>> ReadAllAsync<T>(CsvExtractor<T> sut)
+    private static async Task<List<T>> ReadAllAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(CsvExtractor<T> sut)
         where T : notnull
     {
         var list = new List<T>();
