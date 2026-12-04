@@ -862,6 +862,105 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     }
 
 
+    [Fact]
+    public async Task Extractor_InitialRecordIndex_of_1_is_accepted_and_reads_from_the_first_line()
+    {
+        var source = WriteTempFile("index-one.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+
+        var rows = new List<PersonRecord>();
+        await foreach
+        (
+            var row in EtlPipeline
+                .Create()
+                .CsvExtractor<PersonRecord>(source)
+                .InitialRecordIndex(1)
+                .AsAsyncEnumerable()
+        )
+        {
+            rows.Add(row);
+        }
+
+        Assert.Equal("Alice", Assert.Single(rows).FirstName);
+    }
+
+
+    [Fact]
+    public async Task Path_based_sink_writes_to_a_uniquely_named_sibling_temporary_file_while_running()
+    {
+        var target = Path.Combine(_tempDir, "named-out.csv");
+        var seenDuringRun = new List<string>();
+
+        await EtlPipeline
+            .Create()
+            .From(RecordsThenSnapshotAsync(seenDuringRun))
+            .CsvLoader(target)
+            .RunAsync();
+
+        var name = Assert.Single(seenDuringRun);
+        Assert.Matches(@"^named-out\.csv\.[0-9a-f]{32}\.tmp$", name);
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.tmp"));
+    }
+
+
+    [Fact]
+    public async Task Path_based_sink_whose_loader_rejects_its_options_removes_the_temporary_file()
+    {
+        // The loader constructor rejects an empty delimiter after the temporary file is opened; the
+        // builder must close and delete that file before the exception reaches the caller.
+        using var sourceReader = ReaderOver("FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "rejected-out.csv");
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>
+        (
+            async () => await EtlPipeline
+                .Create()
+                .CsvExtractor(new CsvExtractor<PersonRecord>(sourceReader))
+                .CsvLoader(target)
+                .Delimiter(string.Empty)
+                .RunAsync()
+        );
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(_tempDir, "*.tmp"));
+    }
+
+
+    [Fact]
+    public async Task Writer_based_sink_whose_loader_rejects_its_options_surfaces_the_original_exception()
+    {
+        // No temporary file exists on the writer route; the cleanup must not replace the
+        // constructor's ArgumentException with one of its own.
+        using var sourceReader = ReaderOver("FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+        using var targetWriter = new StreamWriter(new MemoryStream(), Utf8NoBom);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>
+        (
+            async () => await EtlPipeline
+                .Create()
+                .CsvExtractor(new CsvExtractor<PersonRecord>(sourceReader))
+                .CsvLoader(targetWriter)
+                .Delimiter(string.Empty)
+                .RunAsync()
+        );
+
+        Assert.Equal("options", exception.ParamName);
+    }
+
+
+    private async IAsyncEnumerable<PersonRecord> RecordsThenSnapshotAsync(List<string> seen)
+    {
+        yield return new PersonRecord { FirstName = "Alice", LastName = "Smith", Age = 30 };
+
+        await Task.Yield();
+        // Only the loader's temporary file exists at this point: the source is in memory and the
+        // destination is created by the rename after the run.
+        seen.AddRange(Directory.GetFiles(_tempDir).Select(f => Path.GetFileName(f)));
+
+        yield return new PersonRecord { FirstName = "Bob", LastName = "Jones", Age = 25 };
+    }
+
+
     private string WriteTempFile(string name, string content)
     {
         var path = Path.Combine(_tempDir, name);

@@ -20,11 +20,13 @@ internal static class CsvTrimOptionsExtensions
 
         if ((options & CsvTrimOptions.Trim) == CsvTrimOptions.Trim)
         {
+            // Stryker disable once Assignment : each flag is OR-ed at most once into a value that starts at None, so ^= gives the same result as |=
             result |= CsvHelperTrimOptions.Trim;
         }
 
         if ((options & CsvTrimOptions.InsideQuotes) == CsvTrimOptions.InsideQuotes)
         {
+            // Stryker disable once Assignment : each flag is OR-ed at most once into a value that starts at None, so ^= gives the same result as |=
             result |= CsvHelperTrimOptions.InsideQuotes;
         }
 
