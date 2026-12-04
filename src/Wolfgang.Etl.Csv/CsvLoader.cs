@@ -480,6 +480,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // out explicitly: the continuation never captures the caller's SynchronizationContext
         // (real deadlock risk on net462/netstandard targets with sync-over-async consumers).
         var csvWriter = new CsvWriter(_writer, BuildConfiguration(), LeaveOpen);
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await using var csvWriterDisposal = csvWriter.ConfigureAwait(false);
 
         RegisterRecordMap(csvWriter.Context);
@@ -487,10 +488,12 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // A token that is already cancelled must write no header and pull nothing (LoaderBase contract).
         token.ThrowIfCancellationRequested();
 
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await WriteHeaderIfNeededAsync(csvWriter).ConfigureAwait(false);
 
         // Manual enumeration (not `await foreach`) so MaximumItemCount is tested BEFORE the next item
         // is pulled — a one-shot upstream must not lose an item the loader would discard.
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         var enumerator = items.WithCancellation(token).ConfigureAwait(false).GetAsyncEnumerator();
         try
         {
@@ -502,14 +505,18 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
                 // record come from" for an invalid record, since the loader writes rather than reads.
                 var recordNumber = ++_currentRecordNumber;
 
-                if (TrySkipItem()
-                    || !await TryWriteRecordAsync(csvWriter, enumerator.Current, recordNumber).ConfigureAwait(false))
+                if (TrySkipItem())
                 {
                     continue;
                 }
 
-                IncrementCurrentItemCount();
-                CsvLogMessages.LoadedItem(_logger, CurrentItemCount, null);
+                // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+                var written = await TryWriteRecordAsync(csvWriter, enumerator.Current, recordNumber).ConfigureAwait(false);
+                if (written)
+                {
+                    IncrementCurrentItemCount();
+                    CsvLogMessages.LoadedItem(_logger, CurrentItemCount, null);
+                }
             }
         }
         finally
@@ -517,6 +524,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             await enumerator.DisposeAsync();
         }
 
+        // Stryker disable once Statement,Boolean : disposing the CsvWriter just after this flushes it anyway; ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await csvWriter.FlushAsync().ConfigureAwait(false);
 
         CsvLogMessages.LoadingCompleted(_logger, CurrentItemCount, CurrentSkippedItemCount, null);
@@ -524,10 +532,11 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    // True once the skip window is behind us and MaximumItemCount records have been loaded.
+    // True once MaximumItemCount records have been loaded. Records load only after the SkipItemCount
+    // window and MaximumItemCount is at least 1, so reaching the limit implies the skip window is behind us.
     private bool LimitReached()
     {
-        if (CurrentSkippedItemCount < SkipItemCount || CurrentItemCount < MaximumItemCount)
+        if (CurrentItemCount < MaximumItemCount)
         {
             return false;
         }
@@ -571,6 +580,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return false;
         }
 
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await WriteRecordAsync(csvWriter, item, writeAsBase).ConfigureAwait(false);
         return true;
     }
@@ -622,6 +632,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             WriteRecordByRuntimeType(csvWriter, item);
         }
 
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await csvWriter.NextRecordAsync().ConfigureAwait(false);
         UpdateLineNumber(csvWriter);
     }
@@ -677,6 +688,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         }
 
         csvWriter.WriteHeader<TRecord>();
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await csvWriter.NextRecordAsync().ConfigureAwait(false);
         UpdateLineNumber(csvWriter);
     }
@@ -747,6 +759,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         switch (Discriminator.UnknownDiscriminator)
         {
             case CsvDiscriminatorAction.Skip:
+                // Stryker disable once Boolean : the record is skipped (return false), so the caller never reads writeAsBase
                 writeAsBase = false;
                 return false;
 
@@ -773,6 +786,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // Prefer the builder-captured write delegate — CsvWriter.WriteRecord<T> rooted at a compile-time
         // T, so this path is trim/AOT-safe. Only the direct-init discriminator (no captured writers) needs
         // the reflective fallback below.
+        // Stryker disable once Equality : this method runs only when a Discriminator is set; with the check flipped every record takes the reflective fallback, which writes the same output (the captured writer only matters for trimming and AOT)
         if (Discriminator is not null && Discriminator.TryGetWriter(type, out var writer))
         {
             writer(csvWriter, item);
