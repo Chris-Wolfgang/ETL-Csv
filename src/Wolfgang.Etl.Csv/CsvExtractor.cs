@@ -833,6 +833,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
         switch (discriminator.UnknownDiscriminator)
         {
             case CsvDiscriminatorAction.Skip:
+                // Stryker disable once Boolean : with skip left false the caller gets a null record, which its null-record branch counts and skips the same way
                 skip = true;
                 return default;
 
@@ -890,6 +891,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// </summary>
     private void ResetRunCounters()
     {
+        // Stryker disable once Statement : SkipPreambleAsync runs straight after this reset and always writes the line number
         Volatile.Write(ref _currentLineNumber, 0);
         Volatile.Write(ref _currentBadDataCount, 0);
         Volatile.Write(ref _currentInvalidItemCount, 0);
