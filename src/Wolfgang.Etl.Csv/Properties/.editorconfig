@@ -1,0 +1,19 @@
+# InspectCode suppressions for the BCL attribute polyfills in this folder.
+#
+# Each polyfill below must declare the runtime namespace
+# (System.Diagnostics.CodeAnalysis) so the compiler, trimmer and analyzers bind
+# to it on old TFMs and to the real BCL type on new ones; CheckNamespace wants
+# Wolfgang.Etl.Csv.Properties instead. Their getters (Message, MemberTypes,
+# ReturnValue, Category, ...) mirror the BCL attribute API and are read by
+# tooling, never by our own code, so UnusedAutoPropertyAccessor.Global fires.
+#
+# The files already carry `// ReSharper disable` comments for both, but CI's
+# InspectCode honours them only on some runs: the same code on main reported
+# 6 results at ccd5ee1 and 0 at c9727a2 (alerts 146, 148, 149, 521, 1121, 1131
+# flap open/fixed). Severity set here applies on every run.
+#
+# Scoped to the five attribute polyfills by name. AssemblyInfo.cs and any new
+# file in this folder stay fully inspected.
+[{DynamicallyAccessedMembersAttribute,NotNullWhenAttribute,RequiresDynamicCodeAttribute,RequiresUnreferencedCodeAttribute,UnconditionalSuppressMessageAttribute}.cs]
+resharper_check_namespace_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
