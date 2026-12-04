@@ -168,6 +168,7 @@ public class CsvInheritedAttributeTests
     {
         var record = new IgnoreOnlyOverridingRecord { Secret = "s", Id = 7 };
         Assert.Equal("s", record.Secret);
+        Assert.Equal(7, record.Id);
 
         var text = await WriteAsync(record);
 
@@ -179,7 +180,11 @@ public class CsvInheritedAttributeTests
     [Fact]
     public async Task LoadAsync_when_base_and_derived_member_names_concatenate_alike_maps_both()
     {
-        var text = await WriteAsync(new KeyCollisionBaseX { XName = "a", Name = "b" });
+        var record = new KeyCollisionBaseX { XName = "a", Name = "b" };
+        Assert.Equal("a", record.XName);
+        Assert.Equal("b", record.Name);
+
+        var text = await WriteAsync(record);
 
         Assert.Equal("Name,x_name\r\nb,a\r\n", text);
     }
