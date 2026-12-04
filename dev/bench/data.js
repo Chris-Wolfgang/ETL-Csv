@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796409216782,
+  "lastUpdate": 1796411645277,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "BenchmarkDotNet": [
@@ -14398,6 +14398,186 @@ window.BENCHMARK_DATA = {
             "value": 472678263.6666667,
             "unit": "ns",
             "range": "± 5899843.065392615"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com",
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dbc12d6e06b5f7017b75a8fddd98a4d55a74d4d2",
+          "message": "test: kill or annotate 15 Stryker survivors in the pipeline builders (#404) (#785)\n\n- InitialRecordIndex(1) is accepted (the < 1 -> <= 1 survivor).\n- The path-based sink writes to \"<name>.<32 hex>.tmp\" beside the\n  destination (the three temporary-name string survivors).\n- A loader that rejects its options on the path route leaves no\n  temporary file (the Dispose and DeleteQuietly survivors), and on the\n  writer route the caller sees the constructor's ArgumentException, not\n  one from the cleanup (the DeleteQuietly null-path return, no coverage).\n- Stryker disable once comments, each with its reason, on the\n  ValidateOptions calls (the builders have no Schema setter), LeaveOpen,\n  append and ConfigureAwait.\n\nRefs #404\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-04T14:09:26-05:00",
+          "tree_id": "c6b757ea2540bda3321173d0f9a2d12b676567c2",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/dbc12d6e06b5f7017b75a8fddd98a4d55a74d4d2"
+        },
+        "date": 1796411642762,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Extract_Memory(RecordCount: 10000)",
+            "value": 3939327.9453125,
+            "unit": "ns",
+            "range": "± 50098.04651425537"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Load_Memory(RecordCount: 10000)",
+            "value": 3846896.0625,
+            "unit": "ns",
+            "range": "± 58236.948543974744"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 1000)",
+            "value": 985434.90625,
+            "unit": "ns",
+            "range": "± 147064.7325663173"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 1000)",
+            "value": 1248050.40625,
+            "unit": "ns",
+            "range": "± 28812.170665178575"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 1000)",
+            "value": 1201463.2916666667,
+            "unit": "ns",
+            "range": "± 66498.54691727193"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 10000)",
+            "value": 2946225.2369791665,
+            "unit": "ns",
+            "range": "± 5528.617107039205"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 10000)",
+            "value": 5080110.442708333,
+            "unit": "ns",
+            "range": "± 166887.997582393"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 10000)",
+            "value": 3243803.9661458335,
+            "unit": "ns",
+            "range": "± 37136.275782922676"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 100000)",
+            "value": 25066697.5,
+            "unit": "ns",
+            "range": "± 97868.09930645634"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 100000)",
+            "value": 36337591.30769231,
+            "unit": "ns",
+            "range": "± 402829.136723768"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 100000)",
+            "value": 24590366.291666668,
+            "unit": "ns",
+            "range": "± 281679.235526413"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 1000)",
+            "value": 1309119.3984375,
+            "unit": "ns",
+            "range": "± 79603.16906168473"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 1000)",
+            "value": 3343308.7135416665,
+            "unit": "ns",
+            "range": "± 233061.1669352993"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 1000)",
+            "value": 1841698.8125,
+            "unit": "ns",
+            "range": "± 124145.63309851108"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 10000)",
+            "value": 3827872.9140625,
+            "unit": "ns",
+            "range": "± 34507.6112326428"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 10000)",
+            "value": 6765920.916666667,
+            "unit": "ns",
+            "range": "± 315588.5376682649"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 10000)",
+            "value": 4545413.625,
+            "unit": "ns",
+            "range": "± 324559.5731674493"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 100000)",
+            "value": 25324610.09375,
+            "unit": "ns",
+            "range": "± 99634.78055785791"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 100000)",
+            "value": 56383597.333333336,
+            "unit": "ns",
+            "range": "± 1539637.6770692742"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 100000)",
+            "value": 34063016.916666664,
+            "unit": "ns",
+            "range": "± 1684951.4782901823"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 0)",
+            "value": 5176.021141052246,
+            "unit": "ns",
+            "range": "± 415.5426452095821"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1)",
+            "value": 502181.1995442708,
+            "unit": "ns",
+            "range": "± 30078.460533319405"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000)",
+            "value": 929596.3059895834,
+            "unit": "ns",
+            "range": "± 151984.4583804581"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 10000)",
+            "value": 2788463.08203125,
+            "unit": "ns",
+            "range": "± 23201.24560669785"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 100000)",
+            "value": 24747128.520833332,
+            "unit": "ns",
+            "range": "± 1903200.119142254"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000000)",
+            "value": 255638348.55555555,
+            "unit": "ns",
+            "range": "± 1484138.7002835472"
           }
         ]
       }
