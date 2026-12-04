@@ -71,7 +71,19 @@ public static class CsvCheckpointExtensions
         string text;
         // FileShare.Delete lets WriteCheckpointAsync's atomic rename succeed while a reader holds
         // the file (Windows); the reader keeps its snapshot, so no torn read.
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, useAsync: true))
+        using
+        (
+            var stream = new FileStream
+            (
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read | FileShare.Delete,
+                4096,
+                // Stryker disable once Boolean : useAsync picks overlapped or synchronous I/O under the same async API; the bytes read are identical
+                useAsync: true
+            )
+        )
         {
             // A checkpoint holds a single small integer. Cap the size before allocating so a
             // corrupt or accidentally-huge file surfaces as a clean FormatException instead of an
@@ -84,26 +96,37 @@ public static class CsvCheckpointExtensions
                 );
             }
 
-            // Read in one shot via the stream (not StreamReader.ReadToEndAsync) so the token is
-            // forwarded on every TFM.
-            var length = (int)stream.Length;
-            var buffer = new byte[length];
-            var read = 0;
-            while (read < length)
-            {
-                var n = await stream.ReadAsync(buffer, read, length - read, token).ConfigureAwait(false);
-                if (n == 0)
-                {
-                    break;
-                }
-
-                read += n;
-            }
-
-            text = Encoding.UTF8.GetString(buffer, 0, read);
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            text = await ReadTextAsync(stream, token).ConfigureAwait(false);
         }
 
         return ParseCheckpoint(text, path);
+    }
+
+
+    private static async Task<string> ReadTextAsync(FileStream stream, CancellationToken token)
+    {
+        // Read in one shot via the stream (not StreamReader.ReadToEndAsync) so the token is
+        // forwarded on every TFM.
+        var length = (int)stream.Length;
+        var buffer = new byte[length];
+        var read = 0;
+        // != rather than <: read never passes length (each read asks for at most length - read
+        // bytes), and < would leave an equivalent <= mutant that no test can tell apart.
+        while (read != length)
+        {
+            // Stryker disable once Arithmetic,Boolean : a checkpoint is at most 64 bytes and a local FileStream returns it in the first read (read is 0, so length + read == length - read); ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            var n = await stream.ReadAsync(buffer, read, length - read, token).ConfigureAwait(false);
+            // Stryker disable once Block,Statement : only reached if the file shrinks between the Length check and the read, which a test cannot arrange deterministically
+            if (n == 0)
+            {
+                break;
+            }
+
+            read += n;
+        }
+
+        return Encoding.UTF8.GetString(buffer, 0, read);
     }
 
 
@@ -162,19 +185,24 @@ public static class CsvCheckpointExtensions
 
         // A name unique to this call (not a fixed "<path>.tmp"): concurrent writers of the same
         // checkpoint cannot collide, and CreateNew below never opens a file another writer holds.
+        // Stryker disable once String : the temporary file is renamed over path or deleted before this method returns, so no caller can see its name
         var temporaryPath = path + "." + Path.GetRandomFileName() + ".tmp";
         var bytes = Encoding.UTF8.GetBytes(count.ToString(CultureInfo.InvariantCulture));
 
         try
         {
+            // Stryker disable once Boolean : useAsync picks overlapped or synchronous I/O under the same async API; the bytes written are identical
             using var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             await stream.WriteAsync(bytes, 0, bytes.Length, token).ConfigureAwait(false);
+            // Stryker disable once Statement,Boolean : disposing the stream flushes its buffer anyway, and the flush-to-disk below empties it too; ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             await stream.FlushAsync(token).ConfigureAwait(false);
 
             // FlushAsync only empties the FileStream buffer into the OS cache. Force the bytes to the
             // device before the rename so a power loss cannot leave the renamed file empty. There is
             // no async flush-to-disk API, so this one call is synchronous.
 #pragma warning disable CA1849
+            // Stryker disable once Statement,Boolean : flushing the OS cache to the device only matters on power loss, which a test cannot simulate
             stream.Flush(flushToDisk: true);
 #pragma warning restore CA1849
         }
@@ -262,6 +290,7 @@ public static class CsvCheckpointExtensions
             throw new ArgumentNullException(nameof(extractor));
         }
 
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         var count = await ReadCheckpointAsync(path, token).ConfigureAwait(false);
 #pragma warning disable CS0618 // Resume operates on an already-constructed extractor, so the
         // skip count cannot travel through its constructor.

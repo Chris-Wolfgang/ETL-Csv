@@ -341,6 +341,29 @@ public class CsvCheckpointExtensionsTests
 
 
     [Fact]
+    public async Task WriteCheckpointAsync_when_the_token_is_cancelled_throws_OperationCanceledException_before_opening_a_file()
+    {
+        // Exact type: the up-front check throws OperationCanceledException itself. Without it, the
+        // cancellation would surface later from the stream write as a TaskCanceledException.
+        var path = NewTempPath();
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            await Assert.ThrowsAsync<OperationCanceledException>
+            (
+                async () => await CsvCheckpointExtensions.WriteCheckpointAsync(path, 3, cts.Token)
+            );
+        }
+        finally
+        {
+            Cleanup(path);
+        }
+    }
+
+
+    [Fact]
     public async Task WriteCheckpointAsync_leaves_a_stale_fixed_name_tmp_file_alone()
     {
         // A "<path>.tmp" left by an earlier version or another program is not the temp file this

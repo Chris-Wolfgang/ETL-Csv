@@ -107,6 +107,7 @@ public sealed class CsvDiscriminator<TBase>
                 context.RegisterClassMap(map);
             }
 
+            // Stryker disable once Statement : the reflective fallback builds the same maps from the same Mapping and PerTypeColumnMaps, and registering a map for a type again replaces the equivalent one
             return;
         }
 

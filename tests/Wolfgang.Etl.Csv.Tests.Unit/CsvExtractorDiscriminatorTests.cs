@@ -336,6 +336,42 @@ public class CsvExtractorDiscriminatorTests
 
 
 
+    [Fact]
+    public void TryResolveType_when_Mapping_changes_after_the_first_lookup_keeps_the_first_snapshot()
+    {
+        var mapping = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PMT"] = typeof(PaymentRow),
+        };
+        var discriminator = new CsvDiscriminator<LedgerRow> { ColumnIndex = 0, Mapping = mapping };
+
+        Assert.True(discriminator.TryResolveType("PMT", out _));
+
+        mapping["TRL"] = typeof(TrailerRow);
+
+        Assert.False(discriminator.TryResolveType("TRL", out _));
+    }
+
+
+
+    [Fact]
+    public void TryResolveValue_when_Mapping_changes_after_the_first_lookup_keeps_the_first_snapshot()
+    {
+        var mapping = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PMT"] = typeof(PaymentRow),
+        };
+        var discriminator = new CsvDiscriminator<LedgerRow> { ColumnIndex = 0, Mapping = mapping };
+
+        Assert.True(discriminator.TryResolveValue(typeof(PaymentRow), out _));
+
+        mapping["TRL"] = typeof(TrailerRow);
+
+        Assert.False(discriminator.TryResolveValue(typeof(TrailerRow), out _));
+    }
+
+
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
