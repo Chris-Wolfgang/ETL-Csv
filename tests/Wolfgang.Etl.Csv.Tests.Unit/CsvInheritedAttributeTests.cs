@@ -190,15 +190,19 @@ public class CsvInheritedAttributeTests
     public async Task ExtractAsync_when_runtime_ColumnMaps_name_an_inherited_property_binds_it()
     {
         var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes("e,7\n")));
-        var extractor = new CsvExtractor<DerivedRecord>(reader)
-        {
-            HasHeaderRecord = false,
-            ColumnMaps = new[]
+        var extractor = new CsvExtractor<DerivedRecord>
+        (
+            reader,
+            new CsvExtractorOptions<DerivedRecord>
             {
-                new CsvColumnMap(nameof(DerivedRecord.Extra)) { Index = 0 },
-                new CsvColumnMap(nameof(DerivedRecord.Id)) { Index = 1 },
-            },
-        };
+                HasHeaderRecord = false,
+                ColumnMaps = new[]
+                {
+                    new CsvColumnMap(nameof(DerivedRecord.Extra)) { Index = 0 },
+                    new CsvColumnMap(nameof(DerivedRecord.Id)) { Index = 1 },
+                },
+            }
+        );
 
         var items = new List<DerivedRecord>();
         await foreach (var item in extractor.ExtractAsync())
