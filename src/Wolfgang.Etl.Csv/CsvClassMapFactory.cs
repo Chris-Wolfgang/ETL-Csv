@@ -216,6 +216,7 @@ internal static class CsvClassMapFactory
                 );
             }
 
+            // Stryker disable once NullCoalescing : a property always has a DeclaringType, and mapping an inherited property through the reflected type T binds the same member, so no test can tell the two apart
             var memberMap = map.Map(prop.DeclaringType ?? prop.ReflectedType!, prop);
             ApplyColumnSettings(memberMap, col.Index, col.Name, col.Optional, col.Format, col.Default);
         }
