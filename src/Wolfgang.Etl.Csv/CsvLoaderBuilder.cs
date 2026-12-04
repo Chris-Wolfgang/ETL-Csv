@@ -215,6 +215,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
 
         // Validate before opening: StreamWriter(append: false) truncates its target, so options the
         // constructor would reject must not cost the caller a file.
+        // Stryker disable once Statement,String : the builder has no Schema setter, so _options.Schema is always null here and ValidateOptions returns before it reads ColumnMaps or the parameter name; kept for when a Schema setter is added
         CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
 
         // Path-based sink: the builder owns the writer it opens and disposes it after the run
@@ -223,6 +224,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
         // that fails (for example because the source cannot be opened) or is cancelled leaves an
         // existing destination untouched.
         temporaryPath = TemporaryPathFor(_path!);
+        // Stryker disable once Boolean : the temporary path is new for every run (a fresh GUID), so appending and truncating both start from an empty file
         owned = new StreamWriter(temporaryPath, append: false, _encoding);
         return new CsvLoader<T>(owned, _options);
     }
@@ -251,6 +253,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
         try
         {
             // DisposingOwned has closed the temporary file by the time this completes.
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             await sink.RunAsync(progress, token).ConfigureAwait(false);
 
             if (File.Exists(path))

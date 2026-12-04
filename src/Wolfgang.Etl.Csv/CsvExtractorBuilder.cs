@@ -243,6 +243,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
         {
             // Options the extractor constructor would reject fail here, at composition, as they
             // always have — the constructor itself now runs only when the pipeline is enumerated.
+            // Stryker disable once Statement,String : the builder has no Schema setter, so _options.Schema is always null here and ValidateOptions returns before it reads ColumnMaps or the parameter name; kept for when a Schema setter is added
             CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
 
             return _pipeline = EtlPipeline.Create().From(ReadPathAsync());
@@ -265,6 +266,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     private async IAsyncEnumerable<T> ReadPathAsync([EnumeratorCancellation] CancellationToken token = default)
     {
         using var reader = new StreamReader(_path!, _encoding, detectEncodingFromByteOrderMarks: true);
+        // Stryker disable once Boolean : with LeaveOpen false the extractor also disposes the reader, which the using above disposes anyway; disposing a StreamReader twice is a no-op
         var extractor = new CsvExtractor<T>(reader, _options with { LeaveOpen = true });
 
         foreach (var mutation in _mutations)
@@ -272,6 +274,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
             mutation(extractor);
         }
 
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await foreach (var item in extractor.ExtractAsync(token).ConfigureAwait(false))
         {
             yield return item;
