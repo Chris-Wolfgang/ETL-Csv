@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796411645277,
+  "lastUpdate": 1796419581620,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "BenchmarkDotNet": [
@@ -14578,6 +14578,186 @@ window.BENCHMARK_DATA = {
             "value": 255638348.55555555,
             "unit": "ns",
             "range": "± 1484138.7002835472"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com",
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f10f7060e9805d170113144d65cd3756ce42ccd2",
+          "message": "test: kill or annotate 6 of the 11 Stryker survivors in CsvExtractor (#404) (#788)\n\nNew tests pin the physical line number after a skipped preamble in\nprogress, the ErrorPolicy context and BadDataFound, and the bad-data\ncount restarting on a reused extractor. Two equivalent mutants are\nannotated: the line-number reset that SkipPreambleAsync overwrites, and\nskip = true on the unknown-discriminator Skip path.\n\nRefs #404\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-04T16:22:26-05:00",
+          "tree_id": "9fe99f4dfc92eb9450cfd5c78b47dcefe8e27df9",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/f10f7060e9805d170113144d65cd3756ce42ccd2"
+        },
+        "date": 1796419579352,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Extract_Memory(RecordCount: 10000)",
+            "value": 5384171.4921875,
+            "unit": "ns",
+            "range": "± 16363.838995106737"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Load_Memory(RecordCount: 10000)",
+            "value": 5193885.8125,
+            "unit": "ns",
+            "range": "± 19729.536147426028"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 1000)",
+            "value": 1036480.828125,
+            "unit": "ns",
+            "range": "± 114237.69346089066"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 1000)",
+            "value": 1518719.4153645833,
+            "unit": "ns",
+            "range": "± 182240.35734328788"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 1000)",
+            "value": 1455673.0104166667,
+            "unit": "ns",
+            "range": "± 103145.1746333513"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 10000)",
+            "value": 4037854.2135416665,
+            "unit": "ns",
+            "range": "± 17099.933919473908"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 10000)",
+            "value": 6878826.713541667,
+            "unit": "ns",
+            "range": "± 45895.484930236074"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 10000)",
+            "value": 4386148.877604167,
+            "unit": "ns",
+            "range": "± 84708.94140694894"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 100000)",
+            "value": 34235631.777777776,
+            "unit": "ns",
+            "range": "± 132284.91015476565"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 100000)",
+            "value": 69421952,
+            "unit": "ns",
+            "range": "± 926974.5362029908"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 100000)",
+            "value": 35270626.08888889,
+            "unit": "ns",
+            "range": "± 187212.34104402148"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 1000)",
+            "value": 2337109.1979166665,
+            "unit": "ns",
+            "range": "± 931618.2337290348"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 1000)",
+            "value": 3993470.4752604165,
+            "unit": "ns",
+            "range": "± 641053.3662003027"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 1000)",
+            "value": 2535143.8072916665,
+            "unit": "ns",
+            "range": "± 369178.0924231658"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 10000)",
+            "value": 5115187.1328125,
+            "unit": "ns",
+            "range": "± 93327.28432018946"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 10000)",
+            "value": 9254645.005208334,
+            "unit": "ns",
+            "range": "± 900960.2720936775"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 10000)",
+            "value": 7491440.299479167,
+            "unit": "ns",
+            "range": "± 645762.6758495545"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 100000)",
+            "value": 35376174.30952381,
+            "unit": "ns",
+            "range": "± 336747.5753526194"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 100000)",
+            "value": 80448739.33333333,
+            "unit": "ns",
+            "range": "± 11362124.168944648"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 100000)",
+            "value": 45633604.111111104,
+            "unit": "ns",
+            "range": "± 499414.13646350865"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 0)",
+            "value": 5497.167495727539,
+            "unit": "ns",
+            "range": "± 64.82208345013966"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1)",
+            "value": 573530.185546875,
+            "unit": "ns",
+            "range": "± 4462.795959615844"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000)",
+            "value": 949149.8971354166,
+            "unit": "ns",
+            "range": "± 5577.666825840244"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 10000)",
+            "value": 3974111.9192708335,
+            "unit": "ns",
+            "range": "± 22049.3205548784"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 100000)",
+            "value": 33944982.42222222,
+            "unit": "ns",
+            "range": "± 83868.27948004911"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000000)",
+            "value": 335733566.6666667,
+            "unit": "ns",
+            "range": "± 2791170.4225067184"
           }
         ]
       }
