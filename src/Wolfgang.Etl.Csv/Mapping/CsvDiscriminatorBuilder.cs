@@ -46,6 +46,7 @@ public sealed class CsvDiscriminatorBuilder<TBase>
         _columnName = string.IsNullOrWhiteSpace(columnName)
             ? throw new ArgumentException("Column name must not be empty or whitespace.", nameof(columnName))
             : columnName;
+        // Stryker disable once Unary : Build reads _columnIndex only when _columnName is null, which this constructor never leaves it
         _columnIndex = -1;
     }
 
