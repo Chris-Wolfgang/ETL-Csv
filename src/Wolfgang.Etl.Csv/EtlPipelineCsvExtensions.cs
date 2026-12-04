@@ -32,7 +32,7 @@ public static class EtlPipelineCsvExtensions
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this EtlPipeline pipeline,
         string path
@@ -68,7 +68,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="reader"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this EtlPipeline pipeline,
         StreamReader reader
@@ -99,7 +99,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="extractor"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this EtlPipeline pipeline,
         CsvExtractor<T> extractor
@@ -132,7 +132,7 @@ public static class EtlPipelineCsvExtensions
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this IEtlPipeline<T> pipeline,
         string path
@@ -169,7 +169,7 @@ public static class EtlPipelineCsvExtensions
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this IEtlPipeline<T> pipeline,
         StreamWriter writer
@@ -201,7 +201,7 @@ public static class EtlPipelineCsvExtensions
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="loader"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
-    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
+    public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>
     (
         this IEtlPipeline<T> pipeline,
         CsvLoader<T> loader

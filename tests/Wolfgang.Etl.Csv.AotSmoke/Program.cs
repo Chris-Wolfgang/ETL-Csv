@@ -15,8 +15,8 @@ namespace Wolfgang.Etl.Csv.AotSmoke;
 
 /// <summary>
 /// A simple, fully-settable record. <see cref="CsvExtractor{TRecord}"/> annotates its type
-/// parameter with <c>[DynamicallyAccessedMembers(PublicProperties)]</c>, so the trimmer preserves
-/// these properties even under Native AOT.
+/// parameter with <c>[DynamicallyAccessedMembers(PublicProperties | PublicConstructors)]</c>, so the trimmer preserves
+/// these properties and the constructor even under Native AOT.
 /// </summary>
 public sealed class Person
 {
@@ -52,34 +52,16 @@ internal static class Program
             return 1;
         }
 
-        // Phase 2 — the extract/load hot path is [RequiresUnreferencedCode]: CsvHelper builds a
-        // DefaultClassMap<T> via reflection the trimmer can't see, so under AOT it is EXPECTED to
-        // throw MissingMethodException/NotSupportedException. Assert that documented boundary so a
-        // silent change (either direction) is caught. Any OTHER exception type is unexpected and
-        // propagates → non-zero exit → red.
-        try
-        {
-            var count = await RoundTripAsync().ConfigureAwait(false);
-            Console.WriteLine
-            (
-                $"NOTE: extract/load round trip SUCCEEDED under Native AOT ({count} records) — the " +
-                "[RequiresUnreferencedCode] marker may now be removable; review whether the library " +
-                "gained AOT support (e.g. a source-generated class map) and update this smoke."
-            );
+        // Phase 2 — the extract/load round trip. Since the CsvHelper 34 migration (#514) the library
+        // binds records itself: it reflects only over the record type's public properties and
+        // constructors, which the [DynamicallyAccessedMembers(PublicProperties | PublicConstructors)]
+        // annotation on TRecord keeps under the trimmer, so the round trip MUST work under Native AOT.
+        // The entry points stay [RequiresUnreferencedCode] for member types that fall back to a
+        // TypeConverter. Any exception propagates → non-zero exit → red.
+        var count = await RoundTripAsync().ConfigureAwait(false);
+        Console.WriteLine($"OK: extract/load round trip succeeded under Native AOT ({count} records).");
 
-            // Distinct non-zero exit: the workflow only checks the exit code, so an unexpected
-            // success must fail the job too, forcing a deliberate update of this smoke.
-            return 2;
-        }
-        catch (Exception ex) when (ex is MissingMethodException or NotSupportedException)
-        {
-            Console.WriteLine
-            (
-                "OK: extract/load is unavailable under Native AOT exactly as documented " +
-                $"([RequiresUnreferencedCode]) — {ex.GetType().Name}: {ex.Message}"
-            );
-            return 0;
-        }
+        return 0;
     }
 
 
