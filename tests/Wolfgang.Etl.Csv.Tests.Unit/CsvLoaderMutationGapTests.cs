@@ -29,7 +29,7 @@ public sealed class CsvLoaderMutationGapTests
             writer,
             new CsvLoaderOptions<PersonRecord> { LeaveOpen = true, MaximumItemCount = 1 }
         );
-        var source = new TrackingSource(People(3));
+        var source = new TrackingSource();
 
         await sut.LoadAsync(source.ItemsAsync());
 
@@ -86,29 +86,19 @@ public sealed class CsvLoaderMutationGapTests
 
     private sealed class TrackingSource
     {
-        private readonly IEnumerable<PersonRecord> _items;
-
-
-
-        public TrackingSource(IEnumerable<PersonRecord> items)
-        {
-            _items = items;
-        }
-
-
-
         public bool Disposed { get; private set; }
 
 
 
+        // Endless, so the loop only ends when the consumer stops pulling and disposes it.
         public async IAsyncEnumerable<PersonRecord> ItemsAsync()
         {
             try
             {
-                foreach (var item in _items)
+                for (var i = 0; ; i++)
                 {
                     await Task.Yield();
-                    yield return item;
+                    yield return new PersonRecord { FirstName = "P" + i, LastName = "L" + i, Age = 20 + i };
                 }
             }
             finally
