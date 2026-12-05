@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -107,6 +108,70 @@ public sealed class CsvExtractorMutationGapTests
 
 
     [Fact]
+    public async Task ExtractAsync_when_the_file_ends_inside_the_preamble_counts_only_the_lines_read()
+    {
+        // Two lines exist but InitialRecordIndex asks to skip four: the preamble loop must stop at
+        // the end of the file instead of counting lines that are not there.
+        var sut = new CsvExtractor<PersonRecord>
+        (
+            Reader("banner one\nbanner two\n"),
+            new CsvExtractorOptions<PersonRecord> { InitialRecordIndex = 5 }
+        );
+        var progress = new SyncProgress<CsvExtractorProgress>();
+
+        await DrainAsync(sut, progress);
+
+        Assert.Equal(2, progress.LastValue!.CurrentLineNumber);
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_when_SkipItemCount_exceeds_the_rows_skips_only_the_rows_present()
+    {
+        // One data row exists but SkipItemCount is 5: the skip loop must stop at the end of the
+        // file instead of counting rows that are not there.
+        var sut = new CsvExtractor<PersonRecord>
+        (
+            Reader("FirstName,LastName,Age\nAnn,Lee,1\n"),
+            new CsvExtractorOptions<PersonRecord> { SkipItemCount = 5 }
+        );
+        var progress = new SyncProgress<CsvExtractorProgress>();
+
+        await DrainAsync(sut, progress);
+
+        Assert.Equal(1, progress.LastValue!.CurrentSkippedItemCount);
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_when_the_record_constructor_throws_reports_no_column()
+    {
+        // The constructor runs before any field is read, so CsvHelper's CurrentIndex is still -1:
+        // the info must report column -1 with no name or value instead of indexing the row at -1.
+        var reported = new List<CsvReadingExceptionInfo>();
+        var sut = new CsvExtractor<ThrowingConstructorRecord>(Reader("Name\nAnn\n"))
+        {
+            ErrorPolicy = _ => ItemErrorAction.Skip,
+            ReadingExceptionOccurred = reported.Add,
+        };
+
+        await foreach (var _ in sut.ExtractAsync())
+        {
+        }
+
+        var info = Assert.Single(reported);
+        Assert.Equal
+        (
+            (-1, (string?)null, (string?)null),
+            (info.ColumnNumber, info.ColumnName, info.ColumnValue)
+        );
+    }
+
+
+
+    [Fact]
     public async Task ExtractAsync_when_the_extractor_is_reused_restarts_the_bad_data_count()
     {
         var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\nAl\"ice,Smith,30\n"));
@@ -132,5 +197,20 @@ public sealed class CsvExtractorMutationGapTests
         await foreach (var _ in items)
         {
         }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    private sealed class ThrowingConstructorRecord
+    {
+        public ThrowingConstructorRecord()
+        {
+            throw new InvalidOperationException("constructor failure");
+        }
+
+
+
+        public string Name { get; set; } = string.Empty;
     }
 }

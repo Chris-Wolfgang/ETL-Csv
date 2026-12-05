@@ -766,9 +766,15 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     {
         _preambleLineCount = 0;
 
-        while (_preambleLineCount < InitialRecordIndex - 1
-            && await _reader.ReadLineAsync().ConfigureAwait(false) is not null)
+        while (_preambleLineCount < InitialRecordIndex - 1)
         {
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            var line = await _reader.ReadLineAsync().ConfigureAwait(false);
+            if (line is null)
+            {
+                break;
+            }
+
             _preambleLineCount++;
             CsvLogMessages.IgnoredRow(_logger, _preambleLineCount, null);
         }
@@ -781,16 +787,28 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     private async Task PrepareReaderAsync(CsvReader csvReader)
     {
         // Read the header record if present.
-        if (HasHeaderRecord && await csvReader.ReadAsync().ConfigureAwait(false))
+        if (HasHeaderRecord)
         {
-            UpdateLineNumber(csvReader);
-            csvReader.ReadHeader();
-            csvReader.ValidateHeader<TRecord>();
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            var hasHeaderRow = await csvReader.ReadAsync().ConfigureAwait(false);
+            if (hasHeaderRow)
+            {
+                UpdateLineNumber(csvReader);
+                csvReader.ReadHeader();
+                csvReader.ValidateHeader<TRecord>();
+            }
         }
 
         // Honour SkipItemCount.
-        while (CurrentSkippedItemCount < SkipItemCount && await csvReader.ReadAsync().ConfigureAwait(false))
+        while (CurrentSkippedItemCount < SkipItemCount)
         {
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            var hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
+            if (!hasRow)
+            {
+                break;
+            }
+
             UpdateLineNumber(csvReader);
             IncrementCurrentSkippedItemCount();
             CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
