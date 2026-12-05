@@ -948,6 +948,27 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     }
 
 
+    [Fact]
+    public void CsvExtractor_from_existing_extractor_when_a_second_operator_is_applied_does_not_replay_the_builder_settings()
+    {
+        // The first operator materializes the pipeline and applies the recorded settings once.
+        // A second operator must reuse that pipeline, not replay Delimiter(";") over a change the
+        // caller made to the extractor in between.
+        using var sourceReader = ReaderOver("FirstName|LastName|Age\r\nAlice|Smith|30\r\n");
+        var extractor = new CsvExtractor<PersonRecord>(sourceReader);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor(extractor)
+            .Delimiter(";");
+
+        _ = builder.AsAsyncEnumerable();
+        extractor.Delimiter = "|";
+        _ = builder.AsAsyncEnumerable();
+
+        Assert.Equal("|", extractor.Delimiter);
+    }
+
+
     private async IAsyncEnumerable<PersonRecord> RecordsThenSnapshotAsync(List<string> seen)
     {
         yield return new PersonRecord { FirstName = "Alice", LastName = "Smith", Age = 30 };
