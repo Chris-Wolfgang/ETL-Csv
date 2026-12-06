@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795933069301,
+  "lastUpdate": 1796537819720,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "Mutation score": [
@@ -242,6 +242,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
             "value": 90.85,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "10754f2722320eacd2088434a7826e3768bb4c34",
+          "message": "test: kill the last 5 CsvExtractor survivors and the CsvExtractorBuilder cache survivor (#404) (#791)\n\n* test: kill the last 5 CsvExtractor survivors and the CsvExtractorBuilder cache survivor (#404)\n\n- Record whose constructor throws: CsvHelper's CurrentIndex is still -1,\n  which kills the Logical (593) and Conditional (596) mutants in\n  ToCsvReadingExceptionInfo and covers the -1 column number.\n- Hoist the three ConfigureAwait(false) awaits out of the preamble, header\n  and skip conditions into their own statements so each Boolean mutant can\n  be annotated alone without hiding the condition's killed mutants; add\n  tests for the two new end-of-file break paths.\n- A second pipeline operator on a caller-supplied extractor must not\n  replay the builder settings: kills the Pipeline() cache block removal.\n\nRefs #404\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* ci: re-run the PR checks now that the no-changelog label is on the PR\n\nThe opened event fired before gh applied the label, and a re-run reuses that\npayload, so the changelog check needs a new synchronize event.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-05T21:18:48Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/10754f2722320eacd2088434a7826e3768bb4c34"
+        },
+        "date": 1796537798987,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
+            "value": 99.2,
             "unit": "%"
           }
         ]
