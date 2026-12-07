@@ -1,25 +1,25 @@
 Summary
-  Generated on: 11/24/2026 - 12:34:07 AM
-  Coverage date: 11/24/2026 - 12:34:03 AM - 11/24/2026 - 12:34:05 AM
+  Generated on: 12/7/2026 - 6:18:46 PM
+  Coverage date: 12/7/2026 - 6:18:42 PM - 12/7/2026 - 6:18:43 PM
   Parser: MultiReport (2x Cobertura)
   Assemblies: 3
-  Classes: 75
-  Files: 74
+  Classes: 77
+  Files: 76
   Line coverage: 99.7%
-  Covered lines: 5978
-  Uncovered lines: 14
-  Coverable lines: 5992
-  Total lines: 15763
-  Branch coverage: 88.2% (805 of 912)
-  Covered branches: 805
-  Total branches: 912
-  Method coverage: 99.6% (947 of 950)
-  Full method coverage: 99.3% (944 of 950)
-  Covered methods: 947
-  Fully covered methods: 944
-  Total methods: 950
+  Covered lines: 6301
+  Uncovered lines: 13
+  Coverable lines: 6314
+  Total lines: 16544
+  Branch coverage: 89% (828 of 930)
+  Covered branches: 828
+  Total branches: 930
+  Method coverage: 99.6% (992 of 995)
+  Full method coverage: 99.3% (989 of 995)
+  Covered methods: 992
+  Fully covered methods: 989
+  Total methods: 995
 
-Wolfgang.Etl.Csv                                                  98.9%
+Wolfgang.Etl.Csv                                                    99%
   Wolfgang.Etl.Csv.CsvBadDataInfo                                  100%
   Wolfgang.Etl.Csv.CsvCheckpointExtensions                         100%
   Wolfgang.Etl.Csv.CsvClassMapFactory                              100%
@@ -33,7 +33,7 @@ Wolfgang.Etl.Csv                                                  98.9%
   Wolfgang.Etl.Csv.CsvExtractorProgress                            100%
   Wolfgang.Etl.Csv.CsvInvalidRecord<T>                             100%
   Wolfgang.Etl.Csv.CsvLoader<T>                                   99.5%
-  Wolfgang.Etl.Csv.CsvLoaderBuilder<T>                            96.9%
+  Wolfgang.Etl.Csv.CsvLoaderBuilder<T>                            97.9%
   Wolfgang.Etl.Csv.CsvLoaderOptions<T>                             100%
   Wolfgang.Etl.Csv.CsvLoaderProgress                               100%
   Wolfgang.Etl.Csv.CsvLogMessages                                  100%
@@ -62,6 +62,7 @@ Wolfgang.Etl.Csv.Tests.Unit                                        100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvConcurrencyStressTests            100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvCultureInvarianceTests            100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvExtractorDiscriminatorTests       100%
+  Wolfgang.Etl.Csv.Tests.Unit.CsvExtractorMutationGapTests         100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvExtractorPreambleTests            100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvExtractorProgressTests            100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvExtractorTests                    100%
@@ -72,6 +73,7 @@ Wolfgang.Etl.Csv.Tests.Unit                                        100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderDiscriminatorTests          100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderDryRunTests                 100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderLineNumberTests             100%
+  Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderMutationGapTests            100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderProgressTests               100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderTests                       100%
   Wolfgang.Etl.Csv.Tests.Unit.CsvLoaderValidationTests             100%

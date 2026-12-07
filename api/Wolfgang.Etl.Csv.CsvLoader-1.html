@@ -16,17 +16,23 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Csv/new/v0.11.0/apiSpec/new?filename=Wolfgang_Etl_Csv_CsvLoader_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Csv.CsvLoader%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Csv/new/v0.12.0/apiSpec/new?filename=Wolfgang_Etl_Csv_CsvLoader_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Csv.CsvLoader%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -75,7 +81,8 @@
 
 
   <h1 id="Wolfgang_Etl_Csv_CsvLoader_1" data-uid="Wolfgang.Etl.Csv.CsvLoader`1" class="text-break">
-Class CsvLoader&lt;TRecord&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L40"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CsvLoader&lt;TRecord&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -210,11 +217,11 @@ exception when a record cannot be written.</p>
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_System_IO_StreamWriter_Microsoft_Extensions_Logging_ILogger_Wolfgang_Etl_Csv_CsvLoader__0___" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor(System.IO.StreamWriter,Microsoft.Extensions.Logging.ILogger{Wolfgang.Etl.Csv.CsvLoader{`0}})">
-  CsvLoader(StreamWriter, ILogger&lt;CsvLoader&lt;TRecord&gt;&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L99"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CsvLoader(StreamWriter, ILogger&lt;CsvLoader&lt;TRecord&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html">CsvLoader&lt;TRecord&gt;</a> class with diagnostic logging.</p>
@@ -254,11 +261,11 @@ public CsvLoader(StreamWriter streamWriter, ILogger&lt;CsvLoader&lt;TRecord&gt;&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1__ctor_System_IO_StreamWriter_Wolfgang_Etl_Csv_CsvLoaderOptions__0__Microsoft_Extensions_Logging_ILogger_Wolfgang_Etl_Csv_CsvLoader__0___" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.#ctor(System.IO.StreamWriter,Wolfgang.Etl.Csv.CsvLoaderOptions{`0},Microsoft.Extensions.Logging.ILogger{Wolfgang.Etl.Csv.CsvLoader{`0}})">
-  CsvLoader(StreamWriter, CsvLoaderOptions&lt;TRecord&gt;?, ILogger&lt;CsvLoader&lt;TRecord&gt;&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L182"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CsvLoader(StreamWriter, CsvLoaderOptions&lt;TRecord&gt;?, ILogger&lt;CsvLoader&lt;TRecord&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L182"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html">CsvLoader&lt;TRecord&gt;</a> class configured from an
@@ -310,11 +317,11 @@ public CsvLoader(StreamWriter streamWriter, CsvLoaderOptions&lt;TRecord&gt;? opt
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_ColumnMaps_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ColumnMaps*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_ColumnMaps_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ColumnMaps*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_ColumnMaps" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ColumnMaps">
-  ColumnMaps
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L338"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ColumnMaps</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L338"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a runtime column-map collection that overrides any
@@ -349,11 +356,11 @@ bindings; attribute-based mapping is bypassed.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Delimiter_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Delimiter*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Delimiter_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Delimiter*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Delimiter" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Delimiter">
-  Delimiter
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L245"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Delimiter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L245"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the field delimiter. Default is <code>&quot;,&quot;</code>.</p>
@@ -381,11 +388,11 @@ bindings; attribute-based mapping is bypassed.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Discriminator_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Discriminator*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Discriminator_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Discriminator*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Discriminator" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Discriminator">
-  Discriminator
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L364"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Discriminator</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L364"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When set, each record is written using a per-type mapping chosen by its runtime type, so a
@@ -420,11 +427,11 @@ discriminator column as a property of each concrete type if the file must round-
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Encoding_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Encoding*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Encoding_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Encoding*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Encoding" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Encoding">
-  Encoding
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L270"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Encoding</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L270"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the encoding forwarded to CsvHelper's writer configuration.</p>
@@ -461,11 +468,11 @@ and ignore this property.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Escape_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Escape*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Escape_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Escape*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Escape" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Escape">
-  Escape
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L252"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Escape</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L252"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the character used to escape the quote character within a field.</p>
@@ -493,11 +500,11 @@ and ignore this property.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_HasHeaderRecord_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.HasHeaderRecord*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_HasHeaderRecord_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.HasHeaderRecord*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_HasHeaderRecord" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.HasHeaderRecord">
-  HasHeaderRecord
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L277"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HasHeaderRecord</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L277"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether a header record should be written.</p>
@@ -525,11 +532,11 @@ and ignore this property.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_InvalidRecordHandler_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.InvalidRecordHandler*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_InvalidRecordHandler_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.InvalidRecordHandler*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_InvalidRecordHandler" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.InvalidRecordHandler">
-  InvalidRecordHandler
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L395"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvalidRecordHandler</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L395"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional callback invoked for each record that fails validation, before <a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html#Wolfgang_Etl_Csv_CsvLoader_1_OnValidationFailure">OnValidationFailure</a>
@@ -558,11 +565,11 @@ is applied. Use it to log or quarantine invalid rows.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_IsDryRun_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.IsDryRun*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_IsDryRun_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.IsDryRun*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_IsDryRun" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.IsDryRun">
-  IsDryRun
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L410"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsDryRun</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L410"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the load runs as a dry run (the setter is deprecated;
@@ -596,11 +603,11 @@ Use it to validate a pipeline against real data without producing output. Defaul
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_LeaveOpen_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LeaveOpen*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_LeaveOpen_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LeaveOpen*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_LeaveOpen" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LeaveOpen">
-  LeaveOpen
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L291"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LeaveOpen</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L291"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the underlying stream should be left open
@@ -633,11 +640,11 @@ passed into the constructor.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_MaxRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.MaxRecordCount*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_MaxRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.MaxRecordCount*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_MaxRecordCount" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.MaxRecordCount">
-  MaxRecordCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L431"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxRecordCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L431"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the maximum number of records to write.
@@ -666,11 +673,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_NewLine_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.NewLine*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_NewLine_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.NewLine*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_NewLine" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.NewLine">
-  NewLine
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L298"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NewLine</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L298"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the line terminator written between records.</p>
@@ -698,11 +705,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_OnValidationFailure_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.OnValidationFailure*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_OnValidationFailure_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.OnValidationFailure*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_OnValidationFailure" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.OnValidationFailure">
-  OnValidationFailure
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L385"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OnValidationFailure</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L385"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>How a record that fails validation is handled. Defaults to <a class="xref" href="Wolfgang.Etl.Csv.CsvValidationFailureAction.html#Wolfgang_Etl_Csv_CsvValidationFailureAction_Stop">Stop</a>
@@ -731,11 +738,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Quote_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Quote*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Quote_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Quote*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Quote" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Quote">
-  Quote
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L305"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Quote</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L305"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the quote character used to wrap fields when needed.</p>
@@ -763,11 +770,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Schema_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Schema*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Schema_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Schema*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Schema" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Schema">
-  Schema
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L348"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Schema</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L348"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the code-first schema supplied through <a class="xref" href="Wolfgang.Etl.Csv.CsvLoaderOptions-1.html#Wolfgang_Etl_Csv_CsvLoaderOptions_1_Schema">Schema</a>, or
@@ -796,11 +803,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_ShouldQuote_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ShouldQuote*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_ShouldQuote_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ShouldQuote*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_ShouldQuote" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.ShouldQuote">
-  ShouldQuote
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L315"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ShouldQuote</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L315"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a callback that decides whether a field should be quoted.
@@ -829,11 +836,11 @@ When <code>null</code>, the underlying parser's default policy is used.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_SkipRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.SkipRecordCount*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_SkipRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.SkipRecordCount*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_SkipRecordCount" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.SkipRecordCount">
-  SkipRecordCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L418"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SkipRecordCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L418"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the number of records to skip before writing.
@@ -862,11 +869,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_TrimOptions_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.TrimOptions*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_TrimOptions_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.TrimOptions*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_TrimOptions" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.TrimOptions">
-  TrimOptions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L322"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TrimOptions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the trimming options applied while writing.</p>
@@ -894,11 +901,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.LoaderBase&lt;
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Validators_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Validators*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_Validators_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Validators*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_Validators" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.Validators">
-  Validators
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L375"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Validators</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L375"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional per-record validators run before each record is written. A record that fails one or
@@ -932,11 +939,11 @@ more of them is counted in <a class="xref" href="Wolfgang.Etl.Csv.CsvLoaderProgr
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressReport_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressReport*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressReport_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressReport*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressReport" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressReport">
-  CreateProgressReport()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L824"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CreateProgressReport()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L838"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a progress report of type TProgress. This gives the derived class the opportunity to
@@ -966,11 +973,11 @@ implement a custom progress report that is specific to the loading process.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressTimer_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressTimer*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressTimer_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressTimer*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_CreateProgressTimer_System_IProgress_Wolfgang_Etl_Csv_CsvLoaderProgress__" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.CreateProgressTimer(System.IProgress{Wolfgang.Etl.Csv.CsvLoaderProgress})">
-  CreateProgressTimer(IProgress&lt;CsvLoaderProgress&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L836"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CreateProgressTimer(IProgress&lt;CsvLoaderProgress&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L850"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <span class="xref">Wolfgang.Etl.Abstractions.IProgressTimer</span> used to drive progress callbacks.
@@ -1007,11 +1014,11 @@ Override this method in a derived class to inject a custom timer
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvLoader_1_LoadWorkerAsync_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LoadWorkerAsync*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvLoader_1_LoadWorkerAsync_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LoadWorkerAsync*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvLoader_1_LoadWorkerAsync_System_Collections_Generic_IAsyncEnumerable__0__System_Threading_CancellationToken_" data-uid="Wolfgang.Etl.Csv.CsvLoader`1.LoadWorkerAsync(System.Collections.Generic.IAsyncEnumerable{`0},System.Threading.CancellationToken)">
-  LoadWorkerAsync(IAsyncEnumerable&lt;TRecord&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L467"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LoadWorkerAsync(IAsyncEnumerable&lt;TRecord&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L467"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>This method is the core implementation of the loading logic and should be
@@ -1057,7 +1064,7 @@ overridden by derived classes.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L40" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvLoader.cs/#L40" class="edit-link">Edit this page</a>
         </div>
 
 

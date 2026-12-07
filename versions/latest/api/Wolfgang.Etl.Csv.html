@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -105,14 +111,6 @@ known until runtime (for example, layout selected from configuration or a databa
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminatorBuilder-1.html">CsvDiscriminatorBuilder&lt;TBase&gt;</a></dt>
-      <dd><p>Fluent, trim/AOT-safe builder for a <a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html">CsvDiscriminator&lt;TBase&gt;</a>. Each
-<a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminatorBuilder-1.html#Wolfgang_Etl_Csv_CsvDiscriminatorBuilder_1_Map__1_System_String_System_Collections_Generic_IReadOnlyList_Wolfgang_Etl_Csv_CsvColumnMap__">Map&lt;T&gt;(string, IReadOnlyList&lt;CsvColumnMap&gt;?)</a> call names a concrete type generically,
-so the mapping and its per-type <a class="xref" href="Wolfgang.Etl.Csv.CsvColumnMap.html">CsvColumnMap</a>s are resolved with the property metadata
-trimming/AOT needs preserved.</p>
-</dd>
-    </dl>
-    <dl class="jumplist">
       <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html">CsvDiscriminator&lt;TBase&gt;</a></dt>
       <dd><p>Describes how a single CSV file mixes multiple record shapes, keyed by a discriminator column, so a
 <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a> binds each row to the right concrete type and a
@@ -125,6 +123,20 @@ from a <a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html#Wolfgang_E
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminatorBuilder-1.html">CsvDiscriminatorBuilder&lt;TBase&gt;</a></dt>
+      <dd><p>Fluent, trim/AOT-safe builder for a <a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html">CsvDiscriminator&lt;TBase&gt;</a>. Each
+<a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminatorBuilder-1.html#Wolfgang_Etl_Csv_CsvDiscriminatorBuilder_1_Map__1_System_String_System_Collections_Generic_IReadOnlyList_Wolfgang_Etl_Csv_CsvColumnMap__">Map&lt;T&gt;(string, IReadOnlyList&lt;CsvColumnMap&gt;?)</a> call names a concrete type generically,
+so the mapping and its per-type <a class="xref" href="Wolfgang.Etl.Csv.CsvColumnMap.html">CsvColumnMap</a>s are resolved with the property metadata
+trimming/AOT needs preserved.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a></dt>
+      <dd><p>Extracts records of type <code class="typeparamref">TRecord</code> from a CSV stream
+using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvExtractorOptions-1.html">CsvExtractorOptions&lt;TRecord&gt;</a></dt>
       <dd><p>Options for the <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a> constructors.</p>
 </dd>
@@ -132,12 +144,6 @@ from a <a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html#Wolfgang_E
     <dl class="jumplist">
       <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvExtractorProgress.html">CsvExtractorProgress</a></dt>
       <dd><p>Progress report for CSV extraction operations.</p>
-</dd>
-    </dl>
-    <dl class="jumplist">
-      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a></dt>
-      <dd><p>Extracts records of type <code class="typeparamref">TRecord</code> from a CSV stream
-using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -152,6 +158,12 @@ using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html">CsvLoader&lt;TRecord&gt;</a></dt>
+      <dd><p>Loads records of type <code class="typeparamref">TRecord</code> into a CSV stream
+using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvLoaderOptions-1.html">CsvLoaderOptions&lt;TRecord&gt;</a></dt>
       <dd><p>Options for the <a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html">CsvLoader&lt;TRecord&gt;</a> constructors.</p>
 </dd>
@@ -159,12 +171,6 @@ using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvLoaderProgress.html">CsvLoaderProgress</a></dt>
       <dd><p>Progress report for CSV loading operations.</p>
-</dd>
-    </dl>
-    <dl class="jumplist">
-      <dt><a class="xref" href="Wolfgang.Etl.Csv.CsvLoader-1.html">CsvLoader&lt;TRecord&gt;</a></dt>
-      <dd><p>Loads records of type <code class="typeparamref">TRecord</code> into a CSV stream
-using <a href="https://joshclose.github.io/CsvHelper/">CsvHelper</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">

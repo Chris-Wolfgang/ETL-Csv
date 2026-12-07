@@ -16,17 +16,23 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Csv/new/v0.11.0/apiSpec/new?filename=Wolfgang_Etl_Csv_CsvExtractor_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Csv.CsvExtractor%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/Chris-Wolfgang/ETL-Csv/new/v0.12.0/apiSpec/new?filename=Wolfgang_Etl_Csv_CsvExtractor_1.md&amp;value=---%0Auid%3A%20Wolfgang.Etl.Csv.CsvExtractor%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -75,7 +81,8 @@
 
 
   <h1 id="Wolfgang_Etl_Csv_CsvExtractor_1" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1" class="text-break">
-Class CsvExtractor&lt;TRecord&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L41"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CsvExtractor&lt;TRecord&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -220,11 +227,11 @@ conversion exception when a row fails under the default fail-fast <code>ErrorPol
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_System_IO_StreamReader_Microsoft_Extensions_Logging_ILogger_Wolfgang_Etl_Csv_CsvExtractor__0___" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor(System.IO.StreamReader,Microsoft.Extensions.Logging.ILogger{Wolfgang.Etl.Csv.CsvExtractor{`0}})">
-  CsvExtractor(StreamReader, ILogger&lt;CsvExtractor&lt;TRecord&gt;&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L96"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CsvExtractor(StreamReader, ILogger&lt;CsvExtractor&lt;TRecord&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L96"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a> class with diagnostic logging.</p>
@@ -264,11 +271,11 @@ public CsvExtractor(StreamReader streamReader, ILogger&lt;CsvExtractor&lt;TRecor
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1__ctor_System_IO_StreamReader_Wolfgang_Etl_Csv_CsvExtractorOptions__0__Microsoft_Extensions_Logging_ILogger_Wolfgang_Etl_Csv_CsvExtractor__0___" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.#ctor(System.IO.StreamReader,Wolfgang.Etl.Csv.CsvExtractorOptions{`0},Microsoft.Extensions.Logging.ILogger{Wolfgang.Etl.Csv.CsvExtractor{`0}})">
-  CsvExtractor(StreamReader, CsvExtractorOptions&lt;TRecord&gt;?, ILogger&lt;CsvExtractor&lt;TRecord&gt;&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L179"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CsvExtractor(StreamReader, CsvExtractorOptions&lt;TRecord&gt;?, ILogger&lt;CsvExtractor&lt;TRecord&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L179"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html">CsvExtractor&lt;TRecord&gt;</a> class configured from
@@ -320,11 +327,11 @@ public CsvExtractor(StreamReader streamReader, CsvExtractorOptions&lt;TRecord&gt
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_AllowComments_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.AllowComments*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_AllowComments_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.AllowComments*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_AllowComments" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.AllowComments">
-  AllowComments
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L256"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AllowComments</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L256"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether comment lines are allowed.</p>
@@ -352,11 +359,11 @@ public CsvExtractor(StreamReader streamReader, CsvExtractorOptions&lt;TRecord&gt
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_BadDataFound_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.BadDataFound*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_BadDataFound_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.BadDataFound*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_BadDataFound" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.BadDataFound">
-  BadDataFound
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L277"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BadDataFound</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L277"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a callback invoked when the underlying parser detects bad data.
@@ -397,11 +404,11 @@ passed to <code>ExtractAsync</code>.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ColumnMaps_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ColumnMaps*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ColumnMaps_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ColumnMaps*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_ColumnMaps" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ColumnMaps">
-  ColumnMaps
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L429"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ColumnMaps</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L429"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a runtime column-map collection that overrides any
@@ -437,11 +444,11 @@ only source of property-to-column bindings; attribute-based mapping is bypassed.
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Comment_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Comment*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Comment_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Comment*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Comment" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Comment">
-  Comment
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L306"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Comment</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L306"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the character used to mark a comment line.</p>
@@ -469,11 +476,11 @@ only source of property-to-column bindings; attribute-based mapping is bypassed.
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Delimiter_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Delimiter*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Delimiter_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Delimiter*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Delimiter" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Delimiter">
-  Delimiter
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L313"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Delimiter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L313"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the field delimiter. Default is <code>&quot;,&quot;</code>.</p>
@@ -501,11 +508,11 @@ only source of property-to-column bindings; attribute-based mapping is bypassed.
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Discriminator_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Discriminator*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Discriminator_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Discriminator*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Discriminator" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Discriminator">
-  Discriminator
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L452"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Discriminator</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L452"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When set, each row is bound to a concrete record type chosen by a discriminator column, so a
@@ -537,11 +544,11 @@ per <a class="xref" href="Wolfgang.Etl.Csv.CsvDiscriminator-1.html#Wolfgang_Etl_
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Encoding_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Encoding*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Encoding_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Encoding*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Encoding" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Encoding">
-  Encoding
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L337"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Encoding</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L337"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the encoding forwarded to the underlying parser configuration.</p>
@@ -577,11 +584,11 @@ is authoritative. To read a non-default encoding, construct the
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Escape_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Escape*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Escape_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Escape*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Escape" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Escape">
-  Escape
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L320"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Escape</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L320"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the character used to escape the quote character within a field.</p>
@@ -609,11 +616,11 @@ is authoritative. To read a non-default encoding, construct the
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_HasHeaderRecord_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.HasHeaderRecord*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_HasHeaderRecord_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.HasHeaderRecord*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_HasHeaderRecord" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.HasHeaderRecord">
-  HasHeaderRecord
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L344"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HasHeaderRecord</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L344"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the CSV has a header record.</p>
@@ -641,11 +648,11 @@ is authoritative. To read a non-default encoding, construct the
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_IgnoreBlankLines_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.IgnoreBlankLines*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_IgnoreBlankLines_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.IgnoreBlankLines*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_IgnoreBlankLines" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.IgnoreBlankLines">
-  IgnoreBlankLines
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L351"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IgnoreBlankLines</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L351"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether blank lines are skipped.</p>
@@ -673,11 +680,11 @@ is authoritative. To read a non-default encoding, construct the
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_InitialRecordIndex_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InitialRecordIndex*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_InitialRecordIndex_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InitialRecordIndex*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_InitialRecordIndex" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InitialRecordIndex">
-  InitialRecordIndex
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L371"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InitialRecordIndex</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L371"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the 1-based index of the first line the parser will consume from
@@ -721,11 +728,11 @@ and each counts as exactly one line (a quoted field cannot span a line break ins
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_InvalidRecordHandler_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InvalidRecordHandler*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_InvalidRecordHandler_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InvalidRecordHandler*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_InvalidRecordHandler" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.InvalidRecordHandler">
-  InvalidRecordHandler
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L483"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvalidRecordHandler</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L483"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional callback invoked for each record that fails validation, before <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractor-1.html#Wolfgang_Etl_Csv_CsvExtractor_1_OnValidationFailure">OnValidationFailure</a>
@@ -754,11 +761,11 @@ is applied. Use it to log or quarantine invalid rows.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_LeaveOpen_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.LeaveOpen*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_LeaveOpen_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.LeaveOpen*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_LeaveOpen" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.LeaveOpen">
-  LeaveOpen
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L398"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LeaveOpen</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L398"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the underlying stream should be left open
@@ -791,11 +798,11 @@ passed into the constructor.</p>
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_MaxRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.MaxRecordCount*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_MaxRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.MaxRecordCount*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_MaxRecordCount" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.MaxRecordCount">
-  MaxRecordCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L504"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxRecordCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L504"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the maximum number of records to extract.
@@ -824,11 +831,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.ExtractorBase&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_OnValidationFailure_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.OnValidationFailure*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_OnValidationFailure_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.OnValidationFailure*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_OnValidationFailure" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.OnValidationFailure">
-  OnValidationFailure
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L473"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OnValidationFailure</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L473"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>How a record that fails validation is handled. Defaults to <a class="xref" href="Wolfgang.Etl.Csv.CsvValidationFailureAction.html#Wolfgang_Etl_Csv_CsvValidationFailureAction_Stop">Stop</a>
@@ -857,11 +864,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.ExtractorBase&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Quote_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Quote*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Quote_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Quote*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Quote" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Quote">
-  Quote
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L405"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Quote</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L405"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the quote character used to wrap fields.</p>
@@ -889,11 +896,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.ExtractorBase&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ReadingExceptionOccurred_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ReadingExceptionOccurred*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ReadingExceptionOccurred_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ReadingExceptionOccurred*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_ReadingExceptionOccurred" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ReadingExceptionOccurred">
-  ReadingExceptionOccurred
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L298"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReadingExceptionOccurred</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L298"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a callback invoked when the underlying parser raises a
@@ -933,11 +940,11 @@ decides skip-vs-abort: under the default fail-fast policy the exception propagat
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Schema_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Schema*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Schema_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Schema*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Schema" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Schema">
-  Schema
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L439"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Schema</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L439"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the code-first schema supplied through <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractorOptions-1.html#Wolfgang_Etl_Csv_CsvExtractorOptions_1_Schema">Schema</a>, or
@@ -966,11 +973,11 @@ decides skip-vs-abort: under the default fail-fast policy the exception propagat
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_SkipRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.SkipRecordCount*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_SkipRecordCount_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.SkipRecordCount*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_SkipRecordCount" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.SkipRecordCount">
-  SkipRecordCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L491"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SkipRecordCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L491"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the number of records to skip before yielding results.
@@ -999,11 +1006,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.ExtractorBase&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_TrimOptions_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.TrimOptions*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_TrimOptions_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.TrimOptions*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_TrimOptions" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.TrimOptions">
-  TrimOptions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L412"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TrimOptions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L412"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the trimming options applied while reading.</p>
@@ -1031,11 +1038,11 @@ This is an alias for <span class="xref">Wolfgang.Etl.Abstractions.ExtractorBase&
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Validators_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Validators*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_Validators_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Validators*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_Validators" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.Validators">
-  Validators
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L463"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Validators</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L463"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Optional per-record validators run after each row is bound. A record that fails one or more of
@@ -1069,11 +1076,11 @@ them is counted in <a class="xref" href="Wolfgang.Etl.Csv.CsvExtractorProgress.h
 </h2>
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressReport_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressReport*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressReport_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressReport*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressReport" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressReport">
-  CreateProgressReport()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L901"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CreateProgressReport()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L921"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a progress report of type TProgress. This gives the derived class the opportunity to
@@ -1103,11 +1110,11 @@ implement a custom progress report that is specific to the extraction process.</
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressTimer_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressTimer*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressTimer_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressTimer*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_CreateProgressTimer_System_IProgress_Wolfgang_Etl_Csv_CsvExtractorProgress__" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.CreateProgressTimer(System.IProgress{Wolfgang.Etl.Csv.CsvExtractorProgress})">
-  CreateProgressTimer(IProgress&lt;CsvExtractorProgress&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L958"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CreateProgressTimer(IProgress&lt;CsvExtractorProgress&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L978"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <span class="xref">Wolfgang.Etl.Abstractions.IProgressTimer</span> used to drive progress callbacks.
@@ -1144,11 +1151,11 @@ Override this method in a derived class to inject a custom timer
 
 
 
-  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ExtractWorkerAsync_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ExtractWorkerAsync*"></a>
+  <a id="Wolfgang_Etl_Csv_CsvExtractor_1_ExtractWorkerAsync_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ExtractWorkerAsync*" data-overload></a>
 
   <h3 id="Wolfgang_Etl_Csv_CsvExtractor_1_ExtractWorkerAsync_System_Threading_CancellationToken_" data-uid="Wolfgang.Etl.Csv.CsvExtractor`1.ExtractWorkerAsync(System.Threading.CancellationToken)">
-  ExtractWorkerAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L611"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExtractWorkerAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L611"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>This method is the core implementation of the extraction logic and should be
@@ -1190,7 +1197,7 @@ The result may be an empty sequence if no data is available or if the extraction
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.11.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L41" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Chris-Wolfgang/ETL-Csv/blob/v0.12.0/src/Wolfgang.Etl.Csv/CsvExtractor.cs/#L41" class="edit-link">Edit this page</a>
         </div>
 
 

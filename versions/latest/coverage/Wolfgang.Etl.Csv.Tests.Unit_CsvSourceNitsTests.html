@@ -41,7 +41,7 @@
 <table>
 <tr>
 <th>Covered lines:</th>
-<td class="limit-width right" title="112">112</td>
+<td class="limit-width right" title="116">116</td>
 </tr>
 <tr>
 <th>Uncovered lines:</th>
@@ -49,15 +49,15 @@
 </tr>
 <tr>
 <th>Coverable lines:</th>
-<td class="limit-width right" title="112">112</td>
+<td class="limit-width right" title="116">116</td>
 </tr>
 <tr>
 <th>Total lines:</th>
-<td class="limit-width right" title="230">230</td>
+<td class="limit-width right" title="238">238</td>
 </tr>
 <tr>
 <th>Line coverage:</th>
-<td class="limit-width right" title="112 of 112">100%</td>
+<td class="limit-width right" title="116 of 116">100%</td>
 </tr>
 </table>
 </div>
@@ -66,20 +66,20 @@
 <div class="card">
 <div class="card-header">Branch coverage</div>
 <div class="card-body">
-<div class="large cardpercentagebar cardpercentagebar50">50%</div>
+<div class="large">N/A</div>
 <div class="table">
 <table>
 <tr>
 <th>Covered branches:</th>
-<td class="limit-width right" title="1">1</td>
+<td class="limit-width right" title="0">0</td>
 </tr>
 <tr>
 <th>Total branches:</th>
-<td class="limit-width right" title="2">2</td>
+<td class="limit-width right" title="0">0</td>
 </tr>
 <tr>
 <th>Branch coverage:</th>
-<td class="limit-width right" title="1 of 2">50%</td>
+<td class="limit-width right" title="N/A">N/A</td>
 </tr>
 </table>
 </div>
@@ -96,7 +96,7 @@
 </div>
 </div>
 <h1>Coverage history</h1>
-<div class="historychart ct-chart" data-data="historyChartData423788a547c643c497b5a40f2aaf4e04"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="ct-chart" width="1200" height="150" viewBox="0 0 1200 150">
+<div class="historychart ct-chart" data-data="historyChartData8d8760fec5f5410285b6ae203e39f548"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="ct-chart" width="1200" height="150" viewBox="0 0 1200 150">
 <style type="text/css">
         <![CDATA[
         .ct-chart .ct-grid {
@@ -161,11 +161,13 @@
     <text x="45" y="38" class="ct-label">75</text>
     <text x="45" y="13" class="ct-label">100</text>
 </g><g class="ct-series ct-series-a">
-<path d="M50.000,15.000" class="ct-line"></path>
+<path d="M50.000,15.000L1190.000,15.000" class="ct-line"></path>
 <line x1="50.000" y1="15.000" x2="50.010" y2="15.000" class="ct-point"><title>11/24/2026 - 12:34:07 AM&#13;
 Line coverage: 100% (112/112)&#13;
 Branch coverage: 50% (1/2)&#13;
-Total lines: 230</title></line></g>
+Total lines: 230</title></line><line x1="1190.000" y1="15.000" x2="1190.010" y2="15.000" class="ct-point"><title>12/7/2026 - 6:18:45 PM&#13;
+Line coverage: 100% (116/116)&#13;
+Total lines: 238</title></line></g>
 <g class="ct-series ct-series-b">
 <path d="M50.000,65.000" class="ct-line"></path>
 <line x1="50.000" y1="65.000" x2="50.010" y2="65.000" class="ct-point"><title>11/24/2026 - 12:34:07 AM&#13;
@@ -175,13 +177,81 @@ Total lines: 230</title></line></g>
 </svg>
 </div>
 <script type="text/javascript">/* <![CDATA[ */ 
-var historyChartData423788a547c643c497b5a40f2aaf4e04 = {
-    "series" : [[{ 'meta': 0, 'value': 100 }],
-[{ 'meta': 0, 'value': 50 }],
+var historyChartData8d8760fec5f5410285b6ae203e39f548 = {
+    "series" : [[{ 'meta': 0, 'value': 100 }, { 'meta': 1, 'value': 100 }],
+[{ 'meta': 0, 'value': 50 }, { 'meta': 1, 'value': null }],
 [],
 []
 ],
-    "tooltips" : ['<h3>11/24/2026 - 12:34:07 AM</h3><br /><span class="linecoverage"></span> Line coverage: 100% (112/112)<br /><span class="branchcoverage"></span> Branch coverage: 50% (1/2)<br />Total lines: 230']
+    "tooltips" : ['<h3>11/24/2026 - 12:34:07 AM</h3><br /><span class="linecoverage"></span> Line coverage: 100% (112/112)<br /><span class="branchcoverage"></span> Branch coverage: 50% (1/2)<br />Total lines: 230','<h3>12/7/2026 - 6:18:45 PM</h3><br /><span class="linecoverage"></span> Line coverage: 100% (116/116)<br />Total lines: 238']
+};
+ /* ]]> */ </script>
+<h1>Coverage delta</h1>
+<div class="historydiffchart ct-chart" data-data="historyChartData093bb8c7b4014c5a9cd415bed8e686da"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="ct-chart-bar ct-horizontal-bars" width="1200" height="100" viewBox="0 0 1200 100">
+<style type="text/css">
+        <![CDATA[
+        .ct-chart-bar .ct-grid {
+            stroke: rgba(0,0,0,.2);
+            stroke-width: 1px;
+            stroke-dasharray: 2px;
+        }
+
+        .ct-label {
+            fill: rgba(0, 0, 0, 0.4);
+            color: rgba(0, 0, 0, 0.4);
+            font-size: 12px;
+            font-family: sans-serif;
+            text-anchor: end;
+        }
+
+        .ct-bar {fill: none;
+            stroke-width: 10px;
+        }
+
+        .ct-chart .ct-series.ct-series-a .ct-bar {
+            stroke: #c00;
+        }
+
+        .ct-chart .ct-series.ct-series-b .ct-bar {
+            stroke: #1c2298;
+        }
+
+        .ct-chart .ct-series.ct-series-c .ct-bar {
+            stroke: #0aad0a;
+        }
+
+        .ct-chart .ct-series.ct-series-d .ct-bar {
+            stroke: #FF6A00;
+        }
+        ]]>
+</style>
+<title>Coverage delta</title>
+<defs>
+</defs><g class="ct-grids">
+<line x1="50" x2="1190" y1="0" y2="0" class="ct-grid"></line>
+<line x1="50" x2="1190" y1="25" y2="25" class="ct-grid"></line>
+<line x1="50" x2="1190" y1="50" y2="50" class="ct-grid"></line>
+<line x1="50" x2="1190" y1="75" y2="75" class="ct-grid"></line>
+<line x1="50" x2="1190" y1="100" y2="100" class="ct-grid"></line>
+<line x1="50.000" x2="50.000" y1="0" y2="100" class="ct-grid"></line>
+<line x1="1190.000" x2="1190.000" y1="0" y2="100" class="ct-grid"></line>
+</g>
+<g>
+<text x="45" y="10" class="ct-label">1</text>
+<text x="45" y="100" class="ct-label">-1</text>
+</g>
+<g class="ct-series ct-series-a">
+<line x1="600.500" x2="600.500" y1="50" y2="50.000" class="ct-bar"></line>
+</g>
+<g class="ct-series ct-series-b">
+<line x1="613.500" x2="613.500" y1="50" y2="50.000" class="ct-bar"></line>
+</g>
+</svg>
+</div>
+<script type="text/javascript">/* <![CDATA[ */ 
+var historyChartData093bb8c7b4014c5a9cd415bed8e686da = {
+    "minMaxValue" : 1,    "series" : [[{ 'meta': 0, 'value': 0 }],[{ 'meta': 0, 'value': null }],],
+    "tooltips" : ['<h3>Coverage delta</h3><br/>Current: 12/7/2026 - 6:18:45 PM<br/>Previous: 11/24/2026 - 12:34:07 AM<br /><br /><span class="linecoverage"></span> Line coverage: 0%']
 };
  /* ]]> */ </script>
 <h1>Metrics</h1>
@@ -206,9 +276,11 @@ var historyChartData423788a547c643c497b5a40f2aaf4e04 = {
 <tr><td title="Direct_init_discriminator_without_duplicates_resolves_both_directions()"><a href="#file0_line140" class="navigatetohash">Direct_init_discriminator_without_duplicates_resolves_both_directions()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 <tr><td title="Fail_when_caller_mutates_the_reasons_array_afterwards_keeps_the_original_failures()"><a href="#file0_line161" class="navigatetohash">Fail_when_caller_mutates_the_reasons_array_afterwards_keeps_the_original_failures()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 <tr><td title="ExtractAsync_when_a_validator_returns_null_Failures_still_routes_the_invalid_record()"><a href="#file0_line174" class="navigatetohash">ExtractAsync_when_a_validator_returns_null_Failures_still_routes_the_invalid_record()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><a href="#file0_line206" class="navigatetohash">WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a></td><td>50%</td><td>2</td><td>2</td><td>100%</td></tr>
-<tr><td title="&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><a href="#file0_line214" class="navigatetohash">&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="ReaderOver(System.String)"><a href="#file0_line229" class="navigatetohash">ReaderOver(...)</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><a href="#file0_line206" class="navigatetohash">WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><a href="#file0_line210" class="navigatetohash">&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()"><a href="#file0_line224" class="navigatetohash">WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="&lt;WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()"><a href="#file0_line228" class="navigatetohash">&lt;WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="ReaderOver(System.String)"><a href="#file0_line237" class="navigatetohash">ReaderOver(...)</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 </tbody>
 </table>
 </div>
@@ -421,37 +493,45 @@ var historyChartData423788a547c643c497b5a40f2aaf4e04 = {
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line201"></a><code>201</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;[Fact]</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line202"></a><code>202</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;async&nbsp;Task&nbsp;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line203"></a><code>203</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;{</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line204"></a><code>204</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;A&nbsp;directory&nbsp;squatting&nbsp;on&nbsp;the&nbsp;&quot;.tmp&quot;&nbsp;name&nbsp;makes&nbsp;the&nbsp;FileStream&nbsp;open&nbsp;fail&nbsp;inside&nbsp;the&nbsp;guarded</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line204"></a><code>204</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;A&nbsp;checkpoint&nbsp;in&nbsp;a&nbsp;folder&nbsp;that&nbsp;does&nbsp;not&nbsp;exist&nbsp;makes&nbsp;the&nbsp;temp-file&nbsp;open&nbsp;fail&nbsp;inside&nbsp;the&nbsp;guarded</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line205"></a><code>205</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;write;&nbsp;the&nbsp;cleanup&nbsp;path&nbsp;runs&nbsp;(best&nbsp;effort)&nbsp;and&nbsp;the&nbsp;original&nbsp;exception&nbsp;propagates.</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line206"></a><code>206</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;path&nbsp;=&nbsp;Path.Combine(Path.GetTempPath(),&nbsp;&quot;csvchk-&quot;&nbsp;+&nbsp;Guid.NewGuid().ToString(&quot;N&quot;)&nbsp;+&nbsp;&quot;.txt&quot;);</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line207"></a><code>207</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;squatter&nbsp;=&nbsp;Directory.CreateDirectory(path&nbsp;+&nbsp;&quot;.tmp&quot;);</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line208"></a><code>208</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line209"></a><code>209</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;try</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line210"></a><code>210</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line211"></a><code>211</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;Windows&nbsp;reports&nbsp;UnauthorizedAccessException;&nbsp;some&nbsp;Unix&nbsp;runtimes&nbsp;report&nbsp;IOException.</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line212"></a><code>212</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;ex&nbsp;=&nbsp;await&nbsp;Assert.ThrowsAnyAsync&lt;Exception&gt;</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line213"></a><code>213</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line214"></a><code>214</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;async&nbsp;()&nbsp;=&gt;&nbsp;await&nbsp;CsvCheckpointExtensions.WriteCheckpointAsync(path,&nbsp;7)</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line215"></a><code>215</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;);</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line206"></a><code>206</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;path&nbsp;=&nbsp;Path.Combine(Path.GetTempPath(),&nbsp;&quot;csvchk-missing-&quot;&nbsp;+&nbsp;Guid.NewGuid().ToString(&quot;N&quot;),&nbsp;&quot;checkpoint.txt&quot;);</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line207"></a><code>207</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line208"></a><code>208</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;_&nbsp;=&nbsp;await&nbsp;Assert.ThrowsAsync&lt;DirectoryNotFoundException&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line209"></a><code>209</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line210"></a><code>210</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;async&nbsp;()&nbsp;=&gt;&nbsp;await&nbsp;CsvCheckpointExtensions.WriteCheckpointAsync(path,&nbsp;7)</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line211"></a><code>211</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;);</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line212"></a><code>212</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line213"></a><code>213</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Assert.False(File.Exists(path));</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line214"></a><code>214</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line215"></a><code>215</code></td><td></td><td class="lightgray"><code></code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line216"></a><code>216</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Partially covered (1 visits, 1 of 2 branches are covered)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'orange'}}"><td class="orange">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line217"></a><code>217</code></td><td class="percentagebar percentagebar50"><i class="icon-fork"></i></td><td class="lightorange"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Assert.True(ex&nbsp;is&nbsp;UnauthorizedAccessException&nbsp;or&nbsp;IOException,&nbsp;ex.GetType().FullName);</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line218"></a><code>218</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line219"></a><code>219</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Assert.False(File.Exists(path));</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line220"></a><code>220</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line221"></a><code>221</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;finally</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line222"></a><code>222</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line223"></a><code>223</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;squatter.Delete();</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line224"></a><code>224</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
-<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line225"></a><code>225</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line226"></a><code>226</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line227"></a><code>227</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line228"></a><code>228</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (5 visits)" data-coverage="{'AllTestMethods': {'VC': '5', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">5</td><td class="rightmargin right"><a id="file0_line229"></a><code>229</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;private&nbsp;static&nbsp;StreamReader&nbsp;ReaderOver(string&nbsp;content)&nbsp;=&gt;&nbsp;new(new&nbsp;MemoryStream(Utf8NoBom.GetBytes(content)),&nbsp;Utf8NoB</code></td></tr>
-<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line230"></a><code>230</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line217"></a><code>217</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line218"></a><code>218</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;[Fact]</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line219"></a><code>219</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;public&nbsp;async&nbsp;Task&nbsp;WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line220"></a><code>220</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;{</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line221"></a><code>221</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;In&nbsp;a&nbsp;folder&nbsp;that&nbsp;does&nbsp;not&nbsp;exist&nbsp;the&nbsp;cleanup&#39;s&nbsp;File.Delete&nbsp;fails&nbsp;too&nbsp;(on&nbsp;Windows&nbsp;it&nbsp;throws</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line222"></a><code>222</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;DirectoryNotFoundException).&nbsp;That&nbsp;failure&nbsp;is&nbsp;swallowed,&nbsp;so&nbsp;the&nbsp;exception&nbsp;the&nbsp;caller&nbsp;sees&nbsp;is</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line223"></a><code>223</code></td><td></td><td class="lightgray"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;//&nbsp;still&nbsp;the&nbsp;one&nbsp;from&nbsp;opening&nbsp;the&nbsp;temp&nbsp;file,&nbsp;not&nbsp;one&nbsp;from&nbsp;the&nbsp;cleanup.</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line224"></a><code>224</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;path&nbsp;=&nbsp;Path.Combine(Path.GetTempPath(),&nbsp;&quot;csvchk-missing-&quot;&nbsp;+&nbsp;Guid.NewGuid().ToString(&quot;N&quot;),&nbsp;&quot;checkpoint.txt&quot;);</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line225"></a><code>225</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line226"></a><code>226</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;var&nbsp;ex&nbsp;=&nbsp;await&nbsp;Assert.ThrowsAsync&lt;DirectoryNotFoundException&gt;</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line227"></a><code>227</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line228"></a><code>228</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;async&nbsp;()&nbsp;=&gt;&nbsp;await&nbsp;CsvCheckpointExtensions.WriteCheckpointAsync(path,&nbsp;7)</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line229"></a><code>229</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;);</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line230"></a><code>230</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line231"></a><code>231</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Assert.Contains(&quot;FileStream&quot;,&nbsp;ex.StackTrace,&nbsp;StringComparison.Ordinal);</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line232"></a><code>232</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Assert.DoesNotContain(&quot;File.Delete&quot;,&nbsp;ex.StackTrace,&nbsp;StringComparison.Ordinal);</code></td></tr>
+<tr class="coverableline" title="Covered (1 visits)" data-coverage="{'AllTestMethods': {'VC': '1', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">1</td><td class="rightmargin right"><a id="file0_line233"></a><code>233</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;}</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line234"></a><code>234</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line235"></a><code>235</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line236"></a><code>236</code></td><td></td><td class="lightgray"><code></code></td></tr>
+<tr class="coverableline" title="Covered (5 visits)" data-coverage="{'AllTestMethods': {'VC': '5', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">5</td><td class="rightmargin right"><a id="file0_line237"></a><code>237</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;private&nbsp;static&nbsp;StreamReader&nbsp;ReaderOver(string&nbsp;content)&nbsp;=&gt;&nbsp;new(new&nbsp;MemoryStream(Utf8NoBom.GetBytes(content)),&nbsp;Utf8NoB</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line238"></a><code>238</code></td><td></td><td class="lightgray"><code>}</code></td></tr>
 </tbody>
 </table>
 </div>
-<div class="footer">Generated by: ReportGenerator 5.6.0.0<br />11/24/2026 - 12:34:07 AM<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
+<div class="footer">Generated by: ReportGenerator 5.6.2.0<br />12/7/2026 - 6:18:46 PM<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
 <div class="containerright">
 <div class="containerrightfixed">
 <h1>Methods/Properties</h1>
@@ -466,8 +546,10 @@ var historyChartData423788a547c643c497b5a40f2aaf4e04 = {
 <a href="#file0_line161" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - Fail_when_caller_mutates_the_reasons_array_afterwards_keeps_the_original_failures()"><i class="icon-cube"></i>Fail_when_caller_mutates_the_reasons_array_afterwards_keeps_the_original_failures()</a><br />
 <a href="#file0_line174" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - ExtractAsync_when_a_validator_returns_null_Failures_still_routes_the_invalid_record()"><i class="icon-cube"></i>ExtractAsync_when_a_validator_returns_null_Failures_still_routes_the_invalid_record()</a><br />
 <a href="#file0_line206" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><i class="icon-cube"></i>WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a><br />
-<a href="#file0_line214" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - &lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><i class="icon-cube"></i>&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a><br />
-<a href="#file0_line229" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - ReaderOver(System.String)"><i class="icon-cube"></i>ReaderOver(System.String)</a><br />
+<a href="#file0_line210" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - &lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()"><i class="icon-cube"></i>&lt;WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()</a><br />
+<a href="#file0_line224" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()"><i class="icon-cube"></i>WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()</a><br />
+<a href="#file0_line228" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - &lt;WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()"><i class="icon-cube"></i>&lt;WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()</a><br />
+<a href="#file0_line237" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - ReaderOver(System.String)"><i class="icon-cube"></i>ReaderOver(System.String)</a><br />
 <br/></div>
 </div></div>
 <script type="text/javascript" src="class.js"></script>
