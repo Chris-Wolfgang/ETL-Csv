@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 
+## [0.12.0] - 2026-12-07
+
+### Fixed
+
+- `CsvCheckpointExtensions.WriteCheckpointAsync` writes each checkpoint through its own uniquely named temporary file (`<path>.<random>.tmp`) instead of a fixed `<path>.tmp`, so concurrent writers of the same checkpoint no longer collide and a stale temporary file is never reused. (#704)
+
+### Internal
+
+- `PackageValidationBaselineVersion` advances to 0.11.0 now that the package is on the NuGet CDN, so the next release validates its API surface against what actually shipped. (#755)
+
 ## [0.11.0] - 2026-11-23
 
 ### Added
@@ -545,7 +555,8 @@ Initial release.
 - `CsvExtractor<T>` and `CsvLoader<T>` are annotated `[RequiresUnreferencedCode]` — the library is not trim/NativeAOT safe.
 - See [`docs/abi-stability.md`](docs/abi-stability.md) for the SemVer commitment, [`docs/license-audit.md`](docs/license-audit.md) for the 0.1.0 dependency snapshot, [`docs/reproducible-build-verification.md`](docs/reproducible-build-verification.md) for the build-repro recipe.
 
-[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Chris-Wolfgang/ETL-Csv/compare/v0.8.0...v0.9.0
