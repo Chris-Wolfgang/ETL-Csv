@@ -206,9 +206,11 @@ public static class CsvCheckpointExtensions
             stream.Flush(flushToDisk: true);
 #pragma warning restore CA1849
         }
+        // Stryker disable once Equality : the filter only differs from its mutant for an IOException thrown after the temp file exists (disk full, device error), which a test cannot cause; a failed open rethrows the same exception either way
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             // Best effort: a failed or cancelled write must not leave a partial temp file behind either.
+            // Stryker disable once Statement : the temp file only exists here when the write fails after the open (disk full, cancellation mid-write), which a test cannot cause; a failed open leaves nothing to delete
             TryDeleteTemporaryFile(temporaryPath);
             throw;
         }

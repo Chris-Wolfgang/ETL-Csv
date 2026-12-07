@@ -215,5 +215,24 @@ public sealed class CsvSourceNitsTests
 
 
 
+    [Fact]
+    public async Task WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()
+    {
+        // In a folder that does not exist the cleanup's File.Delete fails too (on Windows it throws
+        // DirectoryNotFoundException). That failure is swallowed, so the exception the caller sees is
+        // still the one from opening the temp file, not one from the cleanup.
+        var path = Path.Combine(Path.GetTempPath(), "csvchk-missing-" + Guid.NewGuid().ToString("N"), "checkpoint.txt");
+
+        var ex = await Assert.ThrowsAsync<DirectoryNotFoundException>
+        (
+            async () => await CsvCheckpointExtensions.WriteCheckpointAsync(path, 7)
+        );
+
+        Assert.Contains("FileStream", ex.StackTrace, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.Delete", ex.StackTrace, StringComparison.Ordinal);
+    }
+
+
+
     private static StreamReader ReaderOver(string content) => new(new MemoryStream(Utf8NoBom.GetBytes(content)), Utf8NoBom);
 }
