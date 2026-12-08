@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796537819720,
+  "lastUpdate": 1796760757792,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "Mutation score": [
@@ -269,6 +269,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
             "value": 99.2,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "75582ccc77bf4b8024d1f53a0faf15196dffc4d6",
+          "message": "chore(pack): advance PackageValidation baseline to 0.12.0 (#796)\n\nThe release is on nuget.org, so the next release validates its API surface\nagainst what actually shipped.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T03:22:07Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/75582ccc77bf4b8024d1f53a0faf15196dffc4d6"
+        },
+        "date": 1796760751625,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
+            "value": 99.6,
             "unit": "%"
           }
         ]
