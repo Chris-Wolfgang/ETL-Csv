@@ -16,7 +16,7 @@ Wolfgang.Etl.Abstractions. They stream CSV into and out of strongly-typed record
 - Polymorphic rows via `CsvDiscriminator<TBase>`, and streaming record validation
 - `ErrorPolicy` to skip or abort on rows that fail to parse
 - Resumable extraction through checkpoints
-- Multi-targeted from net462 to net10.0
+- Multi-targeted from net462 to net11.0
 
 ## Getting Help
 
