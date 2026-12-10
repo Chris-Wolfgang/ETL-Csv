@@ -9,7 +9,7 @@ without exposing its types on the public surface.
 
 ## Layout
 
-- `src/Wolfgang.Etl.Csv/` — the library (multi-targeted: net462, netstandard2.0/2.1, net5.0–net8.0, net10.0)
+- `src/Wolfgang.Etl.Csv/` — the library (multi-targeted: net462, netstandard2.0/2.1, net5.0–net8.0, net10.0, net11.0)
 - `tests/Wolfgang.Etl.Csv.Tests.Unit/` — xUnit tests, built on the `Wolfgang.Etl.TestKit.Xunit` contract base classes
 - `tests/Wolfgang.Etl.Csv.AotSmoke/` — NativeAOT boundary check (Linux only, not in the solution)
 - `tests/Wolfgang.Etl.Csv.Tests.SourceLink/` — symbol-package checks
