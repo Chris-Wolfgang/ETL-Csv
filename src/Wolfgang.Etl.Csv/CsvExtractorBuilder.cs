@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -243,6 +243,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
         {
             // Options the extractor constructor would reject fail here, at composition, as they
             // always have — the constructor itself now runs only when the pipeline is enumerated.
+            CsvExtractor<T>.ValidateOptionValues(_options);
             // Stryker disable once Statement,String : the builder has no Schema setter, so _options.Schema is always null here and ValidateOptions returns before it reads ColumnMaps or the parameter name; kept for when a Schema setter is added
             CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
 

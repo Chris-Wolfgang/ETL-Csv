@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -221,24 +221,11 @@ public static class CsvCheckpointExtensions
 
     private static void ReplaceDestination(string temporaryPath, string path)
     {
-        // Atomic replace. File.Move's overwrite overload is only on the modern runtime targets;
-        // on net462 / netstandard fall back to File.Replace (atomic when the destination exists)
-        // or a plain Move for the very first write. If the replace itself fails (destination
+        // Atomic replace (see AtomicFile.MoveOverwrite). If the replace itself fails (destination
         // locked, permissions), clean up the temp file so no stray temp file is left behind.
         try
         {
-#if NET8_0_OR_GREATER
-            File.Move(temporaryPath, path, overwrite: true);
-#else
-            if (File.Exists(path))
-            {
-                File.Replace(temporaryPath, path, destinationBackupFileName: null);
-            }
-            else
-            {
-                File.Move(temporaryPath, path);
-            }
-#endif
+            AtomicFile.MoveOverwrite(temporaryPath, path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

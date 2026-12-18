@@ -237,7 +237,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
     // not name the option (an empty Delimiter is an IndexOutOfRangeException; a name-based
     // Discriminator without a header row raises a CsvHelper ReaderException that ErrorPolicy can swallow).
-    private static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
+    internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
         {
@@ -321,7 +321,15 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     private string _delimiter = ",";
 
     /// <summary>Gets or sets the field delimiter. Default is <c>","</c>.</summary>
-    public string Delimiter { get => _delimiter; [Obsolete("Configure Delimiter through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _delimiter = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string Delimiter
+    {
+        get => _delimiter;
+        [Obsolete("Configure Delimiter through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _delimiter = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("Delimiter must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
