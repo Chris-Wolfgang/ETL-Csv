@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797608694696,
+  "lastUpdate": 1797610595562,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "BenchmarkDotNet": [
@@ -16018,6 +16018,186 @@ window.BENCHMARK_DATA = {
             "value": 298026296.3333333,
             "unit": "ns",
             "range": "± 1394196.505062713"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com",
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ab5581d313e9c10691aadd873fd92ce8c4cd8765",
+          "message": "ci: close fail-open gates and fix stale comments in protected CI config and gate scripts (#864)\n\n* ci: close fail-open gates and fix stale comments in protected CI config and gate scripts\n\n- DevSkim (pr.yaml + build-pr.ps1): SARIF output; ANY finding fails, as does a missing or\n  unparseable results file. Before, only text matching error/critical/high failed. (#825)\n- Protected Files Guard: capture the PR-files listing and fail when it errors or is empty, instead\n  of passing through a process substitution that hides the failure. (#826)\n- pr-benchmarks: write the delta to the job summary, and skip the comment upsert on fork PRs, whose\n  read-only token failed the job. (#836)\n- shadow.yaml: find the tracking issue by exact title, not an unquoted search. (#856)\n- release.yaml: trigger-docs waits for publish-nuget (a release with no packages still deploys\n  docs); the stray \"Publish to NuGet\" / \"Build and deploy documentation\" comments sit on their\n  jobs. (#831)\n- build-pr.ps1: fail when a test project's TFMs cannot be evaluated, when tests ran on a\n  coverage-collecting TFM but no coverage file exists, and when a ran assembly has no coverage row,\n  mirroring pr.yaml (#843); verify the gitleaks archive SHA-256 per platform and check the download\n  and extraction exit codes (#851).\n- changelog.ps1: take the PR number from a trailing \"(#N)\" or \"Merge pull request #N\" before the\n  first \"#N\" in the subject. (#853)\n- sourcelink.yaml / third-party-notices.ps1: describe the SDK's built-in SourceLink. (#852)\n- src .editorconfig: drop the RCS1194 suppression for CsvValidationException (it now has the standard\n  constructors) and the passed 2026-12-15 removal date (#813); tests/.editorconfig: the xUnit1051\n  note says the setting is inert here (#820).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* ci: take the strict DevSkim change (#825) back out of this PR\n\nFailing on any DevSkim finding turns this PR red: it surfaces four findings already on main\n(pr.yaml:83 DS173237 on the pinned GITLEAKS_SHA256, cross-platform-differential.yaml:64 and\nlicense-audit/url-license-mappings.json:3 DS137138, samples/Wolfgang.Etl.Csv.Shadow/Program.cs:240\nDS148264) plus DS173237 on the new gitleaks SHA-256 pins in build-pr.ps1. Which rules or paths to\nexclude is a decision for #825; restore pr.yaml and the build-pr.ps1 DevSkim step to main.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-18T11:13:01-05:00",
+          "tree_id": "a24177e87c5e36e85259ba95d24889effe18f323",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/ab5581d313e9c10691aadd873fd92ce8c4cd8765"
+        },
+        "date": 1797610591611,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Extract_Memory(RecordCount: 10000)",
+            "value": 5293505.1640625,
+            "unit": "ns",
+            "range": "± 23379.122231851394"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.DateTimeBenchmarks.Load_Memory(RecordCount: 10000)",
+            "value": 4965376.2265625,
+            "unit": "ns",
+            "range": "± 20738.812641925164"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 1000)",
+            "value": 1118909.48828125,
+            "unit": "ns",
+            "range": "± 78680.08756425879"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 1000)",
+            "value": 1525823.7669270833,
+            "unit": "ns",
+            "range": "± 188067.7220955447"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 1000)",
+            "value": 1389749.7447916667,
+            "unit": "ns",
+            "range": "± 51202.41267573848"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 10000)",
+            "value": 4012323.9609375,
+            "unit": "ns",
+            "range": "± 6298.80948487552"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 10000)",
+            "value": 6802252.140625,
+            "unit": "ns",
+            "range": "± 121913.83719404145"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 10000)",
+            "value": 4319007.390625,
+            "unit": "ns",
+            "range": "± 43429.02216236074"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.Memory_TextReader(RecordCount: 100000)",
+            "value": 34981775.35555556,
+            "unit": "ns",
+            "range": "± 147160.8291308579"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_1KB(RecordCount: 100000)",
+            "value": 62654113.55555556,
+            "unit": "ns",
+            "range": "± 2806832.3731053383"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.ExtractorBenchmarks.File_TextReader_64KB(RecordCount: 100000)",
+            "value": 35489166.77777778,
+            "unit": "ns",
+            "range": "± 1060592.0469212597"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 1000)",
+            "value": 1665093.2734375,
+            "unit": "ns",
+            "range": "± 47642.39116714713"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 1000)",
+            "value": 2912823.8046875,
+            "unit": "ns",
+            "range": "± 430383.73202767124"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 1000)",
+            "value": 3697100.3984375,
+            "unit": "ns",
+            "range": "± 1171538.0594071497"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 10000)",
+            "value": 5195384.270833333,
+            "unit": "ns",
+            "range": "± 11566.842264550069"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 10000)",
+            "value": 8588064.09375,
+            "unit": "ns",
+            "range": "± 143890.6256092045"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 10000)",
+            "value": 5858566.307291667,
+            "unit": "ns",
+            "range": "± 91755.95500361848"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.Memory_TextWriter(RecordCount: 100000)",
+            "value": 36394305.28571429,
+            "unit": "ns",
+            "range": "± 83619.90989417057"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_1KB(RecordCount: 100000)",
+            "value": 82114438.16666667,
+            "unit": "ns",
+            "range": "± 1782805.974351551"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.LoaderBenchmarks.File_TextWriter_64KB(RecordCount: 100000)",
+            "value": 47172503.666666664,
+            "unit": "ns",
+            "range": "± 1087780.4405409421"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 0)",
+            "value": 5938.003125508626,
+            "unit": "ns",
+            "range": "± 150.56548893886531"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1)",
+            "value": 579703.1624348959,
+            "unit": "ns",
+            "range": "± 8546.839730242014"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000)",
+            "value": 960629.2506510416,
+            "unit": "ns",
+            "range": "± 3525.3921434647295"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 10000)",
+            "value": 3996629.8984375,
+            "unit": "ns",
+            "range": "± 21346.3237766675"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 100000)",
+            "value": 35074447.311111115,
+            "unit": "ns",
+            "range": "± 238222.25937989782"
+          },
+          {
+            "name": "Wolfgang.Etl.Csv.Benchmarks.MemoryDeltaBenchmarks.Extract_MemoryDelta(RecordCount: 1000000)",
+            "value": 341629593,
+            "unit": "ns",
+            "range": "± 3579998.9939832385"
           }
         ]
       }
