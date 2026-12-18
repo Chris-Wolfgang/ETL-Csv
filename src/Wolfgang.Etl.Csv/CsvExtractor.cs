@@ -873,7 +873,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             return;
         }
 
-        if (csvReader.GetFieldIndex(columnName, 0, isTryGet: true) < 0)
+        if (csvReader.GetFieldIndex(columnName, isTryGet: true) < 0)
         {
             throw new InvalidOperationException
             (
