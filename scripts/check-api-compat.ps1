@@ -101,6 +101,11 @@ if (-not $baselineDll)
 # Build current.
 Write-Host "Building current ($ProjectPath, $TargetFramework)..."
 dotnet build $ProjectPath -c Release -f $TargetFramework | Out-Host
+if ($LASTEXITCODE -ne 0)
+{
+    # Without this check a failed build fell through to whatever stale DLL was already in bin/.
+    throw "dotnet build failed (exit code $LASTEXITCODE); not comparing a stale assembly."
+}
 $currentDir = Split-Path $ProjectPath -Parent
 $currentDll = Join-Path $currentDir "bin/Release/$TargetFramework/Wolfgang.Etl.Csv.dll"
 
