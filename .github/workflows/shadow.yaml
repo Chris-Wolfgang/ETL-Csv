@@ -90,7 +90,9 @@ jobs:
             echo
             cat shadow-summary.md
           } > issue-body.md
-          existing=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number // empty')
+          # Exact title match: an unquoted search matches any issue that merely shares the words.
+          existing=$(TITLE="$title" gh issue list --state open --limit 1000 --json number,title \
+            --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body-file issue-body.md
           else

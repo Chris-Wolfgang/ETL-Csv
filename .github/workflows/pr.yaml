@@ -2523,35 +2523,38 @@ jobs:
         run: |
           dotnet devskim analyze \
             --source-code . \
-            --file-format text \
-            --output-file devskim-results.txt \
+            --file-format sarif \
+            --output-file devskim-results.sarif \
             --ignore-rule-ids DS176209 \
             --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
 
       - name: Display security scan results
         if: always()
         run: |
-          if [ -f devskim-results.txt ]; then
-            echo "=========================================="
-            echo "DevSkim Security Scan Results"
-            echo "=========================================="
-            cat devskim-results.txt
-            echo ""
-
-            if grep -qi "error\|critical\|high" devskim-results.txt; then
-              echo "❌ Security issues detected - review required"
-              exit 1
-            else
-              echo "✅ No critical security issues found"
-            fi
-          else
-            echo "✅ No security issues found"
+          # The fleet rule is that ANY DevSkim finding fails, whatever its severity; a missing or
+          # unparseable results file fails too (it used to pass as "no security issues").
+          if [ ! -f devskim-results.sarif ]; then
+            echo "::error::DevSkim wrote no results file"
+            exit 1
           fi
+          if ! count=$(jq '[.runs[].results[]?] | length' devskim-results.sarif); then
+            echo "::error::DevSkim results could not be parsed"
+            exit 1
+          fi
+          echo "=========================================="
+          echo "DevSkim Security Scan Results: $count finding(s)"
+          echo "=========================================="
+          jq -r '.runs[].results[]? | "[\(.level // "note")] \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' devskim-results.sarif
+          if [ "$count" -gt 0 ]; then
+            echo "::error::DevSkim reported $count finding(s); any finding fails"
+            exit 1
+          fi
+          echo "✅ No DevSkim findings"
 
       - name: Upload security scan results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: devskim-results
-          path: devskim-results.txt
+          path: devskim-results.sarif
           if-no-files-found: warn

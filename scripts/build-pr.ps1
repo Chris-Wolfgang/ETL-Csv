@@ -53,6 +53,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $failed = @()
+# Test assemblies that ran on a coverage-collecting TFM; each must show up in the coverage report.
+$coverageRanAssemblies = @()
 
 function Write-Step($message) {
     Write-Host ""
@@ -160,8 +162,11 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
             $tfmRaw = ("$tfmRaw" -replace '^TargetFrameworks?[=:]\s*', '') -replace '\s', ''
 
             if (-not $tfmRaw) {
-                Write-Host "  No target frameworks found — skipping" -ForegroundColor Yellow
-                continue
+                # pr.yaml fails a project whose TargetFrameworks cannot be evaluated; a skip here
+                # used to end in "All tests passed" with nothing run.
+                Write-Fail "  Could not evaluate TargetFramework(s) for $($testProj.Name)"
+                $failed += "Tests ($($testProj.Name): no target frameworks)"
+                break
             }
 
             $frameworks = @($tfmRaw -split ';' |
@@ -204,6 +209,8 @@ if (-not $SkipTests -and $failed.Count -eq 0) {
                 )
 
                 if ($fw -match '^net([5-9]|[1-9][0-9]+)\.') {
+                    $m = [regex]::Match((Get-Content $testProj.FullName -Raw), '<AssemblyName>([^<]+)</AssemblyName>')
+                    $coverageRanAssemblies += $(if ($m.Success) { $m.Groups[1].Value.Trim() } else { $testProj.BaseName })
                     $testArgs += '--collect:XPlat Code Coverage'
                     $testArgs += '--results-directory'
                     $testArgs += './TestResults'
@@ -249,9 +256,17 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
     Write-Step "Step 3: Coverage Report (src ${CoverageThreshold}%, tests ${TestCoverageThreshold}%)"
 
     $coverageFiles = Get-ChildItem -Path TestResults -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue
+    $ranAssemblies = @($coverageRanAssemblies | Select-Object -Unique)
 
     if (-not $coverageFiles) {
-        Write-Host "No coverage files found — skipping"
+        if ($ranAssemblies.Count -gt 0) {
+            # Mirrors pr.yaml Stage 1/2: tests ran on a coverage-collecting TFM but produced nothing.
+            Write-Fail "Tests ran but produced no coverage files - the coverage gate cannot be evaluated"
+            $failed += "Coverage"
+        }
+        else {
+            Write-Host "No coverage files found and no test ran on a coverage-collecting TFM — skipping"
+        }
     }
     else {
         # ReportGenerator is pinned in .config/dotnet-tools.json, exactly as pr.yaml
@@ -284,6 +299,7 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
 
             $failedProjects = @()
             $matched = 0
+            $reportedModules = @()
             foreach ($line in (Get-Content "CoverageReport/Summary.txt")) {
                 # Anchor on `^(\S+)` — NOT `^\s*(\S+)`. The leading `\s*` used to
                 # let ReportGenerator's indented per-class rows match, so individual
@@ -294,6 +310,7 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
                     $module = $Matches[1]
                     $percent = [int][math]::Floor([double]$Matches[2])
                     $matched++
+                    $reportedModules += $module
 
                     $isTest    = $testAssemblies -contains $module
                     $applies   = if ($isTest) { $TestCoverageThreshold } else { $CoverageThreshold }
@@ -305,6 +322,14 @@ if (-not $SkipTests -and -not $SkipCoverage -and $failed.Count -eq 0) {
                     else {
                         Write-Pass "  $module — ${percent}%"
                     }
+                }
+            }
+
+            # Mirrors pr.yaml Stage 2: every test assembly that ran with coverage must have a row.
+            foreach ($asm in $ranAssemblies) {
+                if ($reportedModules -notcontains $asm) {
+                    Write-Fail "  $asm — no coverage data"
+                    $failedProjects += "$asm (no coverage data)"
                 }
             }
 
@@ -346,8 +371,8 @@ if (-not $SkipSecurity) {
     if (Restore-LocalTools) {
         dotnet devskim analyze `
             --source-code . `
-            --file-format text `
-            --output-file devskim-results.txt `
+            --file-format sarif `
+            --output-file devskim-results.sarif `
             --ignore-rule-ids DS176209 `
             --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
         # Mirror pr.yaml, where a non-zero exit fails the DevSkim step.
@@ -356,26 +381,36 @@ if (-not $SkipSecurity) {
     }
 
     if (-not $devskimRan) {
-        if (Test-Path "devskim-results.txt") { Get-Content "devskim-results.txt" -Raw | Write-Host }
         Write-Fail "DevSkim did not complete successfully (exit code $devskimExit)"
         $failed += "DevSkim"
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
     }
-    elseif (Test-Path "devskim-results.txt") {
-        $results = Get-Content "devskim-results.txt" -Raw
-        if ($results -and $results -match '(?i)(error|critical|high)') {
-            Write-Host $results
-            Write-Fail "DevSkim found security issues"
-            $failed += "DevSkim"
-        }
-        else {
-            Write-Pass "No critical security issues found"
-        }
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
+    elseif (-not (Test-Path "devskim-results.sarif")) {
+        Write-Fail "DevSkim wrote no results file"
+        $failed += "DevSkim"
     }
     else {
-        Write-Pass "No security issues found"
+        # The fleet rule is that ANY DevSkim finding fails, whatever its severity. Mirrors pr.yaml.
+        try {
+            $sarif = Get-Content "devskim-results.sarif" -Raw | ConvertFrom-Json
+            $findings = @($sarif.runs | ForEach-Object { $_.results } | Where-Object { $_ })
+            if ($findings.Count -gt 0) {
+                foreach ($f in $findings) {
+                    $loc = $f.locations[0].physicalLocation
+                    Write-Host "  [$($f.level)] $($f.ruleId) $($loc.artifactLocation.uri):$($loc.region.startLine) $($f.message.text)"
+                }
+                Write-Fail "DevSkim reported $($findings.Count) finding(s); any finding fails"
+                $failed += "DevSkim"
+            }
+            else {
+                Write-Pass "No DevSkim findings"
+            }
+        }
+        catch {
+            Write-Fail "DevSkim results could not be parsed: $_"
+            $failed += "DevSkim"
+        }
     }
+    Remove-Item "devskim-results.sarif" -ErrorAction SilentlyContinue
 }
 
 # ============================================================================
@@ -389,6 +424,15 @@ if (-not $SkipSecurity) {
         Write-Host "gitleaks not found — installing..."
         # Keep in step with GITLEAKS_VERSION in .github/workflows/pr.yaml.
         $version = "8.30.1"
+        # SHA-256 of each release archive (GitHub release asset digests). Keep in step with $version,
+        # as pr.yaml pins GITLEAKS_SHA256 for linux_x64.
+        $gitleaksSha256 = @{
+            'windows_x64.zip'     = 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e'
+            'darwin_x64.tar.gz'   = 'dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709'
+            'darwin_arm64.tar.gz' = 'b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5'
+            'linux_x64.tar.gz'    = '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+            'linux_arm64.tar.gz'  = 'e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080'
+        }
         if ($IsWindows -or $env:OS -match 'Windows') {
             $archive = "gitleaks_${version}_windows_x64.zip"
             $url = "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
@@ -399,6 +443,11 @@ if (-not $SkipSecurity) {
             # default parser uses the IE engine and throws on stock/minimal
             # Windows installs. PowerShell 7+ accepts it as a no-op.
             Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+            $actual = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $gitleaksSha256['windows_x64.zip']) {
+                Remove-Item $zip -ErrorAction SilentlyContinue
+                throw "gitleaks archive checksum mismatch: expected $($gitleaksSha256['windows_x64.zip']), got $actual"
+            }
             Expand-Archive -Path $zip -DestinationPath $dest -Force
             Remove-Item $zip -ErrorAction SilentlyContinue
             $env:PATH = "$dest;$env:PATH"
@@ -429,7 +478,19 @@ if (-not $SkipSecurity) {
             # stdin. GNU tar without '-f' defaults to /dev/tape (or another
             # default depending on the TAPE env var), which can hang silently
             # in CI / fresh shells.
-            curl -sSfL $url | tar -xz -f - -C $localBin gitleaks
+            # Download to a file and verify it before extracting (pr.yaml does the same with sha256sum).
+            $tarball = Join-Path ([IO.Path]::GetTempPath()) $archive
+            curl -sSfL -o $tarball $url
+            if ($LASTEXITCODE -ne 0) { throw "gitleaks download failed (curl exit code $LASTEXITCODE)" }
+            $key = $archive -replace "^gitleaks_${version}_", ''
+            $actual = (Get-FileHash -Path $tarball -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $gitleaksSha256[$key]) {
+                Remove-Item $tarball -ErrorAction SilentlyContinue
+                throw "gitleaks archive checksum mismatch: expected $($gitleaksSha256[$key]), got $actual"
+            }
+            tar -xz -f $tarball -C $localBin gitleaks
+            if ($LASTEXITCODE -ne 0) { throw "gitleaks extraction failed (tar exit code $LASTEXITCODE)" }
+            Remove-Item $tarball -ErrorAction SilentlyContinue
             if (-not ($env:PATH -split [IO.Path]::PathSeparator | Where-Object { $_ -eq $localBin })) {
                 $env:PATH = "$localBin$([IO.Path]::PathSeparator)$env:PATH"
             }

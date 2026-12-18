@@ -54,12 +54,5 @@ dotnet_diagnostic.S1133.severity = none
 # exact shipped parameter names. camelCase renames would break
 # consumers using named-argument deconstruction.
 resharper_parameter_hides_member_highlighting = none
-# CsvValidationException intentionally exposes only the
-# (int lineNumber, IReadOnlyList<string> failures) constructor because
-# both pieces of state are required to build a meaningful message.
-# Adding the standard `()`, `(string)`, `(string, Exception)` overloads
-# is a MINOR-bump surface add and is deferred to a fleet-wide decision
-# on the exception-constructor pattern (see #201 acceptance criteria).
 [CsvValidationException.cs]
 resharper_null_coalescing_condition_is_always_not_null_according_to_api_contract_highlighting = none
-dotnet_diagnostic.RCS1194.severity = none

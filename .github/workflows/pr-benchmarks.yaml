@@ -69,7 +69,12 @@ jobs:
       - name: Compute delta table
         run: python3 /tmp/bdn_delta.py /tmp/base /tmp/head > /tmp/body.md
 
+      - name: Write delta to the job summary
+        run: cat /tmp/body.md >> "$GITHUB_STEP_SUMMARY"
+
+      # A fork PR's token is read-only, so it cannot comment; the job summary above has the table.
       - name: Upsert PR comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
