@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -121,7 +121,9 @@ internal static class CsvClassMapFactory
             ApplyAttributes(map, memberMapsByMember, prop);
         }
 
-        return map;
+        ValidateNoDuplicateAttributes(type, properties);
+
+        return ApplyRegistrationDefaults(map);
     }
 
 
@@ -170,7 +172,7 @@ internal static class CsvClassMapFactory
             return (ClassMap<T>)cached.Map;
         }
 
-        var built = BuildClassMapFromColumnMaps<T>(columnMaps);
+        var built = ApplyRegistrationDefaults(BuildClassMapFromColumnMaps<T>(columnMaps));
         byType[typeof(T)] = new RuntimeMapEntry(current, built);
         return built;
     }
@@ -199,9 +201,19 @@ internal static class CsvClassMapFactory
     )
     {
         var type = typeof(T);
+        // A 'new'-shadowed property appears once per declaring type and an overloaded indexer once per
+        // overload, so key by name and keep the most-derived non-indexer declaration — the member a
+        // caller reaches through T.
         var properties = type
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .ToDictionary(p => p.Name, StringComparer.Ordinal);
+            .Where(p => p.GetIndexParameters().Length == 0)
+            .GroupBy(p => p.Name, StringComparer.Ordinal)
+            .ToDictionary
+            (
+                g => g.Key,
+                g => g.OrderByDescending(p => InheritanceDepth(p.DeclaringType)).First(),
+                StringComparer.Ordinal
+            );
 
         var map = new DefaultClassMap<T>();
 
@@ -270,6 +282,7 @@ internal static class CsvClassMapFactory
     {
         var seenProperties = new HashSet<string>(StringComparer.Ordinal);
         var seenIndices = new Dictionary<int, string>();
+        var seenNames = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var col in columnMaps)
         {
@@ -295,7 +308,95 @@ internal static class CsvClassMapFactory
             {
                 seenIndices.Add(col.Index, col.PropertyName);
             }
+            else if (col.Name is { Length: > 0 } name)
+            {
+                if (seenNames.TryGetValue(name, out var firstByName))
+                {
+                    throw new ArgumentException
+                    (
+                        $"Duplicate column name '{name}' on property '{col.PropertyName}' (already bound by '{firstByName}').",
+                        nameof(columnMaps)
+                    );
+                }
+
+                seenNames.Add(name, col.PropertyName);
+            }
         }
+    }
+
+
+
+    // The attribute path's counterpart of ValidateNoDuplicates: two [CsvColumn] properties bound to the
+    // same index (or, when header-bound, the same name) would silently read the same field.
+    private static void ValidateNoDuplicateAttributes(Type type, PropertyInfo[] properties)
+    {
+        var seenIndices = new Dictionary<int, string>();
+        var seenNames = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var prop in properties)
+        {
+            if (Attribute.IsDefined(prop, typeof(CsvIgnoreAttribute), inherit: true))
+            {
+                continue;
+            }
+
+            var col = prop.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+            if (col is null)
+            {
+                continue;
+            }
+
+            if (col.Index >= 0)
+            {
+                if (seenIndices.TryGetValue(col.Index, out var first))
+                {
+                    throw new InvalidOperationException
+                    (
+                        $"Duplicate [CsvColumn] index {col.Index} on property '{prop.Name}' of type '{type.FullName}' (already bound by '{first}')."
+                    );
+                }
+
+                seenIndices.Add(col.Index, prop.Name);
+            }
+            else if (col.Name is { Length: > 0 } name)
+            {
+                if (seenNames.TryGetValue(name, out var first))
+                {
+                    throw new InvalidOperationException
+                    (
+                        $"Duplicate [CsvColumn] name '{name}' on property '{prop.Name}' of type '{type.FullName}' (already bound by '{first}')."
+                    );
+                }
+
+                seenNames.Add(name, prop.Name);
+            }
+        }
+    }
+
+
+
+    // CsvHelper's ClassMapCollection.Add fills in member-map defaults (a TypeConverter when none is set,
+    // the member name when Names is empty) every time a map is registered. A cached map is shared by
+    // every run, so register it once into a private context before publishing it: later registrations
+    // then find every default already set and write nothing to the shared instance.
+    private static TMap ApplyRegistrationDefaults<TMap>(TMap map)
+        where TMap : ClassMap
+    {
+        new CsvHelper.CsvContext(new CsvConfiguration(System.Globalization.CultureInfo.InvariantCulture)).RegisterClassMap(map);
+        return map;
+    }
+
+
+
+    private static int InheritanceDepth(Type? type)
+    {
+        var depth = 0;
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            depth++;
+        }
+
+        return depth;
     }
 
 

@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -56,6 +57,11 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     private int _preambleLineCount;
     private int _currentBadDataCount;
     private int _currentInvalidItemCount;
+
+    // An exception thrown by the caller's BadDataFound callback. It is caught inside the adapter so it
+    // never passes through CsvHelper (which would wrap it and leave its parser mid-field), then
+    // rethrown unwrapped from the read loop, bypassing ErrorPolicy.
+    private ExceptionDispatchInfo? _badDataCallbackException;
 
 
 
@@ -231,11 +237,16 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
     // not name the option (an empty Delimiter is an IndexOutOfRangeException; a name-based
     // Discriminator without a header row raises a CsvHelper ReaderException that ErrorPolicy can swallow).
-    private static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
+    internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
         {
             throw new ArgumentException("Delimiter must not be null or empty.", nameof(options));
+        }
+
+        if (options.Discriminator is { ColumnName: null, ColumnIndex: < 0 })
+        {
+            throw new ArgumentException("A Discriminator that selects its column by ColumnIndex requires a non-negative ColumnIndex.", nameof(options));
         }
 
         if (options.Discriminator is { ColumnName: not null } && !options.HasHeaderRecord)
@@ -310,7 +321,15 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     private string _delimiter = ",";
 
     /// <summary>Gets or sets the field delimiter. Default is <c>","</c>.</summary>
-    public string Delimiter { get => _delimiter; [Obsolete("Configure Delimiter through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _delimiter = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string Delimiter
+    {
+        get => _delimiter;
+        [Obsolete("Configure Delimiter through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _delimiter = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("Delimiter must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
@@ -522,7 +541,21 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             BadDataFound = args =>
             {
                 _ = Interlocked.Increment(ref _currentBadDataCount);
-                callerBadDataFound?.Invoke(ToCsvBadDataInfo(args));
+                if (callerBadDataFound is null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    callerBadDataFound(ToCsvBadDataInfo(args));
+                }
+#pragma warning disable CA1031 // Any exception from the caller's callback is captured and rethrown unwrapped by the read loop.
+                catch (Exception ex)
+#pragma warning restore CA1031
+                {
+                    _badDataCallbackException ??= ExceptionDispatchInfo.Capture(ex);
+                }
             },
             Comment = Comment,
             Delimiter = Delimiter,
@@ -618,7 +651,10 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
         ResetRunCounters();
 
-        await SkipPreambleAsync().ConfigureAwait(false);
+        // Observe a token cancelled before the run before touching the caller's reader.
+        token.ThrowIfCancellationRequested();
+
+        await SkipPreambleAsync(token).ConfigureAwait(false);
 
         var configuration = BuildConfiguration();
 
@@ -626,7 +662,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
         RegisterRecordMap(csvReader.Context);
 
-        await PrepareReaderAsync(csvReader).ConfigureAwait(false);
+        await PrepareReaderAsync(csvReader, token).ConfigureAwait(false);
 
         // Manual ReadAsync / GetRecord loop instead of GetRecordsAsync so we can check
         // MaximumItemCount BEFORE materializing the next row. With GetRecordsAsync the
@@ -649,6 +685,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             }
             catch (CsvHelperException ex)
             {
+                RethrowBadDataCallbackException();
+
                 // Parse-level failure while reading the raw row. Route through the
                 // ErrorPolicy so it governs the same skip-vs-abort decision as a
                 // mapping failure below.
@@ -659,6 +697,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
                 continue;
             }
+
+            RethrowBadDataCallbackException();
 
             if (!hasRow)
             {
@@ -683,6 +723,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             }
             catch (CsvHelperException ex)
             {
+                RethrowBadDataCallbackException();
+
                 // Type-conversion / mapping failure. The ErrorPolicy owns skip-vs-abort:
                 // Skip continues to the next row (CurrentErrorItemCount++); the default
                 // fail-fast policy aborts — re-throw preserving the original stack (the
@@ -694,6 +736,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
                 continue;
             }
+
+            RethrowBadDataCallbackException();
 
             if (unknownSkip)
             {
@@ -762,14 +806,20 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // Discards the lines before InitialRecordIndex (1-based) on the raw reader, before the CSV parser
     // sees them: banner text is not CSV, so a blank line, a comment line or a stray quote in it must
     // not be interpreted (a blank line would swallow the next record, a quote the rest of the file).
-    private async Task SkipPreambleAsync()
+    private async Task SkipPreambleAsync(CancellationToken token)
     {
         _preambleLineCount = 0;
 
         while (_preambleLineCount < InitialRecordIndex - 1)
         {
+            token.ThrowIfCancellationRequested();
+
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+#if NET7_0_OR_GREATER
+            var line = await _reader.ReadLineAsync(token).ConfigureAwait(false);
+#else
             var line = await _reader.ReadLineAsync().ConfigureAwait(false);
+#endif
             if (line is null)
             {
                 break;
@@ -784,7 +834,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    private async Task PrepareReaderAsync(CsvReader csvReader)
+    private async Task PrepareReaderAsync(CsvReader csvReader, CancellationToken token)
     {
         // Read the header record if present.
         if (HasHeaderRecord)
@@ -795,13 +845,17 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             {
                 UpdateLineNumber(csvReader);
                 csvReader.ReadHeader();
+                RethrowBadDataCallbackException();
                 csvReader.ValidateHeader<TRecord>();
+                EnsureDiscriminatorColumnInHeader(csvReader);
             }
         }
 
         // Honour SkipItemCount.
         while (CurrentSkippedItemCount < SkipItemCount)
         {
+            token.ThrowIfCancellationRequested();
+
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             var hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
             if (!hasRow)
@@ -813,6 +867,43 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             IncrementCurrentSkippedItemCount();
             CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
         }
+    }
+
+
+
+    // A name-based Discriminator whose column is missing from the header would otherwise read null for
+    // every row and treat each one as an unknown discriminator value (the whole file skipped under
+    // CsvDiscriminatorAction.Skip, a misleading "value ''" error under Throw).
+    private void EnsureDiscriminatorColumnInHeader(CsvReader csvReader)
+    {
+        if (Discriminator is not { ColumnName: { } columnName })
+        {
+            return;
+        }
+
+        if (csvReader.GetFieldIndex(columnName, isTryGet: true) < 0)
+        {
+            throw new InvalidOperationException
+            (
+                $"The discriminator column '{columnName}' was not found in the header record."
+            );
+        }
+    }
+
+
+
+    // Rethrows, unwrapped, an exception the caller's BadDataFound callback threw (the documented way to
+    // abort extraction), so it is not routed through ErrorPolicy as an ordinary bad row.
+    private void RethrowBadDataCallbackException()
+    {
+        var captured = _badDataCallbackException;
+        if (captured is null)
+        {
+            return;
+        }
+
+        _badDataCallbackException = null;
+        captured.Throw();
     }
 
 
@@ -913,6 +1004,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
         Volatile.Write(ref _currentLineNumber, 0);
         Volatile.Write(ref _currentBadDataCount, 0);
         Volatile.Write(ref _currentInvalidItemCount, 0);
+        _badDataCallbackException = null;
     }
 
 

@@ -15,8 +15,8 @@ below) whenever the dependency graph changes.
 | Package | Version | License |
 |---------|---------|---------|
 | [CsvHelper](https://www.nuget.org/packages/CsvHelper/) | 33.1.0 | [MS-PL OR Apache-2.0](https://licenses.nuget.org/MS-PL%20OR%20Apache-2.0) |
-| [Microsoft.Bcl.AsyncInterfaces](https://www.nuget.org/packages/Microsoft.Bcl.AsyncInterfaces/) | 10.0.14 | [MIT](https://licenses.nuget.org/MIT) |
-| [Microsoft.Extensions.Logging.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/) | 10.0.14 | [MIT](https://licenses.nuget.org/MIT) |
+| [Microsoft.Bcl.AsyncInterfaces](https://www.nuget.org/packages/Microsoft.Bcl.AsyncInterfaces/) | 11.0.1 | [MIT](https://licenses.nuget.org/MIT) |
+| [Microsoft.Extensions.Logging.Abstractions](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/) | 11.0.1 | [MIT](https://licenses.nuget.org/MIT) |
 
 > **CsvHelper is dual-licensed.** Its package metadata declares the SPDX
 > expression `MS-PL OR Apache-2.0`, meaning a consumer may take it under
