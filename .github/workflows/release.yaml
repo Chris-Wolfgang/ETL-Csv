@@ -240,6 +240,10 @@ jobs:
 
               Write-Host "Testing framework: $fw" -ForegroundColor Yellow
 
+              # Tee the output: dotnet test exits 0 when the adapter finds no tests, so the
+              # summary is checked below (same zero-tests guard as pr.yaml Stage 1).
+              $testLog = [System.IO.Path]::GetTempFileName()
+
               # Collect coverage only for .NET 5.0+ TFMs; still run tests for all frameworks
               if ($fw -match '^net([5-9]|[1-9][0-9]+)\.') {
                 dotnet test $testProj.FullName `
@@ -250,7 +254,7 @@ jobs:
                   --collect:"XPlat Code Coverage" `
                   --settings coverlet.runsettings `
                   --results-directory "./TestResults" `
-                  --logger "console;verbosity=minimal"
+                  --logger "console;verbosity=minimal" 2>&1 | Tee-Object -FilePath $testLog
               } else {
                 # For older frameworks (e.g., netstandard, net4x, net3x, etc.), run tests without coverage
                 dotnet test $testProj.FullName `
@@ -259,7 +263,7 @@ jobs:
                   --no-build `
                   --no-restore `
                   --results-directory "./TestResults" `
-                  --logger "console;verbosity=minimal"
+                  --logger "console;verbosity=minimal" 2>&1 | Tee-Object -FilePath $testLog
               }
 
               if ($LASTEXITCODE -ne 0) {
@@ -269,6 +273,13 @@ jobs:
                   Write-Error "❌ Tests failed in $($testProj.Name)"
                 }
                 exit $LASTEXITCODE
+              }
+
+              $testOutput = Get-Content $testLog -Raw
+              Remove-Item $testLog -Force -ErrorAction SilentlyContinue
+              if ($testOutput -match 'No test is available' -or $testOutput -notmatch '(?i)total(?: tests)?:\s*[1-9][0-9]*') {
+                Write-Error "❌ Zero tests ran for $fw in $($testProj.Name) - the test adapter found nothing to execute"
+                exit 1
               }
             }
             Write-Host ""
