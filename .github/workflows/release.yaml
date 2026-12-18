@@ -772,7 +772,6 @@ jobs:
           }
           Write-Host "Documentation built successfully - release may proceed"
 
-  # Publish to NuGet (only if validation passed)
   sourcelink-snupkg:
     name: SourceLink structural verify (.snupkg)
     needs: pack-and-validate
@@ -862,6 +861,7 @@ jobs:
 
           exit $fail
 
+  # Publish to NuGet (only if validation passed)
   publish-nuget:
     name: Publish to NuGet.org
     needs: [pack-and-validate, verify-docs-build, sourcelink-snupkg, aot-smoke]
@@ -933,8 +933,6 @@ jobs:
           Write-Host "✅ All packages published to NuGet.org" -ForegroundColor Green
           Write-Host "==========================================" -ForegroundColor Green
 
-  # Build and deploy versioned documentation via the shared docfx workflow
-  # Note: reusable workflow jobs called via `uses:` do not require `runs-on` in the caller
   sourcelink-symbol-server-smoke:
     name: SourceLink symbol-server smoke (post-publish)
     needs: publish-nuget
@@ -1045,9 +1043,19 @@ jobs:
           echo "::error::Symbol server did not serve: ${pending[*]}"
           exit 1
 
+  # Build and deploy versioned documentation via the shared docfx workflow, only after the
+  # packages are published (verify-docs-build already proved the docs build before publish).
+  # A release with no packages skips publish-nuget, and still deploys its docs.
+  # Note: reusable workflow jobs called via `uses:` do not require `runs-on` in the caller
   trigger-docs:
     name: Build & Deploy Documentation
-    needs: validate-release
+    needs: [validate-release, pack-and-validate, publish-nuget]
+    if: >-
+      ${{ !cancelled()
+          && needs.validate-release.result == 'success'
+          && (needs.publish-nuget.result == 'success'
+              || (needs.pack-and-validate.result == 'success'
+                  && needs.pack-and-validate.outputs.has-packages != 'true')) }}
     permissions:
       # Accepted Scorecard TokenPermissionsID finding (#222). A workflow_call caller's
       # permissions are the ceiling for the called workflow's token, and docfx.yaml's

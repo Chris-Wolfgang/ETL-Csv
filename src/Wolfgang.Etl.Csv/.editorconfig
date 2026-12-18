@@ -16,7 +16,7 @@ dotnet_diagnostic.S1133.severity = none
 dotnet_diagnostic.S125.severity = none
 # S3427: the (reader, logger = null) default is redundant next to the single-argument
 # constructor, but removing it rewrites a recorded public signature; it goes with the
-# 2026-12-15 removal wave (#379). Delete this line with the default.
+# removal wave (#379, not before 2027-01-15). Delete this line with the default.
 dotnet_diagnostic.S3427.severity = none
 
 # The loader defends against user validator implementations that
@@ -37,7 +37,7 @@ dotnet_diagnostic.S1133.severity = none
 dotnet_diagnostic.S3427.severity = none
 
 # The options records keep the pre-0.9 SkipRecordCount / MaxRecordCount / *ItemCount aliases as
-# [Obsolete] forwarders until the 2026-12-15 removal wave (#283) — S1133 same story as above.
+# [Obsolete] forwarders until the removal wave (#283, not before 2027-01-15) — S1133 same story as above.
 [CsvExtractorOptions.cs]
 dotnet_diagnostic.S1133.severity = none
 

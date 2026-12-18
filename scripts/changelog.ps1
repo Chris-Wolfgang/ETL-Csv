@@ -141,6 +141,13 @@ function Get-PrSuffix
 
     $subjects = & git log --format=%s --diff-filter=A -- $RelPath 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $subjects) { return '' }
+    # Prefer the squash suffix "(#N)" at the end, then "Merge pull request #N"; only then fall back
+    # to the first #N, which in "fix #570: quoting (#580)" is the issue, not the PR.
+    foreach ($s in @($subjects))
+    {
+        if ($s -match '\(#(\d+)\)\s*$') { return " (#$($Matches[1]))" }
+        if ($s -match '^Merge pull request #(\d+)') { return " (#$($Matches[1]))" }
+    }
     foreach ($s in @($subjects))
     {
         if ($s -match '#(\d+)') { return " (#$($Matches[1]))" }
