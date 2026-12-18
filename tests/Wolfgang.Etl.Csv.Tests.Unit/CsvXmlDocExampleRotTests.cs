@@ -16,13 +16,13 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 /// Reads the generated XML documentation file at runtime, extracts every
 /// <c>code</c> block inside an <c>example</c> element, and parses each one
 /// with the Roslyn syntax analyzer. Any syntax error counts as rot — a
-/// rename, signature change, or missing-await typo that survived the
-/// review but invalidates the doc.
+/// missing semicolon, a broken brace or an unbalanced parenthesis that
+/// survived the review but invalidates the doc.
 ///
-/// This is a syntax-only check, not a full compilation. It catches the
-/// typical regression (renamed method, missing semicolon, broken brace),
-/// not unresolved-symbol issues that would require building against the
-/// full assembly closure.
+/// This is a syntax-only check, not a full compilation. It does not catch
+/// a renamed method, a changed signature or any other unresolved-symbol
+/// issue; that would require building the snippets against the full
+/// assembly closure.
 ///
 /// Restricted to net8.0+ because Microsoft.CodeAnalysis.CSharp doesn't
 /// load cleanly on older TFMs. The check fires on at least one modern
