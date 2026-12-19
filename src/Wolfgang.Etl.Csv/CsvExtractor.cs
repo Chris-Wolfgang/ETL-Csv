@@ -745,7 +745,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 // skipped so totals reconcile, then move on. (Throw surfaces as an exception
                 // from GetDiscriminatedRecord; YieldAsBase returns a bound base record.)
                 IncrementCurrentSkippedItemCount();
-                CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
+                CsvLogMessages.SkippedUnmappedRecord(_logger, CurrentSkippedItemCount, null);
                 continue;
             }
 
@@ -756,7 +756,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 // so totals reconcile against the raw row count instead of
                 // silently dropping the row.
                 IncrementCurrentSkippedItemCount();
-                CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
+                CsvLogMessages.SkippedNullRecord(_logger, CurrentSkippedItemCount, null);
                 continue;
             }
 

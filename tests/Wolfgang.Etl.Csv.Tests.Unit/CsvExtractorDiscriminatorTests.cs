@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Xunit;
 
 // These files still configure via the deprecated property setters in places where the value is
@@ -184,6 +185,35 @@ public class CsvExtractorDiscriminatorTests
 
         Assert.Equal(4, rows.Count);
         Assert.Equal(1, sut.CurrentSkippedItemCount);
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_when_unknown_discriminator_is_skipped_logs_it_apart_from_the_skip_window()
+    {
+        const string csv = ByIndexCsv + "XXX,foo,bar\n";
+        using var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8);
+        var logger = new RecordingLogger<CsvExtractor<LedgerRow>>();
+        var sut = new CsvExtractor<LedgerRow>
+        (
+            reader,
+            new CsvExtractorOptions<LedgerRow>
+            {
+                HasHeaderRecord = false,
+                Discriminator = BuildByIndex(CsvDiscriminatorAction.Skip),
+            },
+            logger
+        );
+
+        await ReadAllAsync(sut);
+
+        Assert.Contains
+        (
+            logger.Entries,
+            e => string.Equals(e.Message, "Skipped item 1: no class map matches its discriminator value or runtime type.", StringComparison.Ordinal)
+        );
+        Assert.DoesNotContain(logger.Entries, e => e.Message.StartsWith("Skipped item 1 of", StringComparison.Ordinal));
     }
 
 
