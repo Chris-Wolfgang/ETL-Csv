@@ -442,6 +442,12 @@ jobs:
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
         with:
           sarif_file: inspect.sarif
+          # The analysed commit, not the base-branch checkout above: InspectCode ran on the default
+          # checkout (the PR merge commit, or the pushed main commit), which is github.sha / github.ref.
+          # Without these the upload is recorded against the base commit and the alerts cannot be
+          # matched to the PR diff.
+          sha: ${{ github.sha }}
+          ref: ${{ github.ref }}
           # Pinned to the job's default so renaming the job cannot orphan this configuration on main.
           category: .github/workflows/pr.yaml:inspectcode-upload
 
