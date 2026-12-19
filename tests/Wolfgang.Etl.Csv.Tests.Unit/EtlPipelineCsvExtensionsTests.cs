@@ -566,6 +566,91 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
 
 
     [Fact]
+    public async Task Extractor_Quote_setter_reads_fields_wrapped_in_the_given_quote_character()
+    {
+        var source = WriteTempFile("xquote.csv", "FirstName,LastName,Age\r\n'Al,ice',Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "xquote-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .Quote('\'')
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\n\"Al,ice\",Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Extractor_Escape_setter_reads_a_quote_escaped_with_the_given_character()
+    {
+        var source = WriteTempFile("xescape.csv", "FirstName,LastName,Age\r\n\"Al\\\"ice\",Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "xescape-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .Escape('\\')
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\n\"Al\"\"ice\",Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Extractor_Comment_setter_skips_lines_starting_with_the_given_character()
+    {
+        var source = WriteTempFile("xcomment.csv", "FirstName,LastName,Age\r\n; a note\r\nAlice,Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "xcomment-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .Comment(';')
+            .AllowComments(true)
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nAlice,Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Extractor_TrimOptions_setter_trims_padded_fields()
+    {
+        var source = WriteTempFile("xtrim.csv", "FirstName,LastName,Age\r\n  Alice  , Smith ,30\r\n");
+        var target = Path.Combine(_tempDir, "xtrim-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .TrimOptions(CsvTrimOptions.Trim)
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nAlice,Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
     public async Task Extractor_InitialRecordIndex_skips_leading_lines()
     {
         // InitialRecordIndex is 1-based over raw lines; 2 makes line 2 the header, skipping the banner.
@@ -733,6 +818,49 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
         Assert.Equal
         (
             "FirstName,LastName,Age\r\nAlice,Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Loader_NewLine_setter_ends_each_record_with_the_given_newline()
+    {
+        var source = WriteTempFile("lnewline.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "lnewline-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .NewLine("\n")
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\nAlice,Smith,30\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Loader_ShouldQuote_and_Quote_setters_quote_every_field_with_the_given_character()
+    {
+        var source = WriteTempFile("lquote.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "lquote-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .Quote('\'')
+            .ShouldQuote(_ => true)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "'FirstName','LastName','Age'\r\n'Alice','Smith','30'\r\n",
             File.ReadAllText(target)
         );
     }
