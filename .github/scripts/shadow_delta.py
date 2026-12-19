@@ -11,7 +11,11 @@ Usage:
 
 Per-metric thresholds come from the SHADOW_ALLOC_PCT / SHADOW_LATENCY_PCT
 environment variables, falling back to the baseline's `thresholds` block.
-Exit codes: 0 = within budget, 1 = allocation regression, 2 = bad input.
+A scenario in the report but not in the baseline is listed and fails the run, so a
+new scenario cannot run ungated. A missing or malformed field exits 2 (bad input),
+never 1, so the workflow can tell a tool failure from a regression.
+Exit codes: 0 = within budget, 1 = allocation regression (or a missing or
+unbaselined scenario), 2 = bad input.
 """
 import json
 import os
@@ -37,6 +41,14 @@ def main():
         return 2
 
     baseline_path, report_path, summary_path = sys.argv[1:4]
+    try:
+        return compare(baseline_path, report_path, summary_path)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        sys.stderr.write(f"shadow_delta.py: bad input: {type(error).__name__}: {error}\n")
+        return 2
+
+
+def compare(baseline_path, report_path, summary_path):
     with open(baseline_path, encoding="utf-8") as handle:
         baseline = json.load(handle)
     with open(report_path, encoding="utf-8") as handle:
@@ -55,6 +67,7 @@ def main():
     alloc_regressions = []
     latency_advisories = []
     missing = []
+    unbaselined = sorted(set(got_scenarios) - set(base_scenarios))
 
     for name, base in sorted(base_scenarios.items()):
         got = got_scenarios.get(name)
@@ -91,6 +104,8 @@ def main():
         "| --- | --- | --- | --- |",
     ]
     lines.extend(rows)
+    for name in unbaselined:
+        lines.append(f"| `{name}` | {got_scenarios[name]['AllocatedBytes']:,} B | — | **NOT IN BASELINE** |")
     lines.append("")
 
     if alloc_regressions:
@@ -101,12 +116,17 @@ def main():
     if missing:
         lines.append(f"**Missing scenarios (hard fail):** {', '.join(missing)}")
         lines.append("")
+    if unbaselined:
+        lines.append(
+            f"**Scenarios with no baseline entry (hard fail, add them to shadow-baseline.json):** {', '.join(unbaselined)}"
+        )
+        lines.append("")
     if latency_advisories:
         lines.append("**Latency advisories (informational):**")
         for name, delta in latency_advisories:
             lines.append(f"- `{name}`: {delta:+.1f}% vs local reference")
         lines.append("")
-    if not alloc_regressions and not missing:
+    if not alloc_regressions and not missing and not unbaselined:
         lines.append("✅ All scenarios within the allocation budget.")
 
     summary = "\n".join(lines) + "\n"
@@ -114,7 +134,7 @@ def main():
         handle.write(summary)
     sys.stdout.write(summary)
 
-    return 1 if (alloc_regressions or missing) else 0
+    return 1 if (alloc_regressions or missing or unbaselined) else 0
 
 
 if __name__ == "__main__":
