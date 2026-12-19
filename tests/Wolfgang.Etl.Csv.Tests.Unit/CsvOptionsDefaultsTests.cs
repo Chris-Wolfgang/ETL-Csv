@@ -1,20 +1,22 @@
 using System;
 using System.IO;
 using System.Text;
+using Wolfgang.Etl.Abstractions;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 /// <summary>
-/// Guards the options records' defaults against the base-class defaults they restate.
+/// Guards the options records' defaults against the base-class defaults they inherit.
 /// </summary>
 /// <remarks>
 /// <see cref="CsvExtractorOptions{TRecord}.MaxRecordCount"/> and
-/// <see cref="CsvLoaderOptions{TRecord}.MaxRecordCount"/> declare <see cref="int.MaxValue"/>, but the
-/// value is really owned by <c>ExtractorBase</c> / <c>LoaderBase</c>. Restating it means a change on
-/// the base side would otherwise be silently overridden from here — constructing with any options
-/// object would quietly pin the stale value. These tests make that a build failure instead.
+/// <see cref="CsvLoaderOptions{TRecord}.MaxRecordCount"/> are deprecated aliases that forward to
+/// <c>MaximumItemCount</c> on the <see cref="ExtractorOptions"/> / <see cref="LoaderOptions"/> base
+/// records; the CSV records declare no default of their own. These tests compare a constructed stage
+/// against a fresh base record, so a changed default in Wolfgang.Etl.Abstractions passes, and a default
+/// restated on the CSV side that drifts from the base fails.
 /// </remarks>
 public class CsvOptionsDefaultsTests
 {
@@ -29,10 +31,13 @@ public class CsvOptionsDefaultsTests
     {
         using var reader = Reader();
 
+        var defaults = new ExtractorOptions();
+
         var sut = new CsvExtractor<PersonRecord>(reader, new CsvExtractorOptions<PersonRecord>());
 
-        Assert.Equal(int.MaxValue, sut.MaximumItemCount);
-        Assert.Equal(0, sut.SkipItemCount);
+        Assert.Equal(defaults.MaximumItemCount, sut.MaximumItemCount);
+        Assert.Equal(defaults.SkipItemCount, sut.SkipItemCount);
+        Assert.Equal(defaults.ReportingInterval, sut.ReportingInterval);
         Assert.Equal(1, sut.InitialRecordIndex);
     }
 
@@ -42,10 +47,27 @@ public class CsvOptionsDefaultsTests
     {
         using var writer = Writer();
 
+        var defaults = new LoaderOptions();
+
         var sut = new CsvLoader<PersonRecord>(writer, new CsvLoaderOptions<PersonRecord>());
 
-        Assert.Equal(int.MaxValue, sut.MaximumItemCount);
-        Assert.Equal(0, sut.SkipItemCount);
+        Assert.Equal(defaults.MaximumItemCount, sut.MaximumItemCount);
+        Assert.Equal(defaults.SkipItemCount, sut.SkipItemCount);
+        Assert.Equal(defaults.ReportingInterval, sut.ReportingInterval);
+    }
+
+
+    [Fact]
+    public void Loader_constructed_without_options_keeps_the_base_defaults()
+    {
+        using var writer = Writer();
+        var defaults = new LoaderOptions();
+
+        var sut = new CsvLoader<PersonRecord>(writer);
+
+        Assert.Equal(defaults.MaximumItemCount, sut.MaximumItemCount);
+        Assert.Equal(defaults.SkipItemCount, sut.SkipItemCount);
+        Assert.Equal(defaults.ReportingInterval, sut.ReportingInterval);
     }
 
 
@@ -54,10 +76,13 @@ public class CsvOptionsDefaultsTests
     {
         using var reader = Reader();
 
+        var defaults = new ExtractorOptions();
+
         var sut = new CsvExtractor<PersonRecord>(reader);
 
-        Assert.Equal(int.MaxValue, sut.MaximumItemCount);
-        Assert.Equal(0, sut.SkipItemCount);
+        Assert.Equal(defaults.MaximumItemCount, sut.MaximumItemCount);
+        Assert.Equal(defaults.SkipItemCount, sut.SkipItemCount);
+        Assert.Equal(defaults.ReportingInterval, sut.ReportingInterval);
         Assert.Equal(1, sut.InitialRecordIndex);
     }
 
