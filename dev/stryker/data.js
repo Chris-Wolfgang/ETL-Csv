@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797142676555,
+  "lastUpdate": 1797747416615,
   "repoUrl": "https://github.com/Chris-Wolfgang/ETL-Csv",
   "entries": {
     "Mutation score": [
@@ -323,6 +323,33 @@ window.BENCHMARK_DATA = {
           {
             "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
             "value": 99.6,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Chris Wolfgang",
+            "username": "Chris-Wolfgang",
+            "email": "210299580+Chris-Wolfgang@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "faec239777b8dde6410f9e8a464d3f861c26d26e",
+          "message": "fix(logging): log out-of-window skips with their own events, not 'Skipped item N of SkipItemCount' (#819) (#871)\n\nUnknown-discriminator and unmapped-runtime-type skips now log EventId 4\nSkippedUnmappedRecord; a null bound record logs EventId 15 SkippedNullRecord.\nSkippedItem (EventId 2) stays for the SkipItemCount window only.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T01:34:59Z",
+          "url": "https://github.com/Chris-Wolfgang/ETL-Csv/commit/faec239777b8dde6410f9e8a464d3f861c26d26e"
+        },
+        "date": 1797747407482,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "Mutation score (tests/Wolfgang.Etl.Csv.Tests.Unit)",
+            "value": 98.13,
             "unit": "%"
           }
         ]
