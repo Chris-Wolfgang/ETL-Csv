@@ -270,7 +270,7 @@ public class CsvLoaderDiscriminatorTests
 
         await sut.LoadAsync(items.ToAsyncEnumerable());
 
-        Assert.Contains(logger.Entries, e => string.Equals(e.Message, "Skipped item 1 of 0.", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, e => string.Equals(e.Message, "Skipped item 1: no class map matches its discriminator value or runtime type.", StringComparison.Ordinal));
     }
 
 
