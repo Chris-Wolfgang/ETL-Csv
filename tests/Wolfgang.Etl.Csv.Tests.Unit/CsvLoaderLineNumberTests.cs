@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
+using Wolfgang.Etl.TestKit;
 using Wolfgang.Etl.TestKit.Xunit;
 using Xunit;
 
@@ -63,25 +64,25 @@ public class CsvLoaderLineNumberTests
     {
         using var stream = new MemoryStream();
         using var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true);
-        var timer = new ManualProgressTimer();
-        var sut = new CsvLoader<PersonRecord>(writer, timer)
-        {
-#pragma warning disable CS0618 // the timer-injecting constructor takes no options record
-            HasHeaderRecord = hasHeader,
-#pragma warning restore CS0618
-        };
+        var timer = new ManualProgressTimerCore();
+        var sut = new CsvLoader<PersonRecord>
+        (
+            writer,
+            new CsvLoaderOptions<PersonRecord> { HasHeaderRecord = hasHeader }
+        );
+        sut.WithManualProgressTimer(timer);
         var progress = new SyncProgress<CsvLoaderProgress>();
 
-        // The loader disposes the timer when the load ends, so fire it from the source once the
+        // The loader stops the timer when the load ends, so tick it from the source once the
         // loop has written every record and asks for the next one.
-        await sut.LoadAsync(ThenFire(items, timer), progress);
+        await sut.LoadAsync(ThenTick(items, timer), progress);
 
         return progress.LastValue!.CurrentLineNumber;
     }
 
 
 
-    private static async IAsyncEnumerable<PersonRecord> ThenFire(IEnumerable<PersonRecord> items, ManualProgressTimer timer)
+    private static async IAsyncEnumerable<PersonRecord> ThenTick(IEnumerable<PersonRecord> items, ManualProgressTimerCore timer)
     {
         foreach (var item in items)
         {
@@ -89,6 +90,6 @@ public class CsvLoaderLineNumberTests
         }
 
         await Task.Yield();
-        timer.Fire();
+        timer.Tick();
     }
 }

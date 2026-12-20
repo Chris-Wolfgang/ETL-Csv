@@ -151,59 +151,6 @@ public class CsvExtractorTests
 
 
     [Fact]
-    public void Internal_constructor_when_timer_is_null_throws_ArgumentNullException()
-    {
-        Assert.Throws<ArgumentNullException>
-        (
-            () => new CsvExtractor<PersonRecord>
-            (
-                CreateCsvStream(ExpectedItems),
-                (IProgressTimer)null!,
-                NullLogger<CsvExtractor<PersonRecord>>.Instance
-            )
-        );
-    }
-
-
-
-    [Fact]
-    public void Internal_constructor_when_streamReader_is_null_throws_ArgumentNullException()
-    {
-        Assert.Throws<ArgumentNullException>
-        (
-            () => new CsvExtractor<PersonRecord>
-            (
-                null!,
-                new ManualProgressTimer(),
-                NullLogger<CsvExtractor<PersonRecord>>.Instance
-            )
-        );
-    }
-
-
-
-    [Fact]
-    public async Task Internal_constructor_when_logger_is_null_extracts_every_record()
-    {
-        var sut = new CsvExtractor<PersonRecord>
-        (
-            CreateCsvStream(ExpectedItems),
-            new ManualProgressTimer(),
-            logger: null
-        );
-
-        var results = await ExtractAllAsync(sut);
-
-        Assert.Equal
-        (
-            ExpectedItems,
-            results
-        );
-    }
-
-
-
-    [Fact]
     public async Task ExtractAsync_keeps_caller_StreamReader_and_underlying_stream_usable()
     {
         // Tightened from a stream-only assertion: also verify the caller's
