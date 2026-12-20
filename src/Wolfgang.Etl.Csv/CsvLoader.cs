@@ -576,7 +576,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         if (!TryResolveWriteMode(item, out var writeAsBase))
         {
             IncrementCurrentSkippedItemCount();
-            CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
+            CsvLogMessages.SkippedUnmappedRecord(_logger, CurrentSkippedItemCount, null);
             return false;
         }
 
