@@ -101,6 +101,8 @@ jobs:
         run: |
           baseline="manifests/manifest-linux-x64.txt"
           if [ ! -f "$baseline" ]; then echo "::error::baseline manifest missing"; exit 1; fi
+          # An empty baseline means no test ran on linux-x64; every diff against it would be vacuous.
+          if [ ! -s "$baseline" ]; then echo "::error::baseline manifest is empty - no test ran on linux-x64"; exit 1; fi
 
           # The test step is forced to succeed (|| true) so a divergent failure
           # reaches the manifest — but that means a suite that fails IDENTICALLY on
