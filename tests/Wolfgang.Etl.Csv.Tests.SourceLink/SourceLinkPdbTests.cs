@@ -92,9 +92,10 @@ public class SourceLinkPdbTests
     /// Probing the mapping value verbatim is useless: it still contains the
     /// literal <c>*</c> and would 404 for that reason alone. A real URL only
     /// exists once an actual document path is substituted into it, which is
-    /// what this test does. The HTTP probe is skipped when the SHA has not been
-    /// substituted on a local, unpushed build (and fails in CI, where it is a
-    /// defect); see <see cref="ShouldProbe"/>.
+    /// what this test does. SourceLink always writes the HEAD SHA, so on a local
+    /// build of a commit that is not on GitHub yet the URL 404s; the HTTP probe
+    /// therefore runs only in CI, which always builds a pushed commit. See
+    /// <see cref="ShouldProbe"/>.
     /// </remarks>
     [Fact]
     public async Task Sourcelink_github_raw_url_resolves_for_a_real_source_file()
@@ -244,32 +245,21 @@ public class SourceLinkPdbTests
 
 
     /// <summary>
-    /// Infrastructure check: whether <paramref name="url"/> carries a real commit
-    /// SHA and can be probed. A URL still holding the unresolved <c>*</c>
-    /// placeholder is the ordinary case for a local, unpushed build, so the probe
-    /// is skipped there; in CI, which always builds a pushed commit, it fails.
+    /// Infrastructure check: whether <paramref name="url"/> should be probed over HTTP.
+    /// SourceLink always embeds the HEAD commit SHA (there is no unsubstituted
+    /// placeholder state), so a local build of a commit not yet pushed to GitHub
+    /// would 404. The probe runs only in CI, which always builds a pushed commit.
     /// GitHub Actions sets <c>CI</c>, as does every other common CI.
     /// </summary>
     /// <remarks>
-    /// Excluded from coverage because its placeholder branch never runs in CI; it
-    /// is the one exclusion the coverage policy allows (a dedicated
-    /// infrastructure check).
+    /// Excluded from coverage because its local branch never runs in CI; it is
+    /// the one exclusion the coverage policy allows (a dedicated infrastructure
+    /// check).
     /// </remarks>
     [ExcludeFromCodeCoverage]
     private static bool ShouldProbe([NotNullWhen(true)] string? url)
     {
-        if (url is null || !url.Contains('*', StringComparison.Ordinal))
-        {
-            return url is not null;
-        }
-
-        Assert.True
-        (
-            string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")),
-            $"SourceLink URL still holds the unresolved '*' SHA placeholder in CI: {url}"
-        );
-
-        return false;
+        return url is not null && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
     }
 
 
