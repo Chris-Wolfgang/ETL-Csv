@@ -26,8 +26,10 @@ without exposing its types on the public surface.
 - Allman braces, file-scoped namespaces, three blank lines between members, and multi-line argument lists with the
   opening parenthesis on its own line.
 - Public API changes must be recorded in `PublicAPI.Unshipped.txt`. RS0016 / RS0037 are errors for `src/` in Release.
-- Test names follow `MethodUnderTest_when_condition_expected_result`. Test assemblies are held to 100% line coverage,
-  production code to 95%.
+- Test names are sentences that state the behaviour, words joined by `_` (for example
+  `A_blank_line_is_read_as_a_record_when_IgnoreBlankLines_is_false`). Existing
+  `MethodUnderTest_when_condition_expected_result` names are fine and are not renamed for style. Test assemblies are
+  held to 100% line coverage, production code to 95%.
 - Warnings are errors. Fix them rather than suppressing them.
 
 ## CI
@@ -38,3 +40,13 @@ InspectCode, DevSkim and the other checks. `protected-files.yaml` fails any PR t
 the CI scripts) with other changes. See `docs/WORKFLOW_SECURITY.md`.
 
 To reproduce the PR gates locally, run `pwsh ./scripts/build-pr.ps1`.
+
+## Maintenance issues
+
+The evergreen `Maintenance: <repo>` issue (label `maintenance`) is this repository's menu of improvement work and
+stays open. Each piece of work is a sub-issue opened with the **Maintenance task** template
+(`.github/ISSUE_TEMPLATE/maintenance-task.yaml`), which applies `maintenance-task`. After creating one:
+
+- add the `maintenance - <category>` label that matches the category picked in the form (issue forms cannot apply it);
+- link it as a sub-issue from the parent's "Sub-issues" panel (that link is not automatic);
+- close it from its PR with `Fixes #<number>`.
