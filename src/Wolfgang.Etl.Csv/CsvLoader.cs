@@ -53,8 +53,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     private readonly StreamWriter _writer;
     private readonly ILogger _logger;
-    private readonly IProgressTimer? _progressTimer;
-    private int _progressTimerWired;
 
     private int _currentLineNumber;
     private int _currentInvalidItemCount;
@@ -104,29 +102,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     )
         : this(streamWriter, logger, options: null)
     {
-    }
-
-
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="CsvLoader{TRecord}"/> class with an
-    /// injected progress timer for testing.
-    /// </summary>
-    /// <param name="streamWriter">The <see cref="StreamWriter"/> to write CSV data to.</param>
-    /// <param name="timer">The progress timer to inject.</param>
-    /// <param name="logger">
-    /// An optional logger instance for diagnostic output. When <c>null</c> — or omitted —
-    /// <see cref="NullLogger.Instance"/> is used and logging is disabled.
-    /// </param>
-    internal CsvLoader
-    (
-        StreamWriter streamWriter,
-        IProgressTimer timer,
-        ILogger? logger = null
-    )
-        : this(streamWriter, logger, options: null)
-    {
-        _progressTimer = timer ?? throw new ArgumentNullException(nameof(timer));
     }
 
 
@@ -576,7 +551,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         if (!TryResolveWriteMode(item, out var writeAsBase))
         {
             IncrementCurrentSkippedItemCount();
-            CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
+            CsvLogMessages.SkippedUnmappedRecord(_logger, CurrentSkippedItemCount, null);
             return false;
         }
 
@@ -843,22 +818,4 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             Volatile.Read(ref _currentLineNumber),
             Volatile.Read(ref _currentInvalidItemCount)
         );
-
-
-
-    /// <inheritdoc />
-    protected override IProgressTimer CreateProgressTimer(IProgress<CsvLoaderProgress> progress)
-    {
-        if (_progressTimer is not null)
-        {
-            if (Interlocked.CompareExchange(ref _progressTimerWired, 1, 0) == 0)
-            {
-                _progressTimer.Elapsed += () => progress.Report(CreateProgressReport());
-            }
-
-            return _progressTimer;
-        }
-
-        return base.CreateProgressTimer(progress);
-    }
 }

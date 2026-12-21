@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
+using Wolfgang.Etl.TestKit;
 using Wolfgang.Etl.TestKit.Xunit;
 using Xunit;
 
@@ -86,12 +87,13 @@ public class CsvExtractorWorkerTests
     public async Task ExtractAsync_reports_the_last_line_read(string csv, int initialRecordIndex, int skip, int expectedLine)
     {
         using var reader = ReaderOver(csv);
-        var timer = new ManualProgressTimer();
-        var sut = new CsvExtractor<PersonRecord>(reader, timer)
+        var timer = new ManualProgressTimerCore();
+        var sut = new CsvExtractor<PersonRecord>(reader)
         {
             SkipItemCount = skip,
             InitialRecordIndex = initialRecordIndex,
         };
+        sut.WithManualProgressTimer(timer);
         var progress = new SyncProgress<CsvExtractorProgress>();
 
         await foreach (var _ in sut.ExtractAsync(progress))
@@ -104,23 +106,24 @@ public class CsvExtractorWorkerTests
 
 
     [Fact]
-    public async Task ExtractAsync_with_an_injected_timer_reports_progress_each_time_it_fires()
+    public async Task ExtractAsync_with_a_manual_timer_reports_progress_each_time_it_ticks()
     {
         using var reader = ReaderOver("FirstName,LastName,Age\r\nAlice,Smith,30\r\nBob,Jones,25\r\n");
-        var timer = new ManualProgressTimer();
-        var sut = new CsvExtractor<PersonRecord>(reader, timer);
+        var timer = new ManualProgressTimerCore();
+        var sut = new CsvExtractor<PersonRecord>(reader);
+        sut.WithManualProgressTimer(timer);
         var progress = new SyncProgress<CsvExtractorProgress>();
-        var reportsPerFire = new List<int>();
+        var reportsPerTick = new List<int>();
 
         await foreach (var _ in sut.ExtractAsync(progress))
         {
             var before = progress.CallCount;
-            timer.Fire();
-            reportsPerFire.Add(progress.CallCount - before);
+            timer.Tick();
+            reportsPerTick.Add(progress.CallCount - before);
         }
 
-        // Each Fire produced exactly one report: the Elapsed handler is wired once.
-        Assert.Equal(new[] { 1, 1 }, reportsPerFire);
+        // Each Tick produced exactly one report.
+        Assert.Equal(new[] { 1, 1 }, reportsPerTick);
     }
 
 
