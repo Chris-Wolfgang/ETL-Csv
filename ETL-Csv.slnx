@@ -102,9 +102,6 @@
   <Folder Name="/.root/docs/migration/">
     <File Path="docs/migration/README.md" />
   </Folder>
-  <Folder Name="/.root/licenses/">
-    <File Path="licenses/allowed-licenses.json" />
-  </Folder>
   <Folder Name="/.root/scripts/">
     <File Path="scripts/tfm-parity.ps1" />
     <File Path="scripts/security-alerts.ps1" />
