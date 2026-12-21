@@ -154,65 +154,6 @@ public class CsvLoaderTests
 
 
     [Fact]
-    public void Internal_constructor_when_timer_is_null_throws_ArgumentNullException()
-    {
-        var stream = new MemoryStream();
-        var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 1024, leaveOpen: true);
-
-        Assert.Throws<ArgumentNullException>
-        (
-            () => new CsvLoader<PersonRecord>
-            (
-                writer,
-                (IProgressTimer)null!,
-                NullLogger<CsvLoader<PersonRecord>>.Instance
-            )
-        );
-    }
-
-
-
-    [Fact]
-    public void Internal_constructor_when_streamWriter_is_null_throws_ArgumentNullException()
-    {
-        Assert.Throws<ArgumentNullException>
-        (
-            () => new CsvLoader<PersonRecord>
-            (
-                null!,
-                new ManualProgressTimer(),
-                NullLogger<CsvLoader<PersonRecord>>.Instance
-            )
-        );
-    }
-
-
-
-    [Fact]
-    public async Task Internal_constructor_when_logger_is_null_loads_every_record()
-    {
-        var stream = new MemoryStream();
-        var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 1024, leaveOpen: true);
-
-        var sut = new CsvLoader<PersonRecord>
-        (
-            writer,
-            new ManualProgressTimer(),
-            logger: null
-        );
-
-        await sut.LoadAsync(SourceItems.ToAsyncEnumerable());
-
-        Assert.Equal
-        (
-            ExpectedCsvLines,
-            ReadCsvLines(stream)
-        );
-    }
-
-
-
-    [Fact]
     public async Task LoadAsync_keeps_caller_StreamWriter_and_underlying_stream_usable()
     {
         // Tightened from a stream-only assertion: also verify the caller's

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
+using Wolfgang.Etl.TestKit;
 using Wolfgang.Etl.TestKit.Xunit;
 using Xunit;
 
@@ -208,37 +209,38 @@ public class CsvLoaderWorkerTests
 
 
     [Fact]
-    public async Task LoadAsync_with_an_injected_timer_reports_progress_each_time_it_fires()
+    public async Task LoadAsync_with_a_manual_timer_reports_progress_each_time_it_ticks()
     {
         using var stream = new MemoryStream();
         using var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true);
-        var timer = new ManualProgressTimer();
-        var sut = new CsvLoader<PersonRecord>(writer, timer);
+        var timer = new ManualProgressTimerCore();
+        var sut = new CsvLoader<PersonRecord>(writer);
+        sut.WithManualProgressTimer(timer);
         var progress = new SyncProgress<CsvLoaderProgress>();
-        var reportsPerFire = new List<int>();
+        var reportsPerTick = new List<int>();
 
-        await sut.LoadAsync(FireBetweenRecords(People, timer, progress, reportsPerFire), progress);
+        await sut.LoadAsync(TickBetweenRecords(People, timer, progress, reportsPerTick), progress);
 
-        // Each Fire produced exactly one report: the Elapsed handler is wired once.
-        Assert.Equal(new[] { 1, 1, 1 }, reportsPerFire);
+        // Each Tick produced exactly one report.
+        Assert.Equal(new[] { 1, 1, 1 }, reportsPerTick);
     }
 
 
 
-    private static async IAsyncEnumerable<PersonRecord> FireBetweenRecords
+    private static async IAsyncEnumerable<PersonRecord> TickBetweenRecords
     (
         IEnumerable<PersonRecord> items,
-        ManualProgressTimer timer,
+        ManualProgressTimerCore timer,
         SyncProgress<CsvLoaderProgress> progress,
-        List<int> reportsPerFire
+        List<int> reportsPerTick
     )
     {
         foreach (var item in items)
         {
             await Task.Yield();
             var before = progress.CallCount;
-            timer.Fire();
-            reportsPerFire.Add(progress.CallCount - before);
+            timer.Tick();
+            reportsPerTick.Add(progress.CallCount - before);
             yield return item;
         }
     }

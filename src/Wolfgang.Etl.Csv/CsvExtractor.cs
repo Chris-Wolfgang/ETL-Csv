@@ -47,8 +47,6 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     private readonly StreamReader _reader;
     private readonly ILogger _logger;
-    private readonly IProgressTimer? _progressTimer;
-    private int _progressTimerWired;
 
     private int _currentLineNumber;
 
@@ -107,29 +105,6 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     )
         : this(streamReader, logger, options: null)
     {
-    }
-
-
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="CsvExtractor{TRecord}"/> class with an
-    /// injected progress timer for testing.
-    /// </summary>
-    /// <param name="streamReader">The <see cref="StreamReader"/> to read CSV data from.</param>
-    /// <param name="timer">The progress timer to inject.</param>
-    /// <param name="logger">
-    /// An optional logger instance for diagnostic output. When <c>null</c> — or omitted —
-    /// <see cref="NullLogger.Instance"/> is used and logging is disabled.
-    /// </param>
-    internal CsvExtractor
-    (
-        StreamReader streamReader,
-        IProgressTimer timer,
-        ILogger? logger = null
-    )
-        : this(streamReader, logger, options: null)
-    {
-        _progressTimer = timer ?? throw new ArgumentNullException(nameof(timer));
     }
 
 
@@ -1062,23 +1037,5 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
         // observer (or the CsvValidationException) sees.
         invalid = new CsvInvalidRecord<TRecord>(record, Volatile.Read(ref _currentLineNumber), failures.ToArray());
         return false;
-    }
-
-
-
-    /// <inheritdoc />
-    protected override IProgressTimer CreateProgressTimer(IProgress<CsvExtractorProgress> progress)
-    {
-        if (_progressTimer is not null)
-        {
-            if (Interlocked.CompareExchange(ref _progressTimerWired, 1, 0) == 0)
-            {
-                _progressTimer.Elapsed += () => progress.Report(CreateProgressReport());
-            }
-
-            return _progressTimer;
-        }
-
-        return base.CreateProgressTimer(progress);
     }
 }
