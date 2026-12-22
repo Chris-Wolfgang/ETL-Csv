@@ -41,6 +41,15 @@ public sealed class CsvSchema
             throw new ArgumentException("A schema must map at least one column.", nameof(columns));
         }
 
+        // Fail where the schema is made (Build() / For<T>()), not at the first MoveNextAsync of the
+        // component that uses it (#562).
+        var duplicate = CsvClassMapFactory.FindDuplicateColumn(columns);
+
+        if (duplicate is not null)
+        {
+            throw new InvalidOperationException(duplicate);
+        }
+
         Columns = columns;
     }
 
@@ -69,7 +78,10 @@ public sealed class CsvSchema
     /// </summary>
     /// <typeparam name="T">The record type to introspect.</typeparam>
     /// <returns>The type's mapping as a <see cref="CsvSchema"/>.</returns>
-    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> has no mappable public properties.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <typeparamref name="T"/> has no mappable public properties, or two of its properties bind to the
+    /// same <see cref="CsvColumnAttribute.Index"/> or (when bound by name) the same column name.
+    /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties of T to build the schema.")]
     public static CsvSchema For<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
     {
