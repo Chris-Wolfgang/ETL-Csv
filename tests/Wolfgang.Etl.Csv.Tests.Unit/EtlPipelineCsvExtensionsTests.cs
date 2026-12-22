@@ -152,6 +152,8 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     }
 
 
+    // #802: a dry run used to commit its empty temporary file, creating an empty destination (this
+    // test asserted that) or, worse, replacing an existing one.
     [Fact]
     public async Task Loader_IsDryRun_through_the_builder_writes_nothing()
     {
@@ -165,7 +167,27 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
             .IsDryRun(true)
             .RunAsync();
 
-        Assert.Equal(string.Empty, File.ReadAllText(target));
+        Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(_tempDir, "dryrun-out.csv.*.tmp"));
+    }
+
+
+
+    [Fact]
+    public async Task Loader_IsDryRun_through_the_builder_leaves_an_existing_destination_untouched()
+    {
+        var source = WriteTempFile("dryrun-keep.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
+        var target = WriteTempFile("dryrun-keep-out.csv", "YESTERDAY'S GOOD EXPORT");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .IsDryRun(true)
+            .RunAsync();
+
+        Assert.Equal("YESTERDAY'S GOOD EXPORT", File.ReadAllText(target));
+        Assert.Empty(Directory.GetFiles(_tempDir, "dryrun-keep-out.csv.*.tmp"));
     }
 
 
