@@ -39,7 +39,10 @@ public record CsvLoaderProgress : Report
     /// </summary>
     /// <param name="currentItemCount">The number of items loaded so far.</param>
     /// <param name="currentSkippedItemCount">The number of items skipped so far.</param>
-    /// <param name="currentLineNumber">The 1-based line number most recently written, or <c>0</c>.</param>
+    /// <param name="currentLineNumber">
+    /// The 1-based number of the row most recently written (the header, when written, is row 1), or
+    /// <c>0</c>. See <see cref="CurrentLineNumber"/>.
+    /// </param>
     /// <param name="currentInvalidItemCount">The number of records that failed validation so far.</param>
     public CsvLoaderProgress
     (
@@ -65,9 +68,14 @@ public record CsvLoaderProgress : Report
 
 
     /// <summary>
-    /// Gets the 1-based line number most recently written to the destination, or <c>0</c>
-    /// before any line has been written.
+    /// Gets the 1-based number of the row most recently written to the destination (the header,
+    /// when written, is row 1), or <c>0</c> before any row has been written.
     /// </summary>
+    /// <remarks>
+    /// This counts CSV rows, not physical lines. It equals the physical line number unless a quoted
+    /// field written so far contains a line break, in which case the row spans several lines and
+    /// the physical line is higher.
+    /// </remarks>
     public int CurrentLineNumber { get; }
 
 
