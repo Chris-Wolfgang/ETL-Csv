@@ -189,7 +189,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
 
         return temporaryPath is null
             ? sink.RunAsync(progress, token)
-            : RunAndCommitAsync(sink, _path!, temporaryPath, progress, token);
+            : RunAndCommitAsync(sink, _path!, temporaryPath, commit: !_options.IsDryRun, progress, token);
     }
 
 
@@ -246,6 +246,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
         IEtlPipelineSink sink,
         string path,
         string temporaryPath,
+        bool commit,
         IProgress<EtlPipelineProgress>? progress,
         CancellationToken token
     )
@@ -256,7 +257,17 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             await sink.RunAsync(progress, token).ConfigureAwait(false);
 
-            AtomicFile.MoveOverwrite(temporaryPath, path);
+            if (commit)
+            {
+                AtomicFile.MoveOverwrite(temporaryPath, path);
+            }
+            else
+            {
+                // A dry run writes nothing, so committing the (empty) temporary file would replace
+                // an existing destination with an empty one, or create one that was missing (#802).
+                // Leave the destination exactly as it was.
+                DeleteQuietly(temporaryPath);
+            }
         }
         catch
         {
