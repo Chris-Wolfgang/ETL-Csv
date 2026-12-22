@@ -371,36 +371,50 @@ if (-not $SkipSecurity) {
     if (Restore-LocalTools) {
         dotnet devskim analyze `
             --source-code . `
-            --file-format text `
-            --output-file devskim-results.txt `
+            --file-format sarif `
+            --output-file devskim-results.sarif `
             --ignore-rule-ids DS176209 `
-            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**"
+            --ignore-globs "**/api/**,**/CoverageReport/**,**/TestResults/**,**/license-audit/url-license-mappings.json"
         # Mirror pr.yaml, where a non-zero exit fails the DevSkim step.
         $devskimExit = $LASTEXITCODE
         $devskimRan = ($devskimExit -eq 0)
     }
 
+    # Same check as pr.yaml: every finding fails, whatever its severity, counted from the SARIF
+    # so it does not depend on DevSkim's severity words (#825). A missing or unreadable results
+    # file is a failure too.
     if (-not $devskimRan) {
-        if (Test-Path "devskim-results.txt") { Get-Content "devskim-results.txt" -Raw | Write-Host }
         Write-Fail "DevSkim did not complete successfully (exit code $devskimExit)"
         $failed += "DevSkim"
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
     }
-    elseif (Test-Path "devskim-results.txt") {
-        $results = Get-Content "devskim-results.txt" -Raw
-        if ($results -and $results -match '(?i)(error|critical|high)') {
-            Write-Host $results
-            Write-Fail "DevSkim found security issues"
-            $failed += "DevSkim"
-        }
-        else {
-            Write-Pass "No critical security issues found"
-        }
-        Remove-Item "devskim-results.txt" -ErrorAction SilentlyContinue
+    elseif (-not (Test-Path "devskim-results.sarif")) {
+        Write-Fail "DevSkim wrote no devskim-results.sarif, so the scan did not complete"
+        $failed += "DevSkim"
     }
     else {
-        Write-Pass "No security issues found"
+        try {
+            $findings = @((Get-Content "devskim-results.sarif" -Raw | ConvertFrom-Json).runs | ForEach-Object { $_.results })
+        }
+        catch {
+            $findings = $null
+            Write-Fail "devskim-results.sarif is not valid SARIF: $($_.Exception.Message)"
+            $failed += "DevSkim"
+        }
+        if ($null -ne $findings) {
+            if ($findings.Count -gt 0) {
+                foreach ($f in $findings) {
+                    $loc = $f.locations[0].physicalLocation
+                    Write-Host "$($loc.artifactLocation.uri):$($loc.region.startLine) [$($f.level)] $($f.ruleId) $($f.message.text)"
+                }
+                Write-Fail "DevSkim reported $($findings.Count) finding(s); any finding fails"
+                $failed += "DevSkim"
+            }
+            else {
+                Write-Pass "DevSkim reported no findings"
+            }
+        }
     }
+    Remove-Item "devskim-results.sarif" -ErrorAction SilentlyContinue
 }
 
 # ============================================================================
@@ -417,11 +431,11 @@ if (-not $SkipSecurity) {
         # SHA-256 of each release archive (GitHub release asset digests). Keep in step with $version,
         # as pr.yaml pins GITLEAKS_SHA256 for linux_x64.
         $gitleaksSha256 = @{
-            'windows_x64.zip'     = 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e'
-            'darwin_x64.tar.gz'   = 'dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709'
-            'darwin_arm64.tar.gz' = 'b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5'
-            'linux_x64.tar.gz'    = '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
-            'linux_arm64.tar.gz'  = 'e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080'
+            'windows_x64.zip'     = 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e'  # DevSkim: ignore DS173237 - release checksum, not a secret
+            'darwin_x64.tar.gz'   = 'dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709'  # DevSkim: ignore DS173237 - release checksum, not a secret
+            'darwin_arm64.tar.gz' = 'b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5'  # DevSkim: ignore DS173237 - release checksum, not a secret
+            'linux_x64.tar.gz'    = '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'  # DevSkim: ignore DS173237 - release checksum, not a secret
+            'linux_arm64.tar.gz'  = 'e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080'  # DevSkim: ignore DS173237 - release checksum, not a secret
         }
         if ($IsWindows -or $env:OS -match 'Windows') {
             $archive = "gitleaks_${version}_windows_x64.zip"
