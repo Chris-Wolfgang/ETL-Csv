@@ -817,5 +817,11 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             CurrentSkippedItemCount,
             Volatile.Read(ref _currentLineNumber),
             Volatile.Read(ref _currentInvalidItemCount)
-        );
+        )
+        {
+            // The base class tracks the run's start; without these the report's ItemsPerSecond
+            // is always 0 and EstimatedRemaining always null (#806).
+            StartedAt = StartedAt,
+            Elapsed = Elapsed,
+        };
 }
