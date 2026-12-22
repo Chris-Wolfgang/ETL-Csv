@@ -48,8 +48,8 @@ $ErrorActionPreference = 'Stop'
 
 # This script disables every ruleset and relies on Setup-BranchRuleset.ps1 to create the
 # replacement. Without that script it would leave the default branch with no active ruleset, so
-# refuse before touching anything. (upgrade.ps1 deletes Setup-BranchRuleset.ps1 after the first
-# run of a generated repo, so it is usually absent; restore it from repo-template first.)
+# refuse before touching anything. (Setup-BranchRuleset.ps1 deletes itself after the first run of a
+# generated repo, so it is usually absent; restore it from repo-template first.)
 $setupScript = Join-Path $PSScriptRoot "Setup-BranchRuleset.ps1"
 if (-not (Test-Path -LiteralPath $setupScript)) {
     Write-Error ("Setup-BranchRuleset.ps1 was not found next to this script ($PSScriptRoot). " +
