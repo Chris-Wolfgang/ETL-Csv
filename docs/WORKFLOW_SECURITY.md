@@ -41,13 +41,19 @@ on:
 **Protected files** — everything that shapes what CI checks:
 - `.github/workflows/*.yml` / `*.yaml` — the workflows themselves
 - `.editorconfig` (root and nested), `*.globalconfig`, `*.ruleset`, `*.DotSettings` — analyzer and InspectCode severities
-- `Directory.Build.props`, `Directory.Build.targets`, `BannedSymbols.txt` — build properties and banned-API rules
-- `coverlet.runsettings` — coverage collection (exclusions, instrumentation)
+- `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props`, `BannedSymbols.txt` (at any depth: a nested one replaces or extends the root one for its subtree) — build properties, central package versions and banned-API rules
+- `coverlet.runsettings` (at any depth) — coverage collection (exclusions, instrumentation)
+- `stryker-config.json` (at any depth) — the mutation-score floor `stryker.yaml` enforces with the PR's own copy
+- `global.json` — the pinned .NET SDK
+- `.github/scripts/*` — the benchmark and shadow-allocation gate scripts (`bdn_delta.py`, `shadow_delta.py`)
+- `.github/zizmor.yml`, `.github/actionlint.yaml` — what the workflow linters report
 - `.config/dotnet-tools.json` — the pinned versions of every CI tool (`dotnet tool restore`); a PR must not be able to redirect which tool code CI executes
 - `.github/license-audit/*.json` — license-audit policy (allow-list, ignored packages, URL mappings, overrides), read by `license-audit.yaml`
 - `.github/requirements/*` — the hash-pinned Python dependencies CI installs and then EXECUTES (`pip install --require-hashes -r .github/requirements/zizmor.txt`, and the same for semgrep); the hashes live in the same file, so they are no defence against a PR editing it
 - `.gitleaks.toml` — secrets-scan rules and allowlist
 - `scripts/changelog.ps1`, `scripts/tfm-parity.ps1`, `scripts/build-pr.ps1`, `scripts/third-party-notices.ps1` — the CI scripts `pr.yaml` and `license-audit.yaml` run from the PR's tree
+
+`samples/**/shadow-baseline.json` is deliberately not protected: it changes together with the code it measures.
 
 Wildcards are matched case-insensitively (Windows and ReSharper resolve `foo.dotsettings` and `foo.DotSettings` to the same file). Renames count for both the old and the new name; deletions count.
 
