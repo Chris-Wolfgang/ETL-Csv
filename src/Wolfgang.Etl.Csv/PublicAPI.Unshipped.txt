@@ -3,3 +3,7 @@ Wolfgang.Etl.Csv.CsvExtractorOptions<TRecord>.Culture.get -> System.Globalizatio
 Wolfgang.Etl.Csv.CsvExtractorOptions<TRecord>.Culture.init -> void
 Wolfgang.Etl.Csv.CsvLoaderOptions<TRecord>.Culture.get -> System.Globalization.CultureInfo?
 Wolfgang.Etl.Csv.CsvLoaderOptions<TRecord>.Culture.init -> void
+Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>.MaximumItemCount(int count) -> Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>!
+Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>.SkipItemCount(int count) -> Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>!
+Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>.MaximumItemCount(int count) -> Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>!
+Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>.SkipItemCount(int count) -> Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>!

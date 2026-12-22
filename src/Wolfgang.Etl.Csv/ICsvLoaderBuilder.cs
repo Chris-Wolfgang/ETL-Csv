@@ -62,6 +62,20 @@ public interface ICsvLoaderBuilder<T> : IEtlPipelineSink
 
 
     /// <summary>
+    /// Sets <see cref="LoaderOptions.SkipItemCount"/> — the number of incoming records to skip
+    /// before writing. Default: <c>0</c>.
+    /// </summary>
+    ICsvLoaderBuilder<T> SkipItemCount(int count);
+
+
+    /// <summary>
+    /// Sets <see cref="LoaderOptions.MaximumItemCount"/> — the maximum number of records to
+    /// write. Default: <see cref="int.MaxValue"/>.
+    /// </summary>
+    ICsvLoaderBuilder<T> MaximumItemCount(int count);
+
+
+    /// <summary>
     /// Sets the encoding used to open a path-based sink. Default: <see cref="System.Text.Encoding.UTF8"/>.
     /// The inert <see cref="CsvLoader{TRecord}.Encoding"/> property is not set; for a caller-supplied
     /// writer the encoding is whatever the <see cref="System.IO.StreamWriter"/> was constructed with.

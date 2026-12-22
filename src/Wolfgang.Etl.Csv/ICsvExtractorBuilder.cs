@@ -92,16 +92,32 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
 
 
     /// <summary>
-    /// Sets <see cref="CsvExtractor{TRecord}.SkipRecordCount"/> — the number of records to skip
-    /// after the header before yielding.
+    /// Sets <see cref="ExtractorOptions.SkipItemCount"/> — the number of records to skip after the
+    /// header before yielding. Default: <c>0</c>.
     /// </summary>
+    ICsvExtractorBuilder<T> SkipItemCount(int count);
+
+
+    /// <summary>
+    /// Sets <see cref="ExtractorOptions.MaximumItemCount"/> — the maximum number of records to
+    /// yield. Default: <see cref="int.MaxValue"/>.
+    /// </summary>
+    ICsvExtractorBuilder<T> MaximumItemCount(int count);
+
+
+    /// <summary>
+    /// Deprecated alias for <see cref="SkipItemCount(int)"/>, matching the deprecated
+    /// <see cref="CsvExtractorOptions{TRecord}.SkipRecordCount"/>.
+    /// </summary>
+    [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
     ICsvExtractorBuilder<T> SkipRecordCount(int count);
 
 
     /// <summary>
-    /// Sets <see cref="CsvExtractor{TRecord}.MaxRecordCount"/> — the maximum number of records to
-    /// yield.
+    /// Deprecated alias for <see cref="MaximumItemCount(int)"/>, matching the deprecated
+    /// <see cref="CsvExtractorOptions{TRecord}.MaxRecordCount"/>.
     /// </summary>
+    [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
     ICsvExtractorBuilder<T> MaxRecordCount(int count);
 
 
