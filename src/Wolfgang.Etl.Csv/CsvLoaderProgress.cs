@@ -40,8 +40,7 @@ public record CsvLoaderProgress : Report
     /// <param name="currentItemCount">The number of items loaded so far.</param>
     /// <param name="currentSkippedItemCount">The number of items skipped so far.</param>
     /// <param name="currentLineNumber">
-    /// The 1-based number of the row most recently written (the header, when written, is row 1), or
-    /// <c>0</c>. See <see cref="CurrentLineNumber"/>.
+    /// The 1-based physical line most recently written, or <c>0</c>. See <see cref="CurrentLineNumber"/>.
     /// </param>
     /// <param name="currentInvalidItemCount">The number of records that failed validation so far.</param>
     public CsvLoaderProgress
@@ -68,13 +67,14 @@ public record CsvLoaderProgress : Report
 
 
     /// <summary>
-    /// Gets the 1-based number of the row most recently written to the destination (the header,
-    /// when written, is row 1), or <c>0</c> before any row has been written.
+    /// Gets the 1-based physical line of the destination most recently written, or <c>0</c> before
+    /// anything has been written.
     /// </summary>
     /// <remarks>
-    /// This counts CSV rows, not physical lines. It equals the physical line number unless a quoted
-    /// field written so far contains a line break, in which case the row spans several lines and
-    /// the physical line is higher.
+    /// This is a line in the output file, not a record count (that is
+    /// <see cref="Report.CurrentItemCount"/>). The header, when written, is line 1, so the first record
+    /// ends on line 2; a quoted field that contains a line break makes its record span more than one
+    /// line, and the count follows the lines. A dry run writes nothing, so it stays <c>0</c>.
     /// </remarks>
     public int CurrentLineNumber { get; }
 
