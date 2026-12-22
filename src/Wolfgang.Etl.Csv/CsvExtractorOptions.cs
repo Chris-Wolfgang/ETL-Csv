@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Wolfgang.Etl.Abstractions;
 
 namespace Wolfgang.Etl.Csv;
@@ -99,6 +100,20 @@ public sealed record CsvExtractorOptions<TRecord> : ExtractorOptions
     /// <see cref="CsvTrimOptions.None"/>.
     /// </summary>
     public CsvTrimOptions TrimOptions { get; init; } = CsvTrimOptions.None;
+
+
+    /// <summary>
+    /// Gets the culture used to parse numbers, dates and other culture-sensitive field values.
+    /// Defaults to <see langword="null"/>, meaning <see cref="CultureInfo.CurrentCulture"/> of the
+    /// thread that starts the run.
+    /// </summary>
+    /// <remarks>
+    /// The default follows the host: on a de-DE host <c>9.99</c> is read as <c>999</c> and
+    /// <c>9.99m</c> is written as <c>"9,99"</c>. For files exchanged between systems set
+    /// <see cref="CultureInfo.InvariantCulture"/> (or the culture the file was produced in).
+    /// A per-column <c>Format</c> is still applied with this culture.
+    /// </remarks>
+    public CultureInfo? Culture { get; init; }
 
 
 
