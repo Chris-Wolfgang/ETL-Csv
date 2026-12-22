@@ -114,14 +114,8 @@
     <File Path="scripts/format.ps1" />
     <File Path="scripts/Setup-Labels.ps1" />
     <File Path="scripts/Validate-DocsDeploy.ps1" />
-    <File Path="scripts/Setup-GitHubPages.ps1" />
-    <File Path="scripts/Setup-Maintenance.ps1" />
-    <File Path="scripts/audit-repos.ps1" />
     <File Path="scripts/third-party-notices.ps1" />
     <File Path="scripts/upgrade.ps1" />
-  </Folder>
-  <Folder Name="/.root/scripts/templates/">
-    <File Path="scripts/templates/maintenance-parent-body.md" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Wolfgang.Etl.Csv.Benchmarks/Wolfgang.Etl.Csv.Benchmarks.csproj" />
