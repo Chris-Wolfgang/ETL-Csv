@@ -23,6 +23,11 @@ P:System.Threading.Tasks.Task`1.Result; Blocking! Use 'await' instead to get the
 # GetAwaiter().GetResult() - Also blocking
 M:System.Runtime.CompilerServices.TaskAwaiter.GetResult(); Blocking! Use 'await' instead
 M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult(); Blocking! Use 'await' instead
+M:System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.GetResult(); Blocking! Use 'await' instead
+M:System.Runtime.CompilerServices.ConfiguredTaskAwaitable`1.ConfiguredTaskAwaiter.GetResult(); Blocking! Use 'await' instead
+M:System.Runtime.CompilerServices.ValueTaskAwaiter.GetResult(); Blocking! Use 'await' instead
+M:System.Runtime.CompilerServices.ValueTaskAwaiter`1.GetResult(); Blocking! Use 'await' instead
+P:System.Threading.Tasks.ValueTask`1.Result; Blocking! Use 'await' instead to get the result asynchronously
 # Thread.Sleep - Use Task.Delay for async delays
 M:System.Threading.Thread.Sleep(System.Int32); Use 'await Task.Delay()' instead for async-friendly delays
 M:System.Threading.Thread.Sleep(System.TimeSpan); Use 'await Task.Delay()' instead for async-friendly delays
@@ -55,6 +60,35 @@ M:System.IO.Stream.CopyTo(System.IO.Stream,System.Int32); Use 'CopyToAsync()' in
 M:System.IO.Stream.Flush(); Use 'FlushAsync()' instead
 M:System.IO.FileStream.Read(System.Byte[],System.Int32,System.Int32); Use 'ReadAsync()' instead
 M:System.IO.FileStream.Write(System.Byte[],System.Int32,System.Int32); Use 'WriteAsync()' instead
+# Synchronous text I/O (#846) - the library reads and writes through TextReader/TextWriter and CsvHelper
+M:System.IO.TextReader.Read(); Use 'ReadAsync()' instead
+M:System.IO.TextReader.Read(System.Char[],System.Int32,System.Int32); Use 'ReadAsync()' instead
+M:System.IO.TextReader.Read(System.Span{System.Char}); Use 'ReadAsync()' instead
+M:System.IO.TextReader.ReadBlock(System.Char[],System.Int32,System.Int32); Use 'ReadBlockAsync()' instead
+M:System.IO.TextReader.ReadLine(); Use 'ReadLineAsync()' instead
+M:System.IO.TextReader.ReadToEnd(); Use 'ReadToEndAsync()' instead
+M:System.IO.StreamReader.Read(); Use 'ReadAsync()' instead
+M:System.IO.StreamReader.Read(System.Char[],System.Int32,System.Int32); Use 'ReadAsync()' instead
+M:System.IO.StreamReader.ReadLine(); Use 'ReadLineAsync()' instead
+M:System.IO.StreamReader.ReadToEnd(); Use 'ReadToEndAsync()' instead
+M:System.IO.TextWriter.Flush(); Use 'FlushAsync()' instead
+M:System.IO.TextWriter.Write(System.String); Use 'WriteAsync()' instead
+M:System.IO.TextWriter.Write(System.Char); Use 'WriteAsync()' instead
+M:System.IO.TextWriter.Write(System.Char[],System.Int32,System.Int32); Use 'WriteAsync()' instead
+M:System.IO.TextWriter.WriteLine(); Use 'WriteLineAsync()' instead
+M:System.IO.TextWriter.WriteLine(System.String); Use 'WriteLineAsync()' instead
+M:System.IO.StreamWriter.Flush(); Use 'FlushAsync()' instead
+M:System.IO.StreamWriter.Write(System.String); Use 'WriteAsync()' instead
+M:System.IO.StreamWriter.Write(System.Char); Use 'WriteAsync()' instead
+M:System.IO.StreamWriter.Write(System.Char[],System.Int32,System.Int32); Use 'WriteAsync()' instead
+M:CsvHelper.CsvReader.Read(); Use 'ReadAsync()' instead
+M:CsvHelper.IReader.Read(); Use 'ReadAsync()' instead
+M:CsvHelper.CsvReader.GetRecords``1; Enumerates synchronously - use 'GetRecordsAsync<T>()' instead
+M:CsvHelper.CsvWriter.NextRecord(); Use 'NextRecordAsync()' instead
+M:CsvHelper.IWriter.NextRecord(); Use 'NextRecordAsync()' instead
+M:CsvHelper.CsvWriter.Flush(); Use 'FlushAsync()' instead
+M:CsvHelper.CsvWriter.WriteRecords(System.Collections.IEnumerable); Use 'WriteRecordsAsync()' instead
+M:CsvHelper.CsvWriter.WriteRecords``1(System.Collections.Generic.IEnumerable{``0}); Use 'WriteRecordsAsync()' instead
 # Obsolete Network APIs - Use HttpClient
 T:System.Net.WebClient; Obsolete - use HttpClient instead
 T:System.Net.WebRequest; Obsolete - use HttpClient instead
