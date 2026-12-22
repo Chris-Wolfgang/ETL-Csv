@@ -586,7 +586,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    private CsvReadingExceptionInfo ToCsvReadingExceptionInfo(ReadingExceptionOccurredArgs args)
+    internal CsvReadingExceptionInfo ToCsvReadingExceptionInfo(ReadingExceptionOccurredArgs args)
     {
         var ctx = args.Exception.Context;
         var columnIndex = ctx?.Reader?.CurrentIndex ?? -1;
@@ -789,6 +789,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
         while (_preambleLineCount < InitialRecordIndex - 1)
         {
+            // Stryker disable once Statement : on net7.0+ (the TFM Stryker runs) ReadLineAsync(token) observes the cancellation itself; the check matters on the older TFMs, where A_pre_cancelled_token_consumes_nothing_from_the_reader covers it
             token.ThrowIfCancellationRequested();
 
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
@@ -858,6 +859,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             return;
         }
 
+        // Stryker disable once Boolean : BuildConfiguration sets MissingFieldFound to null whenever a Discriminator is set, so isTryGet: false also returns -1 without raising anything
         if (csvReader.GetFieldIndex(columnName, isTryGet: true) < 0)
         {
             throw new InvalidOperationException
