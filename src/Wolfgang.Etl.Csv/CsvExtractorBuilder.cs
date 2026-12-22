@@ -113,10 +113,18 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
-    public ICsvExtractorBuilder<T> SkipRecordCount(int count) => Set(o => o with { SkipItemCount = count }, e => e.SkipItemCount = count);
+    public ICsvExtractorBuilder<T> SkipItemCount(int count) => Set(o => o with { SkipItemCount = count }, e => e.SkipItemCount = count);
 
 
-    public ICsvExtractorBuilder<T> MaxRecordCount(int count) => Set(o => o with { MaximumItemCount = count }, e => e.MaximumItemCount = count);
+    public ICsvExtractorBuilder<T> MaximumItemCount(int count) => Set(o => o with { MaximumItemCount = count }, e => e.MaximumItemCount = count);
+
+
+    [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
+    public ICsvExtractorBuilder<T> SkipRecordCount(int count) => SkipItemCount(count);
+
+
+    [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
+    public ICsvExtractorBuilder<T> MaxRecordCount(int count) => MaximumItemCount(count);
 
 
     public ICsvExtractorBuilder<T> TrimOptions(CsvTrimOptions options) => Set(o => o with { TrimOptions = options }, e => e.TrimOptions = options);

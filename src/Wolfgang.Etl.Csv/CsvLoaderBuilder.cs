@@ -85,6 +85,12 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
     public ICsvLoaderBuilder<T> IsDryRun(bool isDryRun) => Set(o => o with { IsDryRun = isDryRun }, l => l.IsDryRun = isDryRun);
 
 
+    public ICsvLoaderBuilder<T> SkipItemCount(int count) => Set(o => o with { SkipItemCount = count }, l => l.SkipItemCount = count);
+
+
+    public ICsvLoaderBuilder<T> MaximumItemCount(int count) => Set(o => o with { MaximumItemCount = count }, l => l.MaximumItemCount = count);
+
+
     public ICsvLoaderBuilder<T> Encoding(Encoding encoding)
     {
         if (encoding is null)

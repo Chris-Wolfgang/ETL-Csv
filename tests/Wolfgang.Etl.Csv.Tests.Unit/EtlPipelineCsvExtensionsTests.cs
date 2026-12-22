@@ -169,6 +169,8 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     }
 
 
+    // Pins the deprecated aliases: they must keep forwarding to SkipItemCount / MaximumItemCount
+    // until they are removed (#565).
     [Fact]
     public async Task Extractor_SkipRecordCount_and_MaxRecordCount_bound_the_window()
     {
@@ -193,6 +195,97 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
             File.ReadAllText(target)
         );
     }
+
+
+    [Fact]
+    public async Task Extractor_SkipItemCount_and_MaximumItemCount_bound_the_window()
+    {
+        var source = WriteTempFile
+        (
+            "item-window.csv",
+            "FirstName,LastName,Age\r\nA,A,1\r\nB,B,2\r\nC,C,3\r\nD,D,4\r\n"
+        );
+        var target = Path.Combine(_tempDir, "item-window-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .SkipItemCount(1)
+            .MaximumItemCount(2)
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nB,B,2\r\nC,C,3\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+
+    // #565: the loader honoured SkipItemCount / MaximumItemCount, but its builder had no setter.
+    [Fact]
+    public async Task Loader_SkipItemCount_and_MaximumItemCount_bound_the_window()
+    {
+        var source = WriteTempFile
+        (
+            "load-window.csv",
+            "FirstName,LastName,Age\r\nA,A,1\r\nB,B,2\r\nC,C,3\r\nD,D,4\r\n"
+        );
+        var target = Path.Combine(_tempDir, "load-window-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .SkipItemCount(1)
+            .MaximumItemCount(2)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nB,B,2\r\nC,C,3\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+
+    [Fact]
+    public async Task Loader_SkipItemCount_and_MaximumItemCount_reach_a_caller_supplied_loader()
+    {
+        using var sourceReader = ReaderOver("FirstName,LastName,Age\r\nA,A,1\r\nB,B,2\r\nC,C,3\r\nD,D,4\r\n");
+        using var targetStream = new MemoryStream();
+        using var targetWriter = new StreamWriter(targetStream, Utf8NoBom, 1024, leaveOpen: true);
+        var loader = new CsvLoader<PersonRecord>
+        (
+            targetWriter,
+            new CsvLoaderOptions<PersonRecord>
+            {
+                LeaveOpen = true,
+            }
+        );
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor(new CsvExtractor<PersonRecord>(sourceReader))
+            .CsvLoader(loader)
+            .SkipItemCount(1)
+            .MaximumItemCount(2)
+            .RunAsync();
+
+        targetWriter.Flush();
+
+        Assert.Equal(1, loader.SkipItemCount);
+        Assert.Equal(2, loader.MaximumItemCount);
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nB,B,2\r\nC,C,3\r\n",
+            Utf8NoBom.GetString(targetStream.ToArray())
+        );
+    }
+
 
 
     [Fact]
@@ -252,7 +345,7 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
         var builder = EtlPipeline
             .Create()
             .CsvExtractor(extractor)
-            .SkipRecordCount(-1);
+            .SkipItemCount(-1);
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => builder.AsAsyncEnumerable());
         Assert.Equal("value", exception.ParamName);
