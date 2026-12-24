@@ -280,6 +280,22 @@ internal static class CsvClassMapFactory
 
     private static void ValidateNoDuplicates(IReadOnlyList<CsvColumnMap> columnMaps)
     {
+        var duplicate = FindDuplicateColumn(columnMaps);
+
+        if (duplicate is not null)
+        {
+            throw new ArgumentException(duplicate, nameof(columnMaps));
+        }
+    }
+
+
+
+    // Returns a message naming the first property, index or name that is mapped twice, or null when
+    // there is none. Shared by the runtime ColumnMaps path (ValidateNoDuplicates, which throws
+    // ArgumentException) and the CsvSchema constructor (which throws InvalidOperationException from
+    // Build() / For<T>(), so a bad schema fails where it is made, not at the first read; #562).
+    internal static string? FindDuplicateColumn(IReadOnlyList<CsvColumnMap> columnMaps)
+    {
         var seenProperties = new HashSet<string>(StringComparer.Ordinal);
         var seenIndices = new Dictionary<int, string>();
         var seenNames = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -288,20 +304,12 @@ internal static class CsvClassMapFactory
         {
             if (!seenProperties.Add(col.PropertyName))
             {
-                throw new ArgumentException
-                (
-                    $"Duplicate column map for property '{col.PropertyName}'.",
-                    nameof(columnMaps)
-                );
+                return $"Duplicate column map for property '{col.PropertyName}'.";
             }
 
             if (col.Index >= 0 && seenIndices.TryGetValue(col.Index, out var firstProperty))
             {
-                throw new ArgumentException
-                (
-                    $"Duplicate column index {col.Index} on property '{col.PropertyName}' (already bound by '{firstProperty}').",
-                    nameof(columnMaps)
-                );
+                return $"Duplicate column index {col.Index} on property '{col.PropertyName}' (already bound by '{firstProperty}').";
             }
 
             if (col.Index >= 0)
@@ -312,16 +320,14 @@ internal static class CsvClassMapFactory
             {
                 if (seenNames.TryGetValue(name, out var firstByName))
                 {
-                    throw new ArgumentException
-                    (
-                        $"Duplicate column name '{name}' on property '{col.PropertyName}' (already bound by '{firstByName}').",
-                        nameof(columnMaps)
-                    );
+                    return $"Duplicate column name '{name}' on property '{col.PropertyName}' (already bound by '{firstByName}').";
                 }
 
                 seenNames.Add(name, col.PropertyName);
             }
         }
+
+        return null;
     }
 
 

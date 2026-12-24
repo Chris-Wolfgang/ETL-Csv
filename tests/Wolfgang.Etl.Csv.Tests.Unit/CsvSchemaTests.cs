@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -159,6 +160,18 @@ public class CsvSchemaTests
 
 
 
+    // #562: For<T> builds the schema through the same constructor as CsvSchemaBuilder.Build(), so
+    // two attributed properties bound to one index now fail here, not at the first read.
+    [Fact]
+    public void For_when_two_properties_share_a_CsvColumn_index_throws_InvalidOperationException()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvSchema.For<SharedIndexRecord>());
+
+        Assert.StartsWith("Duplicate column index 1 on property ", ex.Message, StringComparison.Ordinal);
+    }
+
+
+
     private static StreamReader Reader(string csv) =>
         new(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8);
 
@@ -179,5 +192,19 @@ public class CsvSchemaTests
         }
 
         return results;
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    private sealed record SharedIndexRecord
+    {
+        [CsvColumn(Index = 1)]
+        public string First { get; init; } = string.Empty;
+
+
+
+        [CsvColumn(Index = 1)]
+        public string Second { get; init; } = string.Empty;
     }
 }
