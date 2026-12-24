@@ -199,6 +199,9 @@ jobs:
     name: "Changelog Fragment Check"
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: read  # read the PR's CURRENT labels (see below)
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -210,7 +213,12 @@ jobs:
         shell: pwsh
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # Labels at the time of the event; a re-run reuses that payload, so the live labels are
+          # read below and this is only the fallback if that API call fails.
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
           # The checkout uses persist-credentials:false (nothing in .git/config for
           # PR-controlled build steps to read), so a bare `git fetch origin` has no
           # auth and fails on a private repository. Pass the job token on this one
@@ -218,7 +226,13 @@ jobs:
           TRUSTED_MAIN_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
           git fetch "$env:TRUSTED_MAIN_URL" $env:BASE_SHA --depth=1
-          pwsh ./scripts/changelog.ps1 check -BaseRef $env:BASE_SHA -Labels $env:PR_LABELS
+          # Live labels, so adding `no-changelog` and re-running the job turns it green without a new push.
+          $labels = gh api "repos/$env:REPO/pulls/$env:PR_NUMBER" --jq '[.labels[].name] | join(",")'
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::Could not read the PR's current labels; using the labels from the event payload"
+            $labels = $env:PR_LABELS
+          }
+          pwsh ./scripts/changelog.ps1 check -BaseRef $env:BASE_SHA -Labels $labels
 
   # ============================================================================
   # INSPECTCODE: JetBrains ReSharper InspectCode parallel to the test stages.
