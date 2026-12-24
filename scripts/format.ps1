@@ -101,8 +101,21 @@ else
     Write-Host ""
     
     dotnet format $solutionFile --verbosity diagnostic
-    
-    if ($LASTEXITCODE -eq 0)
+    $formatExit = $LASTEXITCODE
+
+    # On a multi-targeted project dotnet format can write per-TFM conflict blocks
+    # ("<<<<<<< ... Unmerged change from project ...") into a file instead of one fix.
+    $conflicted = @(git grep -l -e 'Unmerged change from project' -- '*.cs' 2>$null)
+    if ($conflicted.Count -gt 0)
+    {
+        Write-Host ""
+        Write-Host "❌ dotnet format left per-target-framework conflict markers in:" -ForegroundColor Red
+        $conflicted | ForEach-Object { Write-Host "   $_" -ForegroundColor Red }
+        Write-Host "Revert those files (git checkout -- <file>) and fix them by hand." -ForegroundColor Yellow
+        exit 1
+    }
+
+    if ($formatExit -eq 0)
     {
         Write-Host ""
         Write-Host "✅ Code formatting complete!" -ForegroundColor Green
