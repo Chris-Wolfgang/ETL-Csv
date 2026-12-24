@@ -76,7 +76,10 @@ function Get-Sha
 {
     param([string]$Ref)
 
-    return Invoke-Git @('rev-parse', '--verify', '--quiet', "$Ref^{commit}")
+    # -AllowFailure: a missing ref must return an empty string so callers can report it, not throw.
+    $sha = Invoke-Git @('rev-parse', '--verify', '--quiet', "$Ref^{commit}") -AllowFailure
+    if ($LASTEXITCODE -ne 0) { return '' }
+    return $sha
 }
 
 
