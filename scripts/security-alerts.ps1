@@ -123,14 +123,25 @@ function Get-Alerts
         {
             403
             {
+                if ($Kind -eq 'code-scanning') { "token lacks permission — the workflow job needs 'security-events: read'"; break }
                 $perm = if ($Kind -eq 'secret-scanning') { 'Secret scanning alerts' } else { 'Dependabot alerts' }
                 if ($token) { "SECURITY_ALERTS_TOKEN is set but was denied — edit that PAT (Settings → Developer settings → Personal access tokens) and add '${perm}: Read-only', then re-run" }
                 else { "token lacks permission — set a SECURITY_ALERTS_TOKEN repository secret (fine-grained PAT with '${perm}: Read-only')" }
             }
             404 { 'feature not enabled or no analyses yet' }
-            default { "HTTP $($r.status)" }
+            default { if ($r.status) { "HTTP $($r.status)" } else { 'no response (network error)' } }
         }
-        Write-Host "::notice::$Kind alerts skipped: $hint"
+        if ($r.status -in 403, 404)
+        {
+            # Expected and documented: a missing permission or a feature that is not enabled.
+            Write-Host "::notice::$Kind alerts skipped: $hint"
+        }
+        else
+        {
+            # A 5xx or network failure is not "nothing to report": fail the run so it is retried.
+            Write-Host "::error::$Kind alerts could not be listed: $hint"
+            $script:failures++
+        }
         return $null
     }
     $list = @($r.data)
@@ -260,7 +271,10 @@ function Find-OpenIssueUrl
 
     $raw = & gh issue list -R $Repository --label $label --state open --limit 1000 --json url,title,body 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $raw) { return $null }
-    return @($raw | ConvertFrom-Json | Where-Object $Match | Select-Object -First 1 -ExpandProperty url)[0]
+    # No [0] on the result: under StrictMode indexing an empty array throws instead of returning $null.
+    $found = @($raw | ConvertFrom-Json | Where-Object $Match | Select-Object -First 1 -ExpandProperty url)
+    if ($found.Count -eq 0) { return $null }
+    return $found[0]
 }
 
 
