@@ -70,6 +70,18 @@ public class CsvAttributeMappingTests
 
 
 
+    // A format the default DateTime parser cannot read, so a test passes only if Format is applied.
+    public sealed record CompactDateRecord
+    {
+        [CsvColumn(Name = "name")]
+        public string Name { get; set; } = string.Empty;
+
+        [CsvColumn(Name = "dob", Format = "ddMMyyyy")]
+        public DateTime DateOfBirth { get; set; }
+    }
+
+
+
     private static StreamReader Reader(string csv) =>
         new(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8);
 
@@ -314,6 +326,49 @@ public class CsvAttributeMappingTests
             {
                 new CsvColumnMap(nameof(DateRecord.Name))        { Name = "name" },
                 new CsvColumnMap(nameof(DateRecord.DateOfBirth)) { Name = "dob", Format = "yyyy-MM-dd" },
+            },
+        };
+
+        var results = new List<DateRecord>();
+        await foreach (var item in sut.ExtractAsync())
+        {
+            results.Add(item);
+        }
+
+        Assert.Single(results);
+        Assert.Equal(new DateTime(1995, 4, 12, 0, 0, 0, DateTimeKind.Unspecified), results[0].DateOfBirth);
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_applies_an_attribute_Format_the_default_parser_cannot_read()
+    {
+        var csv = "name,dob\r\nAlice,12041995\r\n";
+        var sut = new CsvExtractor<CompactDateRecord>(Reader(csv));
+
+        var results = new List<CompactDateRecord>();
+        await foreach (var item in sut.ExtractAsync())
+        {
+            results.Add(item);
+        }
+
+        Assert.Single(results);
+        Assert.Equal(new DateTime(1995, 4, 12, 0, 0, 0, DateTimeKind.Unspecified), results[0].DateOfBirth);
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_applies_a_runtime_ColumnMap_Format_the_default_parser_cannot_read()
+    {
+        var csv = "name,dob\r\nAlice,12041995\r\n";
+        var sut = new CsvExtractor<DateRecord>(Reader(csv))
+        {
+            ColumnMaps = new[]
+            {
+                new CsvColumnMap(nameof(DateRecord.Name))        { Name = "name" },
+                new CsvColumnMap(nameof(DateRecord.DateOfBirth)) { Name = "dob", Format = "ddMMyyyy" },
             },
         };
 
