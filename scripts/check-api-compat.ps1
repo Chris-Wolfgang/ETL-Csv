@@ -27,7 +27,7 @@
     pwsh ./scripts/check-api-compat.ps1 -BaselineVersion 0.1.0
 
 .NOTES
-    Requires Microsoft.DotNet.ApiCompat.Tool. Installed on first run if absent.
+    Requires Microsoft.DotNet.ApiCompat.Tool, pinned in .config/dotnet-tools.json and restored as a local tool.
 
     This is intentionally a script-on-demand rather than a CI step. Running
     on every PR catches every accidental change but creates noise on PRs
@@ -49,12 +49,11 @@ param
 
 $ErrorActionPreference = 'Stop'
 
-# Ensure the ApiCompat tool is available.
-$toolList = dotnet tool list -g 2>&1 | Out-String
-if ($toolList -notmatch 'microsoft\.dotnet\.apicompat\.tool')
+# The ApiCompat tool is pinned in .config/dotnet-tools.json and runs as a local tool.
+dotnet tool restore | Out-Host
+if ($LASTEXITCODE -ne 0)
 {
-    Write-Host 'Installing Microsoft.DotNet.ApiCompat.Tool...'
-    dotnet tool install -g Microsoft.DotNet.ApiCompat.Tool
+    throw "dotnet tool restore failed (exit $LASTEXITCODE); see .config/dotnet-tools.json."
 }
 
 # Resolve the baseline version.
@@ -101,6 +100,11 @@ if (-not $baselineDll)
 # Build current.
 Write-Host "Building current ($ProjectPath, $TargetFramework)..."
 dotnet build $ProjectPath -c Release -f $TargetFramework | Out-Host
+if ($LASTEXITCODE -ne 0)
+{
+    # Without this a stale DLL from an earlier build would be compared instead.
+    throw "dotnet build failed (exit $LASTEXITCODE); not comparing a stale DLL."
+}
 $currentDir = Split-Path $ProjectPath -Parent
 $currentDll = Join-Path $currentDir "bin/Release/$TargetFramework/Wolfgang.Etl.Csv.dll"
 
@@ -116,7 +120,7 @@ Write-Host "Baseline: $($baselineDll.FullName)"
 Write-Host "Current:  $currentDll"
 Write-Host ''
 
-apicompat --left $($baselineDll.FullName) --right $currentDll
+dotnet tool run apicompat --left $($baselineDll.FullName) --right $currentDll
 $exit = $LASTEXITCODE
 
 Write-Host ''
