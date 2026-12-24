@@ -253,11 +253,37 @@ jobs:
         #   [{ "version": "latest", "url": "/<repo>/versions/latest/" }, { "version": "v1.2.3", "url": "/<repo>/versions/v1.2.3/" }]
         # URLs must include the repo path segment because this is a GitHub Pages project site
         # (https://<owner>.github.io/<repo>/), not a root user/org site.
+        #
+        # Only tags whose versions/<tag>/ folder is already on gh-pages are listed, plus the
+        # version this run deploys (#835). A tag whose docs were never deployed (a release that
+        # failed validation, a stray v* tag) would otherwise be offered as a link that 404s.
+        # build-all-versions.yaml filters the same way. The folder list is also written to
+        # $RUNNER_TEMP for the preservation check below.
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
         shell: pwsh
         run: |
+          # No gh-pages branch yet (first deploy) leaves the set empty; a transient fetch failure
+          # does too, and the preservation check then refuses to deploy the shrunken list.
+          git fetch --no-tags --depth=1 origin gh-pages 2>&1 | Out-Host
+          $deployed = @()
+          if ($LASTEXITCODE -eq 0) {
+            $deployed = @(git ls-tree -d --name-only FETCH_HEAD versions/ 2>$null | ForEach-Object { Split-Path $_ -Leaf })
+          }
+          else {
+            Write-Host "::warning::Could not fetch gh-pages; only the version being deployed will be listed."
+          }
+          $deploying = if ($env:INPUT_VERSION -ne '') { $env:INPUT_VERSION } else { $env:REF_NAME }
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP 'deployed-versions.txt') -Value $deployed -Encoding utf8NoBOM
+
           $tags = git tag -l 'v*' | Where-Object { $_ -ne '' }
+          $skipped = @($tags | Where-Object { $_ -notin $deployed -and $_ -ne $deploying })
+          if ($skipped.Count -gt 0) {
+            Write-Host "::notice::Not listing tag(s) with no deployed docs: $($skipped -join ', ')"
+          }
+          $tags = @($tags | Where-Object { $_ -in $deployed -or $_ -eq $deploying })
 
           # Strict SemVer pattern: vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE
           $semverRe = '^v(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-(?<prerelease>[0-9A-Za-z.-]+))?$'
@@ -452,6 +478,15 @@ jobs:
           if (@($existing | Where-Object { $_.PSObject.Properties.Name -contains 'version' }).Count -eq 0) {
             Write-Host "::notice::Existing versions.json at $existingUrl has no version entries (not a versions manifest) — treating as first deploy, skipping preservation check."
             exit 0
+          }
+          # An existing entry whose versions/<tag>/ folder is not on gh-pages was already a dead
+          # link; the generator no longer lists it (#835), and dropping it is not a lost version.
+          $deployedPath = Join-Path $env:RUNNER_TEMP 'deployed-versions.txt'
+          $deployed = if (Test-Path $deployedPath) { @(Get-Content $deployedPath | Where-Object { $_ -ne '' }) } else { @() }
+          $dead = @(@($existing) | Where-Object { $_.version -ne 'latest' -and $_.version -notin $deployed })
+          if ($deployed.Count -gt 0 -and $dead.Count -gt 0) {
+            Write-Host "::notice::Dropping existing entries with no deployed docs: $(($dead | ForEach-Object { $_.version }) -join ', ')"
+            $existing = @(@($existing) | Where-Object { $_.version -eq 'latest' -or $_.version -in $deployed })
           }
           $existingCount = @($existing).Count
           $newCount = @($new).Count
