@@ -250,8 +250,10 @@ jobs:
             label=$(cat "${log%.log}.label")
             score=$(grep -oE 'final mutation score is [0-9]+(\.[0-9]+)?' "$log" | grep -oE '[0-9]+(\.[0-9]+)?' | tail -1 || true)
             if [ -z "$score" ]; then
-              echo "::warning::Could not parse a mutation score for '$label'."
-              score=0
+              # No score was measured (restore failure, host timeout, crash): add no chart point
+              # rather than a fake 0 %, and leave it out of the lowest score.
+              echo "::warning::Could not parse a mutation score for '$label'; no data point is published for it."
+              continue
             fi
             echo "$label: ${score} %"
             name="Mutation score"
@@ -259,13 +261,18 @@ jobs:
             entries+=("$(jq -cn --arg n "$name" --argjson v "$score" '{name:$n,unit:"%",value:$v}')")
             if [ -z "$lowest" ] || [ "$(printf '%s\n%s\n' "$score" "$lowest" | sort -g | head -1)" = "$score" ]; then lowest="$score"; fi
           done
-          printf '%s\n' "${entries[@]}" | jq -s . > mutation-score.json
+          if (( ${#entries[@]} == 0 )); then
+            echo '[]' > mutation-score.json
+          else
+            printf '%s\n' "${entries[@]}" | jq -s . > mutation-score.json
+          fi
           echo "score=$lowest" >> "$GITHUB_OUTPUT"
+          echo "entries=${#entries[@]}" >> "$GITHUB_OUTPUT"
 
       - name: Publish mutation-score history to gh-pages
         # Trend chart under gh-pages /dev/stryker (same action and pin as the BDN
         # benchmark charts). Non-PR only: one data point per scheduled/manual run.
-        if: always() && steps.run.outputs.runs != '' && github.event_name != 'pull_request'
+        if: always() && steps.run.outputs.runs != '' && github.event_name != 'pull_request' && steps.score.outputs.entries != '0' && steps.score.outputs.entries != ''
         uses: benchmark-action/github-action-benchmark@4322e5726e6334590d251fc4f92bec0efafc45dc  # v1.22.2
         with:
           name: Mutation score
@@ -308,7 +315,7 @@ jobs:
           floors=$(for cfg in stryker-config.json tests/**/stryker-config.json; do
             [ -f "$cfg" ] && jq -r --arg c "$cfg" '"\($c): \(.["stryker-config"].thresholds.break // "none")"' "$cfg"
           done | paste -sd ';' - || true)
-          score="$STRYKER_SCORE"
+          score="${STRYKER_SCORE:-no score}"
 
           {
             echo "## Surviving mutants: ${count}"
