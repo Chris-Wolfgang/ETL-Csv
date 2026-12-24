@@ -230,7 +230,7 @@ jobs:
           # report. The README badge reads it from
           # <docs site>/versions/latest/coverage/badge.json, so it updates on
           # every release with no gist, PAT or third-party service. Colour
-          # steps follow the CI gate: >= 90 is the src/ threshold.
+          # steps: brightgreen from 90%. (The src/ CI gate is pr.yaml's CODECOV_MINIMUM, 95.)
           $summary = Get-Content (Join-Path $outDir 'Summary.txt') -Raw
           $m = [regex]::Match($summary, 'Line coverage:\s*([0-9]+(?:\.[0-9]+)?)%')
           if ($m.Success) {
