@@ -46,6 +46,71 @@ public class CsvSchemaBuilderTests
 
 
 
+    // #562: a duplicate used to pass Build() and only throw at the first MoveNextAsync of the
+    // extractor or loader that used the schema.
+    [Fact]
+    public void Build_when_a_property_is_mapped_twice_throws_InvalidOperationException_naming_it()
+    {
+        var builder = new CsvSchemaBuilder<PersonRecord>()
+            .Column(p => p.FirstName, name: "first")
+            .Column(p => p.FirstName, name: "given");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal("Duplicate column map for property 'FirstName'.", ex.Message);
+    }
+
+
+
+    [Fact]
+    public void Build_when_two_columns_bind_the_same_index_throws_InvalidOperationException_naming_both()
+    {
+        var builder = new CsvSchemaBuilder<PersonRecord>()
+            .Column(p => p.FirstName, index: 0)
+            .Column(p => p.LastName, index: 0);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal
+        (
+            "Duplicate column index 0 on property 'LastName' (already bound by 'FirstName').",
+            ex.Message
+        );
+    }
+
+
+
+    [Fact]
+    public void Build_when_two_columns_bind_the_same_name_throws_InvalidOperationException_naming_both()
+    {
+        var builder = new CsvSchemaBuilder<PersonRecord>()
+            .Column(p => p.FirstName, name: "name")
+            .Column(p => p.LastName, name: "name");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => builder.Build());
+
+        Assert.Equal
+        (
+            "Duplicate column name 'name' on property 'LastName' (already bound by 'FirstName').",
+            ex.Message
+        );
+    }
+
+
+
+    [Fact]
+    public void Build_allows_columns_that_share_a_name_when_one_of_them_binds_by_index()
+    {
+        var schema = new CsvSchemaBuilder<PersonRecord>()
+            .Column(p => p.FirstName, index: 0)
+            .Column(p => p.LastName, name: "FirstName")
+            .Build();
+
+        Assert.Equal(2, schema.ColumnCount);
+    }
+
+
+
     [Fact]
     public void Build_returns_columns_that_cannot_be_cast_back_to_a_mutable_array()
     {

@@ -128,7 +128,10 @@ public sealed class CsvSchemaBuilder<T>
     /// <see cref="CsvSchema.Columns"/> list is read-only.
     /// </summary>
     /// <returns>A <see cref="CsvSchema"/> bound to <typeparamref name="T"/>.</returns>
-    /// <exception cref="InvalidOperationException">No columns have been added.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// No columns have been added; or a property was added more than once; or two columns bind to the
+    /// same non-negative index, or (when bound by name) the same column name.
+    /// </exception>
     public CsvSchema Build()
     {
         if (_columns.Count == 0)
