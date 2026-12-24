@@ -651,6 +651,50 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
 
 
     [Fact]
+    public async Task Extractor_IgnoreBlankLines_false_reads_a_blank_line_as_a_record()
+    {
+        // The default (true) skips the blank line; false hands it to the parser as a record with
+        // no Age, which int cannot hold.
+        var source = WriteTempFile("xblank.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n\r\nBob,Jones,25\r\n");
+        var target = Path.Combine(_tempDir, "xblank-out.csv");
+
+        var pipeline = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .IgnoreBlankLines(false)
+            .CsvLoader(target);
+
+        // Today the parser's own MissingFieldException surfaces (#797 may wrap it), so the test pins
+        // only that the blank line is read, not the exception type.
+        await Assert.ThrowsAnyAsync<Exception>(() => pipeline.RunAsync());
+    }
+
+
+    [Fact]
+    public async Task Extractor_Encoding_setter_decodes_the_source_with_the_given_encoding()
+    {
+        // 0xE9 is 'é' in Latin-1 and an invalid byte in UTF-8, so the default would not read "Zoé".
+        var latin1 = Encoding.GetEncoding(28591);
+        var source = Path.Combine(_tempDir, "xlatin1.csv");
+        File.WriteAllText(source, "FirstName,LastName,Age\r\nZo\u00e9,Smith,30\r\n", latin1);
+        var target = Path.Combine(_tempDir, "xlatin1-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .Encoding(latin1)
+            .CsvLoader(target)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nZo\u00e9,Smith,30\r\n",
+            File.ReadAllText(target, Utf8NoBom)
+        );
+    }
+
+
+    [Fact]
     public async Task Extractor_InitialRecordIndex_skips_leading_lines()
     {
         // InitialRecordIndex is 1-based over raw lines; 2 makes line 2 the header, skipping the banner.
@@ -861,6 +905,72 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
         Assert.Equal
         (
             "'FirstName','LastName','Age'\r\n'Alice','Smith','30'\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Loader_Encoding_setter_writes_the_destination_in_the_given_encoding()
+    {
+        var latin1 = Encoding.GetEncoding(28591);
+        var source = WriteTempFile("llatin1.csv", "FirstName,LastName,Age\r\nZo\u00e9,Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "llatin1-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .Encoding(latin1)
+            .RunAsync();
+
+        // One byte for 'é' (Latin-1), not the two UTF-8 would write.
+        Assert.Equal
+        (
+            latin1.GetBytes("FirstName,LastName,Age\r\nZo\u00e9,Smith,30\r\n"),
+            File.ReadAllBytes(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Loader_Escape_setter_escapes_a_quote_with_the_given_character()
+    {
+        var source = WriteTempFile("lescape.csv", "FirstName,LastName,Age\r\n\"Al\"\"ice\",Smith,30\r\n");
+        var target = Path.Combine(_tempDir, "lescape-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .Escape('\\')
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\n\"Al\\\"ice\",Smith,30\r\n",
+            File.ReadAllText(target)
+        );
+    }
+
+
+    [Fact]
+    public async Task Loader_TrimOptions_setter_trims_padded_fields_on_write()
+    {
+        // The extractor keeps the padding (default TrimOptions.None); the loader removes it.
+        var source = WriteTempFile("ltrim.csv", "FirstName,LastName,Age\r\n  Alice  , Smith ,30\r\n");
+        var target = Path.Combine(_tempDir, "ltrim-out.csv");
+
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .TrimOptions(CsvTrimOptions.Trim)
+            .RunAsync();
+
+        Assert.Equal
+        (
+            "FirstName,LastName,Age\r\nAlice,Smith,30\r\n",
             File.ReadAllText(target)
         );
     }
