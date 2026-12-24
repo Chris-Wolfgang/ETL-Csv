@@ -5,15 +5,15 @@ Usage: bdn_delta.py <base_dir> <head_dir>
 
 Reads every *-report-full-compressed.json under each directory, aggregates the
 Benchmarks arrays by FullName, and prints a markdown table (to stdout) of the
-per-benchmark Mean (time) and allocation deltas of head vs base. Prefixed with a
-stable HTML marker so the workflow can find and replace its own comment.
+per-benchmark Mean (time) and allocation deltas of head vs base. The workflow
+prepends the stable HTML marker it uses to find and replace its own comment, so
+the script does not print it (it used to, and the marker appeared twice).
 """
 import glob
 import json
 import os
 import sys
 
-MARKER = "<!-- pr-benchmarks-delta -->"
 TIME_WARN = 10.0   # % slower on Mean → flag
 ALLOC_WARN = 20.0  # % more allocated → flag
 
@@ -83,12 +83,17 @@ def main():
 
         t = pct(b_mean, h_mean)
         a = pct(b_alloc, h_alloc)
-        warn = (t is not None and t > TIME_WARN) or (a is not None and a > ALLOC_WARN)
+        # A percentage from a zero base is undefined, but going from 0 to non-zero is exactly
+        # the regression an allocation-free benchmark exists to catch: flag it explicitly.
+        new_alloc = b_alloc == 0 and h_alloc is not None and h_alloc > 0
+        new_time = b_mean == 0 and h_mean is not None and h_mean > 0
+        warn = (t is not None and t > TIME_WARN) or (a is not None and a > ALLOC_WARN) or new_alloc or new_time
         flag = " ⚠️" if warn else ""
         flagged = flagged or warn
-        rows.append(f"| `{short_name(name)}` | {fmt_delta(t)}{flag} | {fmt_delta(a)} |")
+        time_cell = f"new time: {h_mean:g} ns" if new_time else fmt_delta(t)
+        alloc_cell = f"new alloc: {h_alloc:g} B" if new_alloc else fmt_delta(a)
+        rows.append(f"| `{short_name(name)}` | {time_cell}{flag} | {alloc_cell} |")
 
-    print(MARKER)
     print("## 📊 Benchmark delta (PR head vs base)")
     print()
     if flagged:
