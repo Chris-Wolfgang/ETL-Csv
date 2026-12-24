@@ -59,13 +59,18 @@ jobs:
           SHADOW_ALLOC_PCT: ${{ github.event.inputs.alloc_pct }}
           SHADOW_LATENCY_PCT: ${{ github.event.inputs.latency_pct }}
         run: |
-          if python3 .github/scripts/shadow_delta.py \
-              samples/Wolfgang.Etl.Csv.Shadow/shadow-baseline.json \
-              shadow-report.json shadow-summary.md; then
-            echo "regressed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "regressed=true" >> "$GITHUB_OUTPUT"
-          fi
+          # Exit 1 is a regression (opens the tracking issue below); any other non-zero exit
+          # is a tool or input failure and fails this step without opening that issue.
+          status=0
+          python3 .github/scripts/shadow_delta.py \
+            samples/Wolfgang.Etl.Csv.Shadow/shadow-baseline.json \
+            shadow-report.json shadow-summary.md || status=$?
+          case "$status" in
+            0) echo "regressed=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "regressed=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::shadow_delta.py failed with exit $status (bad input or a script error, not an allocation regression)."
+               exit "$status" ;;
+          esac
           cat shadow-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload shadow report
