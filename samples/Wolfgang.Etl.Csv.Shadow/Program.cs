@@ -237,7 +237,7 @@ internal static class Program
     // single uniform shape — the realistic-traffic intent of #63.
     private static string BuildCsv(int records, bool vary)
     {
-        var random = new Random(20260805);
+        var random = new Random(20260805); // DevSkim: ignore DS148264 - seeded on purpose: a repeatable workload, not security
         var cities = new[] { "Stroudsburg", "Bethlehem", "Allentown", "Easton", "Wilkes-Barre" };
         var builder = new StringBuilder(records * 32);
         builder.Append("FirstName,LastName,Age,City\r\n");
