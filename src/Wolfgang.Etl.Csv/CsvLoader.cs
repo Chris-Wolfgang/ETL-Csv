@@ -56,7 +56,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     private int _currentLineNumber;
     private int _currentInvalidItemCount;
-    private int _currentRecordNumber;
+    private int _pendingFieldLineBreaks;
 
 
 
@@ -424,14 +424,17 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             TrimOptions = TrimOptions.ToCsvHelper(),
         };
 
+        // ShouldQuote sees every field's final text (header names included) just before it is
+        // written, so it is where the loader counts the line breaks inside fields: a quoted field
+        // holding a line break makes its row span several physical lines (#814).
         var callerShouldQuote = ShouldQuote;
-        if (callerShouldQuote is not null)
+        configuration.ShouldQuote = args =>
         {
-            configuration.ShouldQuote = args => callerShouldQuote
-            (
-                new CsvShouldQuoteContext(args.Field, args.FieldType)
-            );
-        }
+            _pendingFieldLineBreaks += CountLineBreaks(args.Field);
+            return callerShouldQuote is null
+                ? ConfigurationFunctions.ShouldQuote(args)
+                : callerShouldQuote(new CsvShouldQuoteContext(args.Field, args.FieldType));
+        };
 
         return configuration;
     }
@@ -476,17 +479,13 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             {
                 token.ThrowIfCancellationRequested();
 
-                // 1-based ordinal of the record in the input sequence — the meaningful "where did this
-                // record come from" for an invalid record, since the loader writes rather than reads.
-                var recordNumber = ++_currentRecordNumber;
-
                 if (TrySkipItem())
                 {
                     continue;
                 }
 
                 // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-                var written = await TryWriteRecordAsync(csvWriter, enumerator.Current, recordNumber).ConfigureAwait(false);
+                var written = await TryWriteRecordAsync(csvWriter, enumerator.Current).ConfigureAwait(false);
                 if (written)
                 {
                     IncrementCurrentItemCount();
@@ -539,9 +538,9 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     // Validates, then writes a record. Returns false (the caller skips it, not counting it as loaded)
     // when validation drops it under Skip, or when a discriminator can't map its runtime type under Skip.
-    private async Task<bool> TryWriteRecordAsync(CsvWriter csvWriter, TRecord item, int recordNumber)
+    private async Task<bool> TryWriteRecordAsync(CsvWriter csvWriter, TRecord item)
     {
-        if (!PassesValidationGate(item, recordNumber))
+        if (!PassesValidationGate(item))
         {
             return false;
         }
@@ -565,9 +564,9 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     // Applies the validators to a record. Returns true to write it (valid, or invalid under Continue);
     // false to skip it (invalid under Skip). Throws under Stop. Invalid records are always counted and
     // routed to InvalidRecordHandler first.
-    private bool PassesValidationGate(TRecord item, int recordNumber)
+    private bool PassesValidationGate(TRecord item)
     {
-        if (TryValidate(item, recordNumber, out var invalid))
+        if (TryValidate(item, out var invalid))
         {
             return true;
         }
@@ -609,14 +608,14 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await csvWriter.NextRecordAsync().ConfigureAwait(false);
-        UpdateLineNumber(csvWriter);
+        UpdateLineNumber();
     }
 
 
 
     // Runs every configured validator against the record, aggregating failures. Returns true when
     // the record is valid (or no validators are configured); otherwise false with the failure detail.
-    private bool TryValidate(TRecord item, int recordNumber, [NotNullWhen(false)] out CsvInvalidRecord<TRecord>? invalid)
+    private bool TryValidate(TRecord item, [NotNullWhen(false)] out CsvInvalidRecord<TRecord>? invalid)
     {
         invalid = null;
 
@@ -645,9 +644,10 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return true;
         }
 
-        // Validation runs before the write, so report the input record's ordinal (not the last-written
-        // line), and hand over a snapshot the handler / CsvValidationException observer can't mutate.
-        invalid = new CsvInvalidRecord<TRecord>(item, recordNumber, failures.ToArray());
+        // Validation runs before the write, so report the physical line the record would start on
+        // (one past the last line written), and hand over a snapshot the handler /
+        // CsvValidationException observer can't mutate.
+        invalid = new CsvInvalidRecord<TRecord>(item, _currentLineNumber + 1, failures.ToArray());
         return false;
     }
 
@@ -665,18 +665,44 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         csvWriter.WriteHeader<TRecord>();
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await csvWriter.NextRecordAsync().ConfigureAwait(false);
-        UpdateLineNumber(csvWriter);
+        UpdateLineNumber();
     }
 
 
 
-    private void UpdateLineNumber(CsvWriter csvWriter)
+    private void UpdateLineNumber()
     {
-        // CsvWriter.Row is the row about to be written (it starts at 1 and NextRecord increments
-        // it), so the line just written is one less. Use Volatile.Write so the timer thread that
-        // calls CreateProgressReport (which uses Volatile.Read on this field) sees a consistent
-        // snapshot.
-        Volatile.Write(ref _currentLineNumber, csvWriter.Row - 1);
+        // A row ends with NewLine (one line) plus one more line per line break inside its fields,
+        // counted by the ShouldQuote hook while the row was written. Only this worker writes the
+        // field; Volatile.Write lets the timer thread that calls CreateProgressReport (which uses
+        // Volatile.Read) see a consistent snapshot.
+        Volatile.Write(ref _currentLineNumber, _currentLineNumber + 1 + _pendingFieldLineBreaks);
+        _pendingFieldLineBreaks = 0;
+    }
+
+
+
+    // Counts the line breaks in a field the way a reader splits lines: "\r\n", a lone '\r' and a
+    // lone '\n' each end one line.
+    internal static int CountLineBreaks(string? field)
+    {
+        if (field is null)
+        {
+            return 0;
+        }
+
+        var count = 0;
+        for (var i = 0; i < field.Length; i++)
+        {
+            // A '\n' right after a '\r' belongs to the line ending the '\r' already counted.
+            var c = field[i];
+            if (c == '\r' || (c == '\n' && (i == 0 || field[i - 1] != '\r')))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
 
@@ -804,7 +830,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     {
         Volatile.Write(ref _currentLineNumber, 0);
         Volatile.Write(ref _currentInvalidItemCount, 0);
-        Volatile.Write(ref _currentRecordNumber, 0);
+        _pendingFieldLineBreaks = 0;
     }
 
 
