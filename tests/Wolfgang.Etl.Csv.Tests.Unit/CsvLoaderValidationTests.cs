@@ -101,10 +101,9 @@ public class CsvLoaderValidationTests
 
 
     [Fact]
-    public async Task LoadAsync_reports_the_input_record_ordinal_as_the_invalid_LineNumber()
+    public async Task An_invalid_record_reports_the_output_line_it_would_have_started_on()
     {
-        // A2 (Quantity 0) is the 2nd record in the input; its LineNumber should be 2, not the
-        // last-written line (which would be 1 for the header, or 0 in dry-run).
+        // The header is line 1 and A1 line 2, so A2 (Quantity 0) would have started on line 3 (#814).
         using var stream = new MemoryStream();
         var loader = CreateLoader(stream, out var writer);
         loader.OnValidationFailure = CsvValidationFailureAction.Skip;
@@ -114,7 +113,7 @@ public class CsvLoaderValidationTests
         await LoadAndReadAsync(loader, stream, writer, Orders);
         writer.Dispose();
 
-        Assert.Equal(2, captured!.LineNumber);
+        Assert.Equal(3, captured!.LineNumber);
     }
 
 
@@ -197,7 +196,7 @@ public class CsvLoaderValidationTests
         writer.Dispose();
 
         Assert.Equal(1, progress.LastValue!.CurrentInvalidItemCount);
-        Assert.Equal(2, captured!.LineNumber);
+        Assert.Equal(3, captured!.LineNumber);
     }
 
 
