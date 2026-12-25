@@ -6,8 +6,9 @@
 #   - only protected files changed   -> pass with a notice; a maintainer reviews the diff
 #   - protected files + anything else -> FAIL, and nothing can bypass it: split the PR
 # "Protected" is every file that shapes what CI checks: the workflows, analyzer config,
-# build props, coverage config, the gitleaks config, the CI tool manifest, the
-# license-audit policy and the CI scripts pr.yaml and license-audit.yaml run.
+# build props (at any depth), coverage config, the gitleaks config, the CI tool manifest, the
+# license-audit policy, the SDK pin, the mutation floor, the linter config and the CI scripts
+# pr.yaml, license-audit.yaml and the benchmark/shadow gates run.
 # Because pr.yaml runs on the PR's own copies of those files, a mixed PR would otherwise
 # be able to weaken a gate and pass it in the same change.
 name: Protected Files
@@ -69,7 +70,17 @@ jobs:
                 # configuration the PR cannot test - same rule as the workflows. The pip
                 # requirement files under .github/requirements/ are installed and executed by
                 # CI, and their hashes live in the same file, so they are guarded too.
-                if echo "$file" | grep -qiE '(\.(globalconfig|ruleset|DotSettings|editorconfig)|^\.github/workflows/.*\.ya?ml|^\.github/license-audit/.*\.json|^\.github/requirements/.*)$'; then protected+=("$file"); else other+=("$file"); fi ;;
+                # Gate inputs at any depth (#827): a nested Directory.Build.* or
+                # Directory.Packages.props replaces or extends the root one for its subtree;
+                # stryker-config.json holds the mutation floor stryker.yaml enforces with the
+                # PR's own copy; .github/scripts/ are the benchmark/shadow gate scripts;
+                # global.json pins the SDK; BannedSymbols.txt and coverlet.runsettings below the
+                # root feed the analyzers and coverage; zizmor/actionlint config sets what the
+                # workflow linters report. samples/**/shadow-baseline.json is deliberately not
+                # here: it legitimately changes together with the code it measures.
+                if echo "$file" | grep -qiE '(\.(globalconfig|ruleset|DotSettings|editorconfig)|^\.github/workflows/.*\.ya?ml|^\.github/license-audit/.*\.json|^\.github/requirements/.*)$'; then protected+=("$file")
+                elif echo "$file" | grep -qiE '((^|/)Directory\.Build\.(props|targets)|(^|/)Directory\.Packages\.props|(^|/)stryker-config\.json|(^|/)BannedSymbols\.txt|(^|/)coverlet\.runsettings|^\.github/scripts/.*|^global\.json|^\.github/(zizmor|actionlint)\.ya?ml)$'; then protected+=("$file")
+                else other+=("$file"); fi ;;
             esac
           done
 
