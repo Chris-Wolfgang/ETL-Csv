@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Wolfgang.Etl.TestKit;
-using Wolfgang.Etl.TestKit.Xunit;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
@@ -43,7 +42,7 @@ public class CsvProgressTimingTests
 
         var report = progress.LastValue!;
         Assert.NotNull(report.StartedAt);
-        Assert.InRange(report.StartedAt!.Value, before.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1));
+        Assert.InRange(report.StartedAt.Value, before.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1));
         Assert.True(report.Elapsed > TimeSpan.Zero, $"Elapsed was {report.Elapsed}");
     }
 
@@ -64,7 +63,7 @@ public class CsvProgressTimingTests
 
         var report = progress.LastValue!;
         Assert.NotNull(report.StartedAt);
-        Assert.InRange(report.StartedAt!.Value, before.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1));
+        Assert.InRange(report.StartedAt.Value, before.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1));
         Assert.True(report.Elapsed > TimeSpan.Zero, $"Elapsed was {report.Elapsed}");
     }
 
