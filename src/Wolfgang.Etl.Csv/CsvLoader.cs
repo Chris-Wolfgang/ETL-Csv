@@ -694,18 +694,11 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         var count = 0;
         for (var i = 0; i < field.Length; i++)
         {
+            // A '\n' right after a '\r' belongs to the line ending the '\r' already counted.
             var c = field[i];
-            if (c == '\n')
+            if (c == '\r' || (c == '\n' && (i == 0 || field[i - 1] != '\r')))
             {
                 count++;
-            }
-            else if (c == '\r')
-            {
-                count++;
-                if (i + 1 < field.Length && field[i + 1] == '\n')
-                {
-                    i++;
-                }
             }
         }
 
