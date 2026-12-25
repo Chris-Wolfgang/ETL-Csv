@@ -60,7 +60,10 @@ public sealed class CsvValidationException : Exception
 
 
     /// <summary>Initializes a new instance of the <see cref="CsvValidationException"/> class.</summary>
-    /// <param name="lineNumber">The 1-based line the failing record came from.</param>
+    /// <param name="lineNumber">
+    /// The 1-based physical line of the failing record: where the extractor read it, or where the
+    /// loader would have started writing it. See <see cref="LineNumber"/>.
+    /// </param>
     /// <param name="failures">The failure reasons. Must not be <see langword="null"/>; a <see langword="null"/> passed from code without nullable annotations is treated as empty.</param>
     public CsvValidationException(int lineNumber, IReadOnlyList<string> failures)
         : base(BuildMessage(lineNumber, failures))
@@ -72,9 +75,16 @@ public sealed class CsvValidationException : Exception
 
 
     /// <summary>
-    /// Gets the 1-based line the failing record came from, or <c>0</c> when the exception was
+    /// Gets the 1-based physical line of the failing record, or <c>0</c> when the exception was
     /// created without line information.
     /// </summary>
+    /// <remarks>
+    /// Thrown by a <see cref="CsvExtractor{TRecord}"/>, this is the source line the record was read
+    /// from. Thrown by a <see cref="CsvLoader{TRecord}"/>, validation runs before the write, so it is
+    /// the destination line the record would have started on: one past the last line written (the
+    /// header counts; records skipped by <c>SkipItemCount</c> or by validation do not, since they
+    /// write nothing). It is the same value as <see cref="CsvInvalidRecord{T}.LineNumber"/>.
+    /// </remarks>
     public int LineNumber { get; }
 
 
