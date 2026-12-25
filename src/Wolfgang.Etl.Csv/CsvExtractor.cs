@@ -994,7 +994,13 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             Volatile.Read(ref _currentBadDataCount),
             CurrentErrorItemCount,
             Volatile.Read(ref _currentInvalidItemCount)
-        );
+        )
+        {
+            // The base class tracks the run's start; without these the report's ItemsPerSecond
+            // is always 0 and EstimatedRemaining always null (#806).
+            StartedAt = StartedAt,
+            Elapsed = Elapsed,
+        };
 
 
 
