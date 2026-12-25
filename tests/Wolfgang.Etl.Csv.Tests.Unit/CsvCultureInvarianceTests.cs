@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -157,5 +158,110 @@ public class CsvCultureInvarianceTests
         // Defensive: explicitly verify no full-width digits ended up in the output.
         Assert.DoesNotContain("０", text, StringComparison.Ordinal); // U+FF10 fullwidth 0
         Assert.DoesNotContain("３", text, StringComparison.Ordinal); // U+FF13 fullwidth 3
+    }
+
+
+    // #467: Culture lets the caller choose. The default (null) still follows the host culture; these
+    // first two tests pin that default until #467 decides whether it should become invariant.
+    [Fact]
+    public async Task ExtractAsync_under_de_DE_without_Culture_follows_the_host_culture()
+    {
+        var results = await RunUnderCulture("de-DE", () => ExtractPricesAsync("Name,Price\r\nWidget,9.99\r\n", culture: null));
+
+        Assert.Equal(999m, results.Single().Price);
+    }
+
+
+
+    [Fact]
+    public async Task LoadAsync_under_de_DE_without_Culture_follows_the_host_culture()
+    {
+        var text = await RunUnderCulture("de-DE", () => LoadPricesAsync(culture: null));
+
+        Assert.Equal("Name,Price\r\nWidget,\"9,99\"\r\n", text.Single());
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_under_de_DE_with_invariant_Culture_parses_a_decimal_point()
+    {
+        var results = await RunUnderCulture
+        (
+            "de-DE",
+            () => ExtractPricesAsync("Name,Price\r\nWidget,9.99\r\n", CultureInfo.InvariantCulture)
+        );
+
+        Assert.Equal(9.99m, results.Single().Price);
+    }
+
+
+
+    [Fact]
+    public async Task LoadAsync_under_de_DE_with_invariant_Culture_writes_a_decimal_point()
+    {
+        var text = await RunUnderCulture("de-DE", () => LoadPricesAsync(CultureInfo.InvariantCulture));
+
+        Assert.Equal("Name,Price\r\nWidget,9.99\r\n", text.Single());
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_with_de_DE_Culture_parses_a_decimal_comma_on_an_invariant_host()
+    {
+        var results = await RunUnderCulture
+        (
+            "en-US",
+            () => ExtractPricesAsync("Name,Price\r\nWidget,\"9,99\"\r\n", new CultureInfo("de-DE"))
+        );
+
+        Assert.Equal(9.99m, results.Single().Price);
+    }
+
+
+
+    private static async Task<List<PriceRow>> ExtractPricesAsync(string csv, CultureInfo? culture)
+    {
+        var sut = new CsvExtractor<PriceRow>(Reader(csv), new CsvExtractorOptions<PriceRow> { Culture = culture });
+        var list = new List<PriceRow>();
+        await foreach (var item in sut.ExtractAsync().ConfigureAwait(false))
+        {
+            list.Add(item);
+        }
+
+        return list;
+    }
+
+
+
+    private static async Task<List<string>> LoadPricesAsync(CultureInfo? culture)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 1024, leaveOpen: true))
+        {
+            var sut = new CsvLoader<PriceRow>
+            (
+                writer,
+                new CsvLoaderOptions<PriceRow> { LeaveOpen = true, Culture = culture }
+            );
+            var items = new List<PriceRow> { new() { Name = "Widget", Price = 9.99m } };
+            await sut.LoadAsync(items.ToAsyncEnumerable()).ConfigureAwait(false);
+            await writer.FlushAsync().ConfigureAwait(false);
+        }
+
+        return new List<string> { Encoding.UTF8.GetString(stream.ToArray()) };
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record PriceRow
+    {
+        public string Name { get; set; } = string.Empty;
+
+
+
+        public decimal Price { get; set; }
     }
 }
