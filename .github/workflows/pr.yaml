@@ -415,10 +415,12 @@ jobs:
           echo "✅ No error-severity InspectCode findings."
 
   # ============================================================================
-  # INSPECTCODE UPLOAD: the only job with security-events: write. It never checks
-  # out PR code — the checkout below is the base branch, which upload-sarif needs
-  # only to resolve the workspace — and it uploads the SARIF the job above produced. Runs after a gate failure too (the
-  # warnings are the point) but not when the analysis never ran.
+  # INSPECTCODE UPLOAD: the only job with security-events: write. It has no
+  # checkout at all, on purpose: it runs no PR code, and upload-sarif reports the HEAD of any git
+  # checkout it finds as the analysed commit, ahead of its `sha` input. With the base branch checked
+  # out, GitHub rejected the upload ("commit_oid is not a merge commit") or filed the alerts on the
+  # base commit. Runs after a gate failure too (the warnings are the point) but not when the
+  # analysis never ran.
   # ============================================================================
   inspectcode-upload:
     name: "ReSharper InspectCode (upload SARIF)"
@@ -437,12 +439,6 @@ jobs:
       actions: read            # upload-sarif reads the workflow run to associate the analysis
 
     steps:
-      - name: Checkout base branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.base.ref || github.ref }}
-          persist-credentials: false
-
       - name: Download the SARIF
         id: sarif
         # A build that died before `jb inspectcode` produced nothing to upload; the
@@ -457,10 +453,9 @@ jobs:
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
           sarif_file: inspect.sarif
-          # The analysed commit, not the base-branch checkout above: InspectCode ran on the default
-          # checkout (the PR merge commit, or the pushed main commit), which is github.sha / github.ref.
-          # Without these the upload is recorded against the base commit and the alerts cannot be
-          # matched to the PR diff.
+          # The analysed commit: InspectCode ran on the default checkout (the PR merge commit, or the
+          # pushed main commit), which is github.sha / github.ref. `sha` only counts while this job
+          # has no checkout; see the job comment.
           sha: ${{ github.sha }}
           ref: ${{ github.ref }}
           # Pinned to the job's default so renaming the job cannot orphan this configuration on main.
