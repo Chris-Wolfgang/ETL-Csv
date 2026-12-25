@@ -629,6 +629,10 @@ jobs:
             return
           }
 
+          # A release ships an SBOM for every package (#832): a CycloneDX failure fails the
+          # release instead of a warning that lets the pack ship without its .bom.json - the
+          # same rule as the -Strict third-party-notices step above (#594).
+          $sbomFailures = @()
           foreach ($proj in $srcProjects) {
             $sbomName = "$($proj.BaseName).bom.json"
             $sbomPath = Join-Path $sbomDir $sbomName
@@ -636,11 +640,17 @@ jobs:
             Write-Host "📋 Generating SBOM for $($proj.Name)" -ForegroundColor Cyan
             dotnet CycloneDX $proj.FullName --output $sbomDir --filename $sbomName --json
 
-            if ($LASTEXITCODE -ne 0) {
-              Write-Warning "⚠️ SBOM generation failed for $($proj.Name) - continuing"
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $sbomPath)) {
+              Write-Host "::error::SBOM generation failed for $($proj.Name) (exit $LASTEXITCODE)"
+              $sbomFailures += $proj.Name
             } else {
               Write-Host "✅ SBOM generated: $sbomName" -ForegroundColor Green
             }
+          }
+
+          if ($sbomFailures.Count -gt 0) {
+            Write-Host "::error::No SBOM for: $($sbomFailures -join ', '). Not shipping a release without one."
+            exit 1
           }
 
       - name: Upload NuGet packages
@@ -875,7 +885,9 @@ jobs:
   # Publish to NuGet (only if validation passed)
   publish-nuget:
     name: Publish to NuGet.org
-    needs: [pack-and-validate, verify-docs-build, sourcelink-snupkg, aot-smoke]
+    # attest-provenance is a prerequisite (#832): the release notes tell consumers to run
+    # `gh attestation verify`, so a package must not go live when its attestation failed.
+    needs: [pack-and-validate, attest-provenance, verify-docs-build, sourcelink-snupkg, aot-smoke]
     if: needs.pack-and-validate.outputs.has-packages == 'true'
     runs-on: windows-latest
     # NuGet Trusted Publishing (OIDC) — no long-lived NUGET_API_KEY secret. The
@@ -1081,7 +1093,7 @@ jobs:
   # Attach NuGet packages and coverage report to the GitHub Release page
   update-release-artifacts:
     name: Attach Artifacts to Release
-    needs: [validate-release, pack-and-validate, publish-nuget]
+    needs: [validate-release, pack-and-validate, attest-provenance, publish-nuget]
     if: needs.pack-and-validate.outputs.has-packages == 'true'
     runs-on: ubuntu-latest
     permissions:
