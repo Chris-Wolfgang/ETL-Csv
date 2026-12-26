@@ -17,7 +17,6 @@
     <File Path=".gitattributes" />
     <File Path=".gitleaks.toml" />
     <File Path=".editorconfig" />
-    <File Path=".template-version" />
   </Folder>
   <Folder Name="/.root/.githooks/">
     <File Path=".githooks/pre-commit" />
@@ -115,7 +114,6 @@
     <File Path="scripts/Setup-Labels.ps1" />
     <File Path="scripts/Validate-DocsDeploy.ps1" />
     <File Path="scripts/third-party-notices.ps1" />
-    <File Path="scripts/upgrade.ps1" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Wolfgang.Etl.Csv.Benchmarks/Wolfgang.Etl.Csv.Benchmarks.csproj" />
