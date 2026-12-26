@@ -59,7 +59,7 @@ Wildcards are matched case-insensitively (Windows and ReSharper resolve `foo.dot
 
 **Why the mixed-PR rule still exists.** Under `pull_request` a mixed PR *is* fully validated — the PR's config applies to the PR's code — so the old "validated against stale config" argument is gone. The rule stays for reviewability: a weakened `.editorconfig` hidden among forty code files is exactly the change that must not slip through, and forcing it into a PR of its own makes it the only thing the reviewer looks at.
 
-The guard's check is **`Protected Files Guard`** and must be a required status check in the ruleset (repo-template's `scripts/Setup-BranchRuleset.ps1` adds it; that script deletes itself after its first run, so it is not in this repository's `scripts/`). Dependabot PRs are exempt: its bumps to `Directory.Build.props` are legitimate and its identity is GitHub-controlled.
+The guard's check is **`Protected Files Guard`** and must be a required status check in the ruleset (repo-template's `scripts/Setup-BranchRuleset.ps1` adds it; that script deletes itself after its first run, so it is not in this repository's `scripts/`). Dependabot PRs are exempt only while they are still Dependabot's change: every non-merge commit is a verified `dependabot[bot]` commit and every changed file is a dependency manifest (`*.csproj`, `*.props`/`*.targets`, `dotnet-tools.json`, `global.json`, `packages.lock.json`, workflows, `.github/requirements/*`). Merge commits such as "Update branch" are allowed. A Dependabot PR that someone added other commits or files to is classified like any other PR.
 
 ### 3. Credential Protection
 
