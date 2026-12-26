@@ -1,7 +1,5 @@
 using System;
 using System.Globalization;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
 using CsvHelper;
 
 namespace Wolfgang.Etl.Csv;
@@ -35,18 +33,7 @@ internal static class CsvBindingWriter
     {
         foreach (var member in binding.WriteMembers)
         {
-            object? value = null;
-            try
-            {
-                value = member.Property.GetValue(record);
-            }
-            catch (TargetInvocationException ex) when (ex.InnerException is not null)
-            {
-                // Surface what the getter threw, not the reflection wrapper.
-                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            }
-
-            var text = CsvValueConverter.Format(value, member.Format, culture);
+            var text = member.Formatter.Format(record, member.Format, culture);
             if (trim)
             {
                 text = text.Trim();

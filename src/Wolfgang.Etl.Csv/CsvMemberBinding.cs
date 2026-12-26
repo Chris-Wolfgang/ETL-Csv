@@ -62,4 +62,16 @@ internal sealed class CsvMemberBinding
 
 
     public bool CanWrite => Property.SetMethod is { IsPublic: true };
+
+
+
+    /// <summary>
+    /// Reads and formats the member when a record is written. Built on first use and cached with the
+    /// binding; two threads racing to build it each get an equivalent formatter.
+    /// </summary>
+    public CsvFieldFormatter Formatter => _formatter ??= CsvFieldFormatter.Create(Property);
+
+
+
+    private CsvFieldFormatter? _formatter;
 }
