@@ -4,7 +4,7 @@ This guide explains how to configure a repository to use the standard `release.y
 
 ## Overview
 
-The release workflow triggers when you **publish a GitHub Release** and implements a comprehensive validation and automatic deployment process that:
+The release workflow triggers when you **push a `v*` tag** and implements a comprehensive validation and automatic deployment process that:
 - ✅ Checks the release tag matches a `<Version>` (or `<PackageVersion>`) declared in `src/`
 - ✅ Tests all target frameworks per test project on Windows
 - ✅ Enforces the coverage gates (95 % line coverage for `src/`, 100 % for `tests/`)
@@ -13,7 +13,7 @@ The release workflow triggers when you **publish a GitHub Release** and implemen
 - ✅ Records a SLSA build-provenance attestation for every package (`gh attestation verify`)
 - ✅ Publishes to NuGet.org via OIDC trusted publishing — no stored API key
 - ✅ Deploys the versioned documentation to `gh-pages`
-- ✅ Attaches the packages, SBOM and coverage report to the GitHub Release
+- ✅ Attaches the packages, SBOM and coverage report to a **draft** GitHub Release, and only then publishes it, so the release is complete before it becomes immutable
 
 ## Required Configuration
 
@@ -35,6 +35,12 @@ The workflow authenticates to NuGet.org with a short-lived token minted from the
 **What this does:** When `publish-nuget` runs, `NuGet/login` exchanges the job's OIDC token (the job requests `id-token: write`) for a temporary NuGet API key scoped to the packages the policy allows. The key never leaves the job. Full reference: [Trusted publishing on NuGet.org](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
 
 > **Policy scopes:** a policy says whether it may publish *new packages* and/or *new versions of existing packages*, optionally narrowed by a package-ID glob. For a repo that has never published, the policy needs the new-package scope (or push the first version by hand and let the policy handle the rest). A policy for a **private** repository starts as *temporarily active* for 7 days and becomes permanent on the first successful publish.
+
+### Immutable releases
+
+**Location:** Settings → General → Releases → **Enable release immutability**
+
+With this on, a published release (its assets and its tag) cannot be changed. `release.yaml` is built for it: it attaches every asset while the release is still a draft and publishes last. The final step reports whether the published release is immutable, and warns when the setting is off. Check it with `gh api repos/Chris-Wolfgang/ETL-Csv/immutable-releases`.
 
 ### Verify Branch Protection Rules
 
@@ -72,10 +78,17 @@ Ensure the following settings are enabled:
    pwsh ./scripts/changelog.ps1 assemble -Version X.Y.Z
    ```
    Set `<Version>X.Y.Z</Version>` in the `src/` csproj(s) to the same value — `validate-release` fails unless the tag matches a `<Version>` or `<PackageVersion>` found under `src/` — and merge that PR.
-3. Go to the repository's **Releases** page → **Draft a new release**.
-4. Create the tag `vX.Y.Z` targeting `main`, add a title and the release notes (the new CHANGELOG section is a good body).
-5. For a test run, tick **Set as a pre-release**. The tag still has to match the csproj: set `<Version>0.0.1-test</Version>` and tag `v0.0.1-test`, or the run stops at the version check.
-6. Click **Publish release**. The workflow triggers on `release: published`.
+3. Optionally, curate the notes first: on the **Releases** page choose **Draft a new release**, enter the tag `vX.Y.Z` targeting `main`, write the title and notes (the new CHANGELOG section is a good body), and click **Save draft**. Do *not* click **Publish release**.
+4. Push the tag. `release.yaml` triggers on `push: tags: ['v*']`:
+   ```powershell
+   git fetch origin
+   git tag vX.Y.Z origin/main
+   git push origin vX.Y.Z
+   ```
+   The workflow reuses your saved draft (appending the generated notes) or, with no draft, creates one with generated notes.
+5. For a test run, use a tag containing `-`: it is published as a prerelease and never marked latest. The tag still has to match the csproj: set `<Version>0.0.1-test</Version>` and tag `v0.0.1-test`, or the run stops at the version check.
+
+Do **not** click **Publish release** in the UI. A release published from the UI fails the first step of `validate-release` (and the tag-push run it starts fails the next one), because an immutable release cannot take assets after it is published.
 
 ### Expected Workflow Behavior
 
@@ -109,13 +122,13 @@ Ensure the following settings are enabled:
 
 9. **trigger-docs** — calls `docfx.yaml` to build and deploy the versioned docs to `gh-pages`
 
-10. **update-release-artifacts** — attaches the `.nupkg` / `.snupkg` / `.bom.json` files and the zipped coverage report to the GitHub Release with `gh release upload`
+10. **update-release-artifacts** — attaches the `.nupkg` / `.snupkg` / `.bom.json` files, `SHA256SUMS.txt`, `BUILD-MANIFEST.txt` and the zipped coverage report to the draft release (reusing a saved UI draft or creating one), publishes it (latest only for a tag without `-`) and reports whether it is immutable
 
 ### Monitoring the Workflow
 
 - **Actions tab:** shows workflow progress in real time
 - **Artifacts:** each job uploads artifacts (coverage report, packages)
-- **Releases:** the assets appear on the release page after `update-release-artifacts`
+- **Releases:** the release stays a draft while `update-release-artifacts` attaches the assets, and is published at the end of a successful run
 - **NuGet.org:** the package is visible immediately; the CDN used by `dotnet restore` can lag by minutes to half an hour
 - **Docs:** run `pwsh ./scripts/Validate-DocsDeploy.ps1` after the deploy to check the `gh-pages` structure
 
@@ -129,13 +142,13 @@ Ensure the following settings are enabled:
 1. Confirm a trusted-publishing policy exists on NuGet.org for this owner, repository and `release.yaml` (an environment set on the policy that the workflow does not use will also fail the match)
 2. Confirm the `user:` input of the `NuGet login` step is the NuGet.org account that owns the policy
 3. Confirm the job still declares `id-token: write`
-4. Re-run the workflow from the Actions tab (do not re-publish the release)
+4. Re-run the failed jobs from the Actions tab (the release is still a draft, so nothing needs deleting)
 
 ### Tag Does Not Match csproj Version
 
 **Problem:** `validate-release` fails at "Validate release tag matches csproj version".
 
-**Solution:** The tag (`v1.2.3`, leading `v` optional) must equal a `<Version>` or `<PackageVersion>` declared in a `src/` csproj. Fix the csproj (or the tag), merge, delete the release and the tag, and publish again.
+**Solution:** The tag (`v1.2.3`, leading `v` optional) must equal a `<Version>` or `<PackageVersion>` declared in a `src/` csproj. Fix the csproj (or the tag), merge, delete the draft release (if any) and the tag, and push the tag again.
 
 ### Tests Fail on a Specific Framework
 
@@ -145,7 +158,7 @@ Ensure the following settings are enabled:
 1. Check the test logs for framework-specific issues
 2. Fix compatibility issues in your code
 3. Test locally: `dotnet test --framework net462`
-4. Push the fix, then re-publish the release (or re-run the workflow from the Actions tab)
+4. Push the fix, delete the draft release (if any) and the tag, then push the tag again on the fixed commit
 
 ### Coverage Below the Gate
 
@@ -155,7 +168,7 @@ Ensure the following settings are enabled:
 1. Review the `CoverageReport/Summary.txt` artifact — the gate is per assembly: 95 % for `src/`, 100 % for `tests/` (test code that never runs is dead code)
 2. Add tests for the uncovered paths, or delete unreachable test helpers
 3. Ensure tests actually run on every framework — a framework with zero tests fails on its own
-4. Push the fix, then re-publish the release (or re-run the workflow from the Actions tab)
+4. Push the fix, delete the draft release (if any) and the tag, then push the tag again on the fixed commit
 
 ### Smoke Test Fails to Install a Package
 
@@ -165,17 +178,17 @@ Ensure the following settings are enabled:
 1. Check the package dependencies in the `.csproj`
 2. Verify framework compatibility in `<TargetFrameworks>`
 3. Test locally: `dotnet pack`, then install the result into a scratch project
-4. Fix the packaging issue and re-publish the release (or re-run the workflow from the Actions tab)
+4. Fix the packaging issue, delete the draft release (if any) and the tag, then push the tag again on the fixed commit
 
 ### Assets Not Attached to the Release
 
-**Problem:** `update-release-artifacts` fails uploading to the release.
+**Problem:** `update-release-artifacts` fails with "already published", or the run fails at "Refuse releases published directly in the UI" or "Refuse a tag whose release is already published".
 
-**Solution:** A release marked **immutable** rejects asset uploads after it is published. Leave the immutable option off for now; the canonical draft-then-publish flow for immutable releases is tracked in repo-template#340.
+**Solution:** The workflow only attaches assets to a *draft*. The release was published before the workflow attached its assets, most likely from the UI, and an immutable release cannot take assets once published. Delete the release and the tag, then push the tag again (optionally after saving a draft in the UI).
 
 ## Production Release Checklist
 
-Before publishing a production GitHub Release (for example `v1.0.0`):
+Before pushing a production release tag (for example `v1.0.0`):
 
 - [ ] All PRs merged to `main`; `pr.yaml` green on the last one
 - [ ] Every `src/` change since the last release has a changelog fragment (or the `no-changelog` label)
@@ -187,14 +200,14 @@ Before publishing a production GitHub Release (for example `v1.0.0`):
 **After the workflow completes:**
 - [ ] Verify the packages appear on NuGet.org and restore into a clean project
 - [ ] Verify the docs deployed: `pwsh ./scripts/Validate-DocsDeploy.ps1`
-- [ ] Verify the assets are attached to the release
+- [ ] Verify the release is published and immutable, with its assets: `gh release view v1.0.0 --json isImmutable,assets`
 - [ ] If the repo enables package validation, bump `PackageValidationBaselineVersion` to the new version in a follow-up PR once the package is on the CDN
 
 ## Workflow Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Trigger: Published GitHub Release                           │
+│  Trigger: push of a v* tag (a UI-published release refused)  │
 └──────────────────────────────────────────────────────────────┘
                             │
                             ▼
@@ -231,8 +244,9 @@ Before publishing a production GitHub Release (for example `v1.0.0`):
                             ▼
 ┌──────────────────────────────────────────────────────────────┐
 │  update-release-artifacts                                    │
-│  • gh release upload: *.nupkg, *.snupkg, *.bom.json,         │
-│    release-coverage.zip                                      │
+│  • assets onto a draft: *.nupkg, *.snupkg, *.bom.json,       │
+│    SHA256SUMS.txt, BUILD-MANIFEST.txt, release-coverage.zip  │
+│  • publish the draft, report isImmutable                     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
