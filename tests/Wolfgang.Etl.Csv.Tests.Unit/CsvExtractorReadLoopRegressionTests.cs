@@ -133,6 +133,12 @@ public class CsvExtractorReadLoopRegressionTests
         );
 
         Assert.Equal("options", ex.ParamName);
+        Assert.StartsWith
+        (
+            "A Discriminator that selects its column by ColumnIndex requires a non-negative ColumnIndex.",
+            ex.Message,
+            StringComparison.Ordinal
+        );
     }
 
 

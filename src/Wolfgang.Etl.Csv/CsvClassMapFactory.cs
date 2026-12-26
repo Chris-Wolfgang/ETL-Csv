@@ -211,6 +211,7 @@ internal static class CsvClassMapFactory
             .ToDictionary
             (
                 g => g.Key,
+                // Stryker disable once Linq : a GroupBy group always has at least one element, so First and FirstOrDefault return the same property
                 g => g.OrderByDescending(p => InheritanceDepth(p.DeclaringType)).First(),
                 StringComparer.Ordinal
             );
@@ -394,7 +395,7 @@ internal static class CsvClassMapFactory
 
 
 
-    private static int InheritanceDepth(Type? type)
+    internal static int InheritanceDepth(Type? type)
     {
         var depth = 0;
         for (var current = type; current is not null; current = current.BaseType)
@@ -437,6 +438,7 @@ internal static class CsvClassMapFactory
             return;
         }
 
+        // Stryker disable once NullCoalescing : a PropertyInfo from Type.GetProperties always has a DeclaringType, so the ReflectedType fallback is never taken
         var memberMap = memberMapsByMember.TryGetValue(key, out var existingMap)
             ? existingMap
             : map.Map(prop.DeclaringType ?? prop.ReflectedType!, prop);
