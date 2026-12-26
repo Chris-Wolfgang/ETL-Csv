@@ -49,6 +49,31 @@ public sealed class CsvHelperIsNotPublicTests
 
 
 
+    [Fact]
+    public void The_check_reports_every_way_a_type_can_expose_CsvHelper()
+    {
+        var leaks = Leaks(typeof(ILeakingContract<>))
+            .Concat(Leaks(typeof(LeakingType)))
+            .ToList();
+
+        Assert.All
+        (
+            new[]
+            {
+                "ILeakingContract`1[T]: base type or interface",
+                "ILeakingContract`1[T]: generic constraint",
+                "ILeakingContract`1[T].Context",
+                "ILeakingContract`1[T].Read",
+                "LeakingType: attribute CsvHelper.Configuration.Attributes.DelimiterAttribute",
+                "LeakingType.BadData",
+                "LeakingType.Named",
+            },
+            expected => Assert.Contains(leaks, leak => leak.EndsWith(expected, StringComparison.Ordinal))
+        );
+    }
+
+
+
     private static IEnumerable<string> Leaks(Type type)
     {
         if (InvolvesCsvHelper(type.BaseType) || type.GetInterfaces().Any(InvolvesCsvHelper))
@@ -83,8 +108,7 @@ public sealed class CsvHelperIsNotPublicTests
         FieldInfo f => f.IsPublic || f.IsFamily || f.IsFamilyOrAssembly,
         PropertyInfo p => p.GetAccessors(nonPublic: true).Any(IsVisible),
         EventInfo e => e.AddMethod is not null && IsVisible(e.AddMethod),
-        Type t => t.IsNestedPublic || t.IsNestedFamily || t.IsNestedFamORAssem,
-        _ => false,
+        _ => member is Type { IsNestedPublic: true } or Type { IsNestedFamily: true } or Type { IsNestedFamORAssem: true },
     };
 
 
@@ -148,5 +172,34 @@ public sealed class CsvHelperIsNotPublicTests
         }
 
         return type.IsGenericType && type.GetGenericArguments().Any(InvolvesCsvHelper);
+    }
+
+
+
+    /// <summary>Exposes CsvHelper through an interface, a generic constraint, a property and a method.</summary>
+    public interface ILeakingContract<T> : CsvHelper.IReaderRow
+        where T : CsvHelper.CsvContext
+    {
+        CsvHelper.CsvContext Context { get; }
+
+        void Read(CsvHelper.CsvContext context);
+    }
+
+
+
+    /// <summary>Exposes CsvHelper through a type attribute, an event and a member attribute; also has a clean event and a public nested type.</summary>
+    [CsvHelper.Configuration.Attributes.Delimiter(";")]
+    public abstract class LeakingType
+    {
+        public abstract event CsvHelper.BadDataFound? BadData;
+
+        public abstract event EventHandler? Clean;
+
+        [CsvHelper.Configuration.Attributes.Name("n")]
+        public abstract string Named { get; }
+
+
+
+        public abstract class Nested;
     }
 }
