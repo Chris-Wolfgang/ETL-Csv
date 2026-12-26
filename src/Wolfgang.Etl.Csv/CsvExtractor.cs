@@ -198,6 +198,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
         _leaveOpen = options.LeaveOpen;
         _quote = options.Quote;
         _trimOptions = options.TrimOptions;
+        _culture = options.Culture;
         _columnMaps = options.ColumnMaps;
         _schema = options.Schema;
         _discriminator = options.Discriminator;
@@ -401,6 +402,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
     private CsvTrimOptions _trimOptions = CsvTrimOptions.None;
+    private CultureInfo? _culture;
 
     /// <summary>Gets or sets the trimming options applied while reading.</summary>
     public CsvTrimOptions TrimOptions { get => _trimOptions; [Obsolete("Configure TrimOptions through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _trimOptions = value; }
@@ -510,7 +512,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
         var callerBadDataFound = BadDataFound;
 #pragma warning restore CS0618
 
-        return new CsvConfiguration(CultureInfo.CurrentCulture)
+        return new CsvConfiguration(_culture ?? CultureInfo.CurrentCulture)
         {
             AllowComments = AllowComments,
             BadDataFound = args =>
