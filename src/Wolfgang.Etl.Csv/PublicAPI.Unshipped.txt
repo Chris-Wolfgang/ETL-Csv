@@ -11,3 +11,20 @@ Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>.Column<TProperty>(System.Linq.Expressio
 Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>.Schema(Wolfgang.Etl.Csv.CsvSchema! schema) -> Wolfgang.Etl.Csv.ICsvExtractorBuilder<T>!
 Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>.Column<TProperty>(System.Linq.Expressions.Expression<System.Func<T, TProperty>!>! selector, string? name = null, int index = -1, string? format = null, bool optional = false, string? default = null) -> Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>!
 Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>.Schema(Wolfgang.Etl.Csv.CsvSchema! schema) -> Wolfgang.Etl.Csv.ICsvLoaderBuilder<T>!
+Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.Conversion = 1 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.MalformedRecord = 4 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.MissingField = 3 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.MissingHeader = 2 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.Other = 0 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataErrorKind.Write = 5 -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataException
+Wolfgang.Etl.Csv.CsvDataException.ColumnName.get -> string?
+Wolfgang.Etl.Csv.CsvDataException.ColumnNumber.get -> int
+Wolfgang.Etl.Csv.CsvDataException.CsvDataException() -> void
+Wolfgang.Etl.Csv.CsvDataException.CsvDataException(string? message) -> void
+Wolfgang.Etl.Csv.CsvDataException.CsvDataException(string? message, System.Exception? innerException) -> void
+Wolfgang.Etl.Csv.CsvDataException.CsvDataException(Wolfgang.Etl.Csv.CsvDataErrorKind kind, string? message, int lineNumber, int columnNumber, string? columnName, string? rawRecord, System.Exception? innerException) -> void
+Wolfgang.Etl.Csv.CsvDataException.Kind.get -> Wolfgang.Etl.Csv.CsvDataErrorKind
+Wolfgang.Etl.Csv.CsvDataException.LineNumber.get -> int
+Wolfgang.Etl.Csv.CsvDataException.RawRecord.get -> string?

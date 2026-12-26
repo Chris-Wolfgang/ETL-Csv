@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -167,18 +167,25 @@ public class CsvExtractorWorkerTests
 
 
     [Fact]
-    public async Task ExtractAsync_when_the_header_lacks_a_mapped_column_throws_HeaderValidationException()
+    public async Task ExtractAsync_when_the_header_lacks_a_mapped_column_throws_a_MissingHeader_CsvDataException_naming_it()
     {
         using var reader = ReaderOver("FirstName,LastName\r\nAlice,Smith\r\n");
         var sut = new CsvExtractor<PersonRecord>(reader);
 
-        await Assert.ThrowsAsync<CsvHelper.HeaderValidationException>(async () => await ReadAllAsync(sut));
+        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await ReadAllAsync(sut));
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.MissingHeader, 1, -1, (string?)"Age", (Exception?)null),
+            (ex.Kind, ex.LineNumber, ex.ColumnNumber, ex.ColumnName, ex.InnerException)
+        );
+        Assert.Equal("The header record has no column named 'Age'. (line 1)", ex.Message);
     }
 
 
 
     [Fact]
-    public async Task ExtractAsync_when_a_row_is_missing_a_field_throws_MissingFieldException()
+    public async Task ExtractAsync_when_a_row_is_missing_a_field_throws_a_MissingField_CsvDataException()
     {
         using var reader = ReaderOver("Alice,Smith\r\n");
         var sut = new CsvExtractor<PersonRecord>
@@ -190,7 +197,13 @@ public class CsvExtractorWorkerTests
             }
         );
 
-        await Assert.ThrowsAsync<CsvHelper.MissingFieldException>(async () => await ReadAllAsync(sut));
+        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await ReadAllAsync(sut));
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.MissingField, 1, (string?)"Alice,Smith\r\n"),
+            (ex.Kind, ex.LineNumber, ex.RawRecord)
+        );
     }
 
 
@@ -331,7 +344,7 @@ public class CsvExtractorWorkerTests
         {
             await ReadAllAsync(sut);
         }
-        catch (CsvHelper.CsvHelperException)
+        catch (CsvDataException)
         {
             // A bad header also fails header validation; only the callback matters here.
         }
@@ -444,7 +457,7 @@ public class CsvExtractorWorkerTests
         var seen = new List<CsvReadingExceptionInfo>();
         sut.ReadingExceptionOccurred = seen.Add;
 
-        await Assert.ThrowsAnyAsync<CsvHelper.CsvHelperException>(async () => await ReadAllAsync(sut));
+        await Assert.ThrowsAsync<CsvDataException>(async () => await ReadAllAsync(sut));
 
         return Assert.Single(seen);
     }

@@ -228,6 +228,20 @@ A row that fails type conversion or mapping goes through `ErrorPolicy`, which co
 out of `ExtractAsync`. Return `ItemErrorAction.Skip` to drop the row and keep going. Skipped rows are
 counted in `CurrentErrorItemCount` on the extractor and its progress report.
 
+Every read or write failure in the CSV data is a `CsvDataException`, both in the policy
+(`context.Exception`) and when it propagates. `Kind` says what failed (`Conversion`, `MissingHeader`,
+`MissingField`, `MalformedRecord`, `Write`, or `Other`), and `LineNumber`, `ColumnNumber`,
+`ColumnName` and `RawRecord` say where. `InnerException` is set only when your own code threw, such as
+a property getter during a write. New kinds may be added, so keep a default arm when you switch on
+`Kind`:
+
+```csharp
+catch (CsvDataException ex) when (ex.Kind == CsvDataErrorKind.MissingHeader)
+{
+    Console.Error.WriteLine($"The file is missing column(s) {ex.ColumnName}.");
+}
+```
+
 The library does **not** log CSV record contents by default, because bad rows can contain PII. Log
 them from the policy yourself if you want them. `LogDebug` keeps raw values out of normal logs:
 
@@ -250,7 +264,7 @@ The older `BadDataFound` and `ReadingExceptionOccurred` callbacks are `[Obsolete
 but only to observe. `ErrorPolicy` decides whether a row is skipped or aborts the run.
 
 `ErrorPolicy` applies to `CsvExtractor<T>` only. `CsvLoader<T>` inherits the setting but does not
-consult it: CsvHelper writes a record's fields out one at a time, so a record that fails partway
+consult it: the writer emits a record's fields one at a time, so a record that fails partway
 cannot be withdrawn without leaving a half-written row. A write failure always propagates out of
 `LoadAsync`. To drop records before they are written, use `Validators` with
 `OnValidationFailure = CsvValidationFailureAction.Skip`.

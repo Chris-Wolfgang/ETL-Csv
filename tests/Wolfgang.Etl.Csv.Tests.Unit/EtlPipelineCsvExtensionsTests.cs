@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -868,7 +868,7 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
         var badData = new SyncProgress<CsvBadDataInfo>();
         var readingExceptions = new SyncProgress<CsvReadingExceptionInfo>();
 
-        await Assert.ThrowsAsync<CsvHelper.TypeConversion.TypeConverterException>
+        await Assert.ThrowsAsync<CsvDataException>
         (
             async () => await EtlPipeline
                 .Create()

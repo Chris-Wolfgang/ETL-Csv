@@ -18,7 +18,10 @@ namespace Wolfgang.Etl.Csv;
 /// <param name="ColumnNumber">The 1-based column position of the offending field, or <c>-1</c> if unknown.</param>
 /// <param name="ColumnName">The header name of the offending column, or <c>null</c> when unavailable (no header, or column index out of range).</param>
 /// <param name="ColumnValue">The raw field value that failed to parse, or <c>null</c> when unavailable.</param>
-/// <param name="Exception">The exception thrown by the underlying parser.</param>
+/// <param name="Exception">
+/// The failure, always a <see cref="CsvDataException"/>: the same instance that the extractor's
+/// <c>ErrorPolicy</c> receives and that propagates under the default fail-fast policy.
+/// </param>
 public sealed record CsvReadingExceptionInfo
 (
     int LineNumber,

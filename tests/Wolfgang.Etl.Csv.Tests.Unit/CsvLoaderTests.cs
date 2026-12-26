@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -356,7 +356,13 @@ public class CsvLoaderTests
         );
         var items = new[] { new ExplodingRecord { Name = "Alice" } };
 
-        await Assert.ThrowsAsync<CsvHelper.WriterException>(async () => await sut.LoadAsync(items.ToAsyncEnumerable()));
+        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await sut.LoadAsync(items.ToAsyncEnumerable()));
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Write, 2, (string?)"boom: Alice"),
+            (ex.Kind, ex.LineNumber, ex.InnerException?.Message)
+        );
 
         // Under a consulted Skip policy HandleItemError would have counted the row here.
         Assert.Equal(0, sut.CurrentErrorItemCount);

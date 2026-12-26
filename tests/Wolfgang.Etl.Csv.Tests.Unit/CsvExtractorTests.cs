@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -453,21 +453,25 @@ public class CsvExtractorTests
 
 
     [Fact]
-    public Task ExtractAsync_when_type_conversion_fails_propagates_TypeConverterException()
+    public async Task ExtractAsync_when_type_conversion_fails_throws_a_Conversion_CsvDataException_with_the_location()
     {
-        // "not-a-number" cannot be converted to int for the Age column.
-        // CsvHelper raises this through OnReadingExceptionOccurred; our handler
-        // returns true so CsvHelper still propagates the exception via the async
-        // iterator. This test asserts the propagation path; the companion test
-        // below asserts the public ReadingExceptionOccurred callback fires.
+        // "not-a-number" cannot be converted to int for the Age column. The parser's own exception
+        // is translated: the caller sees the library's type with the location copied (#797).
         var csv = "FirstName,LastName,Age\r\nBob,Jones,not-a-number\r\n";
         var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         var sut = new CsvExtractor<PersonRecord>(new StreamReader(stream, Encoding.UTF8));
 
-        return Assert.ThrowsAsync<CsvHelper.TypeConversion.TypeConverterException>
+        var ex = await Assert.ThrowsAsync<CsvDataException>
         (
             async () => await sut.ExtractAsync().ToListAsync()
         );
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Conversion, 2, 3, (string?)"Age", (string?)"Bob,Jones,not-a-number\r\n", (Exception?)null),
+            (ex.Kind, ex.LineNumber, ex.ColumnNumber, ex.ColumnName, ex.RawRecord, ex.InnerException)
+        );
+        Assert.Equal("The value 'not-a-number' could not be converted to Int32. (line 2, column 3, 'Age')", ex.Message);
     }
 
 
@@ -486,7 +490,7 @@ public class CsvExtractorTests
         CsvReadingExceptionInfo? captured = null;
         sut.ReadingExceptionOccurred = info => captured = info;
 
-        await Assert.ThrowsAsync<CsvHelper.TypeConversion.TypeConverterException>
+        var thrown = await Assert.ThrowsAsync<CsvDataException>
         (
             async () =>
             {
@@ -498,7 +502,7 @@ public class CsvExtractorTests
         );
 
         Assert.NotNull(captured);
-        Assert.NotNull(captured.Exception);
+        Assert.Same(thrown, captured.Exception);
         Assert.Equal(2, captured.LineNumber);
         Assert.Equal(3, captured.ColumnNumber);
         Assert.Equal("Age", captured.ColumnName);
@@ -543,7 +547,7 @@ public class CsvExtractorTests
             new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8)
         );
 
-        await Assert.ThrowsAsync<CsvHelper.TypeConversion.TypeConverterException>
+        await Assert.ThrowsAsync<CsvDataException>
         (
             async () =>
             {
