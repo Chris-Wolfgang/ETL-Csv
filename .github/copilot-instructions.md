@@ -36,8 +36,8 @@ without exposing its types on the public surface.
 
 `pr.yaml` runs on `pull_request`: Linux, then Windows, then macOS test stages, each with a coverage gate, plus
 InspectCode, DevSkim and the other checks. `protected-files.yaml` fails any PR that mixes a protected file (workflows,
-`.editorconfig`, `Directory.Build.*`, `BannedSymbols.txt`, `*.globalconfig`, `*.DotSettings`, `coverlet.runsettings`,
-the CI scripts) with other changes. See `docs/WORKFLOW_SECURITY.md`.
+`.editorconfig`, `Directory.Build.*`, `Directory.Packages.props`, `BannedSymbols.txt`, `*.globalconfig`, `*.DotSettings`,
+`coverlet.runsettings`, `stryker-config.json`, `global.json`, `.github/scripts/`, the CI scripts) with other changes. See `docs/WORKFLOW_SECURITY.md`.
 
 To reproduce the PR gates locally, run `pwsh ./scripts/build-pr.ps1`.
 
