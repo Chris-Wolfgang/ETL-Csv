@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Text;
 using Wolfgang.Etl.Abstractions;
 
@@ -152,4 +153,52 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
     ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler);
+
+
+    /// <summary>
+    /// Maps a property of <typeparamref name="T"/> to a CSV column, the same way as
+    /// <see cref="CsvSchemaBuilder{T}.Column{TProperty}"/>. The columns added through this
+    /// method become the extractor's <see cref="CsvSchema"/>, so a chained mapping behaves exactly like
+    /// the equivalent <see cref="CsvSchemaBuilder{T}"/>.
+    /// </summary>
+    /// <typeparam name="TProperty">The selected property's type.</typeparam>
+    /// <param name="selector">A direct access of a public property of <typeparamref name="T"/>, e.g. <c>x =&gt; x.Name</c>.</param>
+    /// <param name="name">The CSV column name; <c>null</c> binds by the property's own name. Not combined with a non-negative <paramref name="index"/>.</param>
+    /// <param name="index">The 0-based column index; <c>-1</c> (default) binds by name only.</param>
+    /// <param name="format">Parse/format string (e.g. <c>"yyyy-MM-dd"</c>).</param>
+    /// <param name="optional">When <c>true</c>, a missing column does not fail the read.</param>
+    /// <param name="default">Default value used when the column is absent or empty during reading.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="selector"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="selector"/> is not a public property of <typeparamref name="T"/>; <paramref name="name"/>
+    /// is empty or whitespace; or both <paramref name="name"/> and a non-negative <paramref name="index"/> were supplied.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than <c>-1</c>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="Schema(CsvSchema)"/> or <see cref="ColumnMaps"/> was already called, or the builder
+    /// wraps a caller-supplied extractor (its mapping is fixed at construction). Duplicate properties,
+    /// indexes or names are reported when the pipeline is composed.
+    /// </exception>
+    ICsvExtractorBuilder<T> Column<TProperty>
+    (
+        Expression<Func<T, TProperty>> selector,
+        string? name = null,
+        int index = -1,
+        string? format = null,
+        bool optional = false,
+        string? @default = null
+    );
+
+
+    /// <summary>
+    /// Uses an already-built <see cref="CsvSchema"/> as the extractor's column mapping, as
+    /// <c>Schema</c> on the options record does.
+    /// </summary>
+    /// <param name="schema">A schema built for <typeparamref name="T"/>.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="schema"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="schema"/> was built for a different record type.</exception>
+    /// <exception cref="InvalidOperationException"><see cref="Column{TProperty}"/> or <see cref="ColumnMaps"/> was already called, or the builder wraps a caller-supplied extractor.</exception>
+    ICsvExtractorBuilder<T> Schema(CsvSchema schema);
 }

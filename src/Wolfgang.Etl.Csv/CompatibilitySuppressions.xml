@@ -3,7 +3,21 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -17,7 +31,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net10.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net10.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -31,7 +59,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -45,7 +87,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net11.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net11.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -59,7 +115,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -73,7 +143,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net462/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net462/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -87,7 +171,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -101,7 +199,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net5.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net5.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -115,7 +227,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -129,7 +255,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net6.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net6.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -143,7 +283,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -157,7 +311,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net7.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net7.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -171,7 +339,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -185,7 +367,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/net8.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/net8.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -199,7 +395,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -213,7 +423,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/netstandard2.0/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -227,7 +451,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvExtractorBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -241,7 +479,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Column``1(System.Linq.Expressions.Expression{System.Func{`0,``0}},System.String,System.Int32,System.String,System.Boolean,System.String)</Target>
+    <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.MaximumItemCount(System.Int32)</Target>
+    <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
+    <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Wolfgang.Etl.Csv.ICsvLoaderBuilder`1.Schema(Wolfgang.Etl.Csv.CsvSchema)</Target>
     <Left>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Left>
     <Right>lib/netstandard2.1/Wolfgang.Etl.Csv.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

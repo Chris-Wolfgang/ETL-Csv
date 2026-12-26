@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
@@ -27,6 +28,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     private CsvExtractorOptions<T> _options = new();
 
     private Encoding _encoding = System.Text.Encoding.UTF8;
+    private CsvSchemaBuilder<T>? _columns;
     private IEtlPipeline<T>? _pipeline;
 
 
@@ -139,7 +141,88 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
             throw new ArgumentNullException(nameof(maps));
         }
 
+        if (_columns is not null || _options.Schema is not null)
+        {
+            throw new InvalidOperationException("Column(...) or Schema(...) was already called; use either ColumnMaps(...) or the column mapping, not both.");
+        }
+
         return Set(o => o with { ColumnMaps = maps }, e => e.ColumnMaps = maps);
+    }
+
+
+    public ICsvExtractorBuilder<T> Column<TProperty>
+    (
+        Expression<Func<T, TProperty>> selector,
+        string? name = null,
+        int index = -1,
+        string? format = null,
+        bool optional = false,
+        string? @default = null
+    )
+    {
+        EnsureMappable(nameof(Column));
+
+        if (_options.Schema is not null)
+        {
+            throw new InvalidOperationException("Schema(...) was already called; map the columns with either Schema(...) or Column(...), not both.");
+        }
+
+        // CsvSchemaBuilder validates the arguments, so a bad call fails here, naming the caller's
+        // parameter; duplicates across calls are reported by its Build() at composition.
+        (_columns ??= new CsvSchemaBuilder<T>()).Column(selector, name, index, format, optional, @default);
+        return this;
+    }
+
+
+    public ICsvExtractorBuilder<T> Schema(CsvSchema schema)
+    {
+        if (schema is null)
+        {
+            throw new ArgumentNullException(nameof(schema));
+        }
+
+        EnsureMappable(nameof(Schema));
+
+        if (_columns is not null)
+        {
+            throw new InvalidOperationException("Column(...) was already called; map the columns with either Schema(...) or Column(...), not both.");
+        }
+
+        CsvSchema.ValidateOptions(schema, columnMaps: null, typeof(T), nameof(schema));
+        _options = _options with { Schema = schema };
+        return this;
+    }
+
+
+    // Column(...) and Schema(...) feed the options record, so they need an extractor this builder
+    // constructs, and they are mutually exclusive with ColumnMaps(...), as on the options record.
+    private void EnsureMappable(string member)
+    {
+        EnsureNotMaterialized();
+
+        if (_existing is not null)
+        {
+            throw new InvalidOperationException
+            (
+                $"{member}(...) cannot be applied to a caller-supplied extractor; set Schema on the options record it is constructed with."
+            );
+        }
+
+        if (_options.ColumnMaps is { Count: > 0 })
+        {
+            throw new InvalidOperationException($"ColumnMaps(...) was already called; use either ColumnMaps(...) or {member}(...), not both.");
+        }
+    }
+
+
+    // Folds the Column(...) calls into the options record once, when the pipeline is composed.
+    private void ApplyColumns()
+    {
+        if (_columns is not null)
+        {
+            _options = _options with { Schema = _columns.Build() };
+            _columns = null;
+        }
     }
 
 
@@ -251,13 +334,14 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
             return _pipeline;
         }
 
+        ApplyColumns();
+
         if (_path is not null)
         {
             // Options the extractor constructor would reject fail here, at composition, as they
             // always have — the constructor itself now runs only when the pipeline is enumerated.
             CsvExtractor<T>.ValidateOptionValues(_options);
-            // Stryker disable once Statement,String : the builder has no Schema setter, so _options.Schema is always null here and ValidateOptions returns before it reads ColumnMaps or the parameter name; kept for when a Schema setter is added
-            CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
+                CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
 
             return _pipeline = EtlPipeline.Create().From(ReadPathAsync());
         }

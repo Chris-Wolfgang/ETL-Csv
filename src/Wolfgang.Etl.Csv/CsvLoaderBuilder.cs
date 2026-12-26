@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq.Expressions;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
     private readonly CsvLoader<T>? _existing;
     private readonly List<Action<CsvLoader<T>>> _mutations = new();
     private CsvLoaderOptions<T> _options = new();
+    private CsvSchemaBuilder<T>? _columns;
 
     private Encoding _encoding = System.Text.Encoding.UTF8;
     private bool _hasRun;
@@ -130,7 +132,88 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
             throw new ArgumentNullException(nameof(maps));
         }
 
+        if (_columns is not null || _options.Schema is not null)
+        {
+            throw new InvalidOperationException("Column(...) or Schema(...) was already called; use either ColumnMaps(...) or the column mapping, not both.");
+        }
+
         return Set(o => o with { ColumnMaps = maps }, l => l.ColumnMaps = maps);
+    }
+
+
+    public ICsvLoaderBuilder<T> Column<TProperty>
+    (
+        Expression<Func<T, TProperty>> selector,
+        string? name = null,
+        int index = -1,
+        string? format = null,
+        bool optional = false,
+        string? @default = null
+    )
+    {
+        EnsureMappable(nameof(Column));
+
+        if (_options.Schema is not null)
+        {
+            throw new InvalidOperationException("Schema(...) was already called; map the columns with either Schema(...) or Column(...), not both.");
+        }
+
+        // CsvSchemaBuilder validates the arguments, so a bad call fails here, naming the caller's
+        // parameter; duplicates across calls are reported by its Build() at composition.
+        (_columns ??= new CsvSchemaBuilder<T>()).Column(selector, name, index, format, optional, @default);
+        return this;
+    }
+
+
+    public ICsvLoaderBuilder<T> Schema(CsvSchema schema)
+    {
+        if (schema is null)
+        {
+            throw new ArgumentNullException(nameof(schema));
+        }
+
+        EnsureMappable(nameof(Schema));
+
+        if (_columns is not null)
+        {
+            throw new InvalidOperationException("Column(...) was already called; map the columns with either Schema(...) or Column(...), not both.");
+        }
+
+        CsvSchema.ValidateOptions(schema, columnMaps: null, typeof(T), nameof(schema));
+        _options = _options with { Schema = schema };
+        return this;
+    }
+
+
+    // Column(...) and Schema(...) feed the options record, so they need a loader this builder
+    // constructs, and they are mutually exclusive with ColumnMaps(...), as on the options record.
+    private void EnsureMappable(string member)
+    {
+        EnsureNotRun();
+
+        if (_existing is not null)
+        {
+            throw new InvalidOperationException
+            (
+                $"{member}(...) cannot be applied to a caller-supplied loader; set Schema on the options record it is constructed with."
+            );
+        }
+
+        if (_options.ColumnMaps is { Count: > 0 })
+        {
+            throw new InvalidOperationException($"ColumnMaps(...) was already called; use either ColumnMaps(...) or {member}(...), not both.");
+        }
+    }
+
+
+    // Folds the Column(...) calls into the options record once, when the pipeline is composed.
+    private void ApplyColumns()
+    {
+        if (_columns is not null)
+        {
+            _options = _options with { Schema = _columns.Build() };
+            _columns = null;
+        }
     }
 
 #pragma warning restore CS0618
@@ -209,6 +292,8 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
     )]
     private CsvLoader<T> CreateLoader(ref StreamWriter? owned, ref string? temporaryPath)
     {
+        ApplyColumns();
+
         if (_existing is not null)
         {
             // The instance already exists, so options cannot travel through its constructor;
@@ -223,7 +308,6 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
 
         // Validate before opening: StreamWriter(append: false) truncates its target, so options the
         // constructor would reject must not cost the caller a file.
-        // Stryker disable once Statement,String : the builder has no Schema setter, so _options.Schema is always null here and ValidateOptions returns before it reads ColumnMaps or the parameter name; kept for when a Schema setter is added
         CsvSchema.ValidateOptions(_options.Schema, _options.ColumnMaps, typeof(T), "options");
 
         // Path-based sink: the builder owns the writer it opens and disposes it after the run
