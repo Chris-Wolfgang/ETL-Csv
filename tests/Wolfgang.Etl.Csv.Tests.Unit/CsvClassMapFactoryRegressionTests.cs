@@ -72,6 +72,54 @@ public class CsvClassMapFactoryRegressionTests
 
 
     [Fact]
+    public void Two_CsvColumn_attributes_on_index_zero_are_rejected()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<DuplicateIndexZero>());
+
+        Assert.Contains("Duplicate [CsvColumn] index 0", ex.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void An_ignore_on_an_overridden_base_property_keeps_it_out_of_the_duplicate_check()
+    {
+        var map = CsvClassMapFactory.GetMap<IgnoredOverride>();
+
+        Assert.NotNull(map);
+    }
+
+
+
+    [Fact]
+    public void A_column_on_an_overridden_base_property_counts_in_the_duplicate_check()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<ColumnOverride>());
+
+        Assert.Contains("Duplicate [CsvColumn] index 1", ex.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void InheritanceDepth_counts_every_type_up_to_object()
+    {
+        Assert.Equal
+        (
+            new[] { 0, 1, 2, 3 },
+            new[]
+            {
+                CsvClassMapFactory.InheritanceDepth(null),
+                CsvClassMapFactory.InheritanceDepth(typeof(object)),
+                CsvClassMapFactory.InheritanceDepth(typeof(ColumnOverrideBase)),
+                CsvClassMapFactory.InheritanceDepth(typeof(ColumnOverride)),
+            }
+        );
+    }
+
+
+
+    [Fact]
     public void Two_CsvColumn_attributes_with_the_same_name_are_rejected()
     {
         var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<DuplicateName>());
@@ -159,6 +207,61 @@ public class CsvClassMapFactoryRegressionTests
 
         [CsvColumn(Index = 2)]
         public string B { get; set; } = string.Empty;
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public record DuplicateIndexZero
+    {
+        [CsvColumn(Index = 0)]
+        public string A { get; set; } = string.Empty;
+
+        [CsvColumn(Index = 0)]
+        public string B { get; set; } = string.Empty;
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public abstract class IgnoredOverrideBase
+    {
+        [CsvIgnore]
+        public abstract string? A { get; set; }
+    }
+
+
+
+    // A's [CsvIgnore] is on the base declaration only, so the duplicate check must look through the override.
+    [ExcludeFromCodeCoverage]
+    public class IgnoredOverride : IgnoredOverrideBase
+    {
+        [CsvColumn(Index = 0)]
+        public override string? A { get; set; }
+
+        [CsvColumn(Index = 0)]
+        public string? B { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public abstract class ColumnOverrideBase
+    {
+        [CsvColumn(Index = 1)]
+        public abstract string? A { get; set; }
+    }
+
+
+
+    // A's [CsvColumn(Index = 1)] is on the base declaration only, so the duplicate check must see it through the override.
+    [ExcludeFromCodeCoverage]
+    public class ColumnOverride : ColumnOverrideBase
+    {
+        public override string? A { get; set; }
+
+        [CsvColumn(Index = 1)]
+        public string? B { get; set; }
     }
 
 

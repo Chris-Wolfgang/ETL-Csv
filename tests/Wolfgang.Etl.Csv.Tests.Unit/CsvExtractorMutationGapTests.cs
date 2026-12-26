@@ -186,6 +186,90 @@ public sealed class CsvExtractorMutationGapTests
 
 
 
+    [Fact]
+    public async Task ExtractAsync_when_the_BadDataFound_callback_throws_twice_in_one_row_rethrows_the_first()
+    {
+        var calls = 0;
+        var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\nAl\"ice,Sm\"ith,30\n"))
+        {
+            BadDataFound = _ => throw new InvalidOperationException(++calls == 1 ? "first" : "second"),
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => DrainAsync(sut));
+
+        Assert.Equal(("first", 2), (ex.Message, calls));
+    }
+
+
+
+    [Fact]
+    public async Task ExtractAsync_when_the_BadDataFound_callback_throws_on_the_header_rethrows_before_header_validation()
+    {
+        // The bad quote leaves the header as First"Name, so header validation would fail next; the
+        // callback's exception must surface instead of a HeaderValidationException.
+        var sut = new CsvExtractor<PersonRecord>(Reader("First\"Name,LastName,Age\nAnn,Lee,1\n"))
+        {
+            BadDataFound = _ => throw new InvalidOperationException("header"),
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => DrainAsync(sut));
+
+        Assert.Equal("header", ex.Message);
+    }
+
+
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_reading_exception_without_a_context_reports_no_line_and_no_column(int constructor)
+    {
+        var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\n"));
+        var exception = constructor switch
+        {
+            0 => new ContextlessCsvHelperException(),
+            1 => new ContextlessCsvHelperException("no context"),
+            _ => new ContextlessCsvHelperException("no context", new InvalidOperationException("inner")),
+        };
+
+        var info = sut.ToCsvReadingExceptionInfo(new CsvHelper.ReadingExceptionOccurredArgs(exception));
+
+        Assert.Equal
+        (
+            (-1, -1, (string?)null, (string?)null),
+            (info.LineNumber, info.ColumnNumber, info.ColumnName, info.ColumnValue)
+        );
+    }
+
+
+
+    // CsvHelperException's message-only constructor is protected; this leaves Context null, which
+    // CsvHelper itself never does but ToCsvReadingExceptionInfo guards against.
+    private sealed class ContextlessCsvHelperException : CsvHelper.CsvHelperException
+    {
+        public ContextlessCsvHelperException()
+            : base("no context")
+        {
+        }
+
+
+
+        public ContextlessCsvHelperException(string message)
+            : base(message)
+        {
+        }
+
+
+
+        public ContextlessCsvHelperException(string message, Exception innerException)
+            : base(message, innerException)
+        {
+        }
+    }
+
+
+
     private static StreamReader Reader(string csv) =>
         new(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8);
 
