@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Wolfgang.Etl.Abstractions;
@@ -99,6 +99,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="extractor"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [Obsolete("Configure the extractor through its options constructor and start the pipeline with EtlPipeline.Create().From(extractor), or use the path or StreamReader overload, which builds the extractor from the fluent settings. Configuring an already-constructed extractor writes its deprecated setters; this overload will be removed with them.")]
     public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this EtlPipeline pipeline,
@@ -201,6 +202,7 @@ public static class EtlPipelineCsvExtensions
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="loader"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [Obsolete("Configure the loader through its options constructor and finish the pipeline with To(loader), or use the path or StreamWriter overload, which builds the loader from the fluent settings. Configuring an already-constructed loader writes its deprecated setters; this overload will be removed with them.")]
     public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this IEtlPipeline<T> pipeline,

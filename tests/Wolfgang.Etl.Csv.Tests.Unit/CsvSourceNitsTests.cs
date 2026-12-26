@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -80,9 +80,11 @@ public sealed class CsvSourceNitsTests
     {
         using var reader = ReaderOver("FirstName,LastName,Age\r\n");
         var extractor = new CsvExtractor<PersonRecord>(reader);
+#pragma warning disable CS0618 // exercises the deprecated already-constructed-instance path (#340)
         var builder = EtlPipeline
             .Create()
             .CsvExtractor(extractor);
+#pragma warning restore CS0618
 
         var ex = Assert.Throws<ArgumentOutOfRangeException>(() => builder.InitialRecordIndex(0));
 

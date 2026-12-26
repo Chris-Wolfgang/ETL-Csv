@@ -48,8 +48,10 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
 
 
 #pragma warning disable CS0618
-    // The builder is the supported replacement for these setters. It must still write them
-    // directly for a caller-supplied instance, which has no constructor to route through.
+    // Every fluent setter folds into the options record for a source this builder constructs. The
+    // deprecated setters are written only for a caller-supplied instance (the [Obsolete]
+    // EtlPipelineCsvExtensions.CsvExtractor(pipeline, extractor) overload), which has no constructor
+    // to route through, and by the two [Obsolete] observation callbacks below (#340).
     public ICsvExtractorBuilder<T> Delimiter(string delimiter)
     {
         if (delimiter is null)
@@ -141,6 +143,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
     public ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler)
     {
         if (handler is null)
@@ -153,6 +156,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
     public ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler)
     {
         if (handler is null)

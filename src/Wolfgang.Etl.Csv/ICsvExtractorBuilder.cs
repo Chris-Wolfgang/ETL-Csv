@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using Wolfgang.Etl.Abstractions;
@@ -140,6 +140,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// detects bad data. Extraction always continues after the callback.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
     ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler);
 
 
@@ -149,5 +150,6 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <c>ErrorPolicy</c> the exception propagates; a <c>Skip</c> policy drops the row instead.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
     ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler);
 }
