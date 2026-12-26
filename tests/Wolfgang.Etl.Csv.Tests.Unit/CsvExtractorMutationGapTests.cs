@@ -219,11 +219,19 @@ public sealed class CsvExtractorMutationGapTests
 
 
 
-    [Fact]
-    public void A_reading_exception_without_a_context_reports_no_line_and_no_column()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_reading_exception_without_a_context_reports_no_line_and_no_column(int constructor)
     {
         var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\n"));
-        var exception = new ContextlessCsvHelperException();
+        var exception = constructor switch
+        {
+            0 => new ContextlessCsvHelperException(),
+            1 => new ContextlessCsvHelperException("no context"),
+            _ => new ContextlessCsvHelperException("no context", new InvalidOperationException("inner")),
+        };
 
         var info = sut.ToCsvReadingExceptionInfo(new CsvHelper.ReadingExceptionOccurredArgs(exception));
 
@@ -242,6 +250,20 @@ public sealed class CsvExtractorMutationGapTests
     {
         public ContextlessCsvHelperException()
             : base("no context")
+        {
+        }
+
+
+
+        public ContextlessCsvHelperException(string message)
+            : base(message)
+        {
+        }
+
+
+
+        public ContextlessCsvHelperException(string message, Exception innerException)
+            : base(message, innerException)
         {
         }
     }
