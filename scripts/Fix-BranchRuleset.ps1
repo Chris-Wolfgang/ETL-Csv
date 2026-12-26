@@ -46,6 +46,18 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# This script disables every ruleset and relies on Setup-BranchRuleset.ps1 to create the
+# replacement. Without that script it would leave the default branch with no active ruleset, so
+# refuse before touching anything. (upgrade.ps1 deletes Setup-BranchRuleset.ps1 after the first
+# run of a generated repo, so it is usually absent; restore it from repo-template first.)
+$setupScript = Join-Path $PSScriptRoot "Setup-BranchRuleset.ps1"
+if (-not (Test-Path -LiteralPath $setupScript)) {
+    Write-Error ("Setup-BranchRuleset.ps1 was not found next to this script ($PSScriptRoot). " +
+        "Fix-BranchRuleset.ps1 disables every ruleset and needs it to create the replacement; " +
+        "nothing was changed. Copy Setup-BranchRuleset.ps1 from repo-template into scripts/ and run again.")
+    exit 1
+}
+
 # Check if gh CLI is installed
 try {
     $null = gh --version
@@ -271,14 +283,23 @@ if ($errors -gt 0) {
     Write-Host "All changes applied successfully." -ForegroundColor Green
     Write-Host ""
 
-    # Invoke Setup-BranchRuleset.ps1 to create a fresh ruleset
-    $setupScript = Join-Path $PSScriptRoot "Setup-BranchRuleset.ps1"
-    if (Test-Path $setupScript) {
-        Write-Host "Running Setup-BranchRuleset.ps1 to create a fresh ruleset..." -ForegroundColor Cyan
-        Write-Host ""
+    # Invoke Setup-BranchRuleset.ps1 (checked to exist at the top) to create a fresh ruleset.
+    Write-Host "Running Setup-BranchRuleset.ps1 to create a fresh ruleset..." -ForegroundColor Cyan
+    Write-Host ""
+    $global:LASTEXITCODE = 0
+    $setupFailed = $false
+    try {
         & $setupScript -Repository $Repository
-    } else {
-        Write-Host "Setup-BranchRuleset.ps1 not found. Run it manually to create a fresh ruleset." -ForegroundColor Yellow
-        Write-Host "View rulesets at: https://github.com/$Repository/settings/rules" -ForegroundColor Cyan
+        $setupFailed = ($LASTEXITCODE -ne 0)
+    } catch {
+        Write-Host "Setup-BranchRuleset.ps1 threw: $($_.Exception.Message)" -ForegroundColor Red
+        $setupFailed = $true
+    }
+
+    if ($setupFailed) {
+        Write-Host "Setup-BranchRuleset.ps1 did not complete. The rulesets this script disabled are still disabled," -ForegroundColor Red
+        Write-Host "so the default branch may have no active ruleset. Re-enable or recreate one now:" -ForegroundColor Red
+        Write-Host "  https://github.com/$Repository/settings/rules" -ForegroundColor Cyan
+        exit 1
     }
 }
