@@ -203,6 +203,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         _quote = options.Quote;
         _shouldQuote = options.ShouldQuote;
         _trimOptions = options.TrimOptions;
+        _culture = options.Culture;
         _columnMaps = options.ColumnMaps;
         _schema = options.Schema;
         _discriminator = options.Discriminator;
@@ -292,6 +293,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
     private CsvTrimOptions _trimOptions = CsvTrimOptions.None;
+    private CultureInfo? _culture;
 
     /// <summary>Gets or sets the trimming options applied while writing.</summary>
     public CsvTrimOptions TrimOptions { get => _trimOptions; [Obsolete("Configure TrimOptions through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _trimOptions = value; }
@@ -414,7 +416,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     private CsvConfiguration BuildConfiguration()
     {
-        var configuration = new CsvConfiguration(CultureInfo.CurrentCulture)
+        var configuration = new CsvConfiguration(_culture ?? CultureInfo.CurrentCulture)
         {
             Delimiter = Delimiter,
             Escape = Escape,

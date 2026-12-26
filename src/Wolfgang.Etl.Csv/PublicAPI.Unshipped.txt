@@ -1,1 +1,5 @@
 #nullable enable
+Wolfgang.Etl.Csv.CsvExtractorOptions<TRecord>.Culture.get -> System.Globalization.CultureInfo?
+Wolfgang.Etl.Csv.CsvExtractorOptions<TRecord>.Culture.init -> void
+Wolfgang.Etl.Csv.CsvLoaderOptions<TRecord>.Culture.get -> System.Globalization.CultureInfo?
+Wolfgang.Etl.Csv.CsvLoaderOptions<TRecord>.Culture.init -> void
