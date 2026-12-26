@@ -58,6 +58,7 @@ public sealed class CsvBuilderAndFileReplaceRegressionTests : IDisposable
         var ex = Assert.Throws<ArgumentException>(() => sut.Delimiter = string.Empty);
 
         Assert.Equal("value", ex.ParamName);
+        Assert.StartsWith("Delimiter must not be null or empty.", ex.Message, StringComparison.Ordinal);
         Assert.Equal(",", sut.Delimiter);
     }
 
