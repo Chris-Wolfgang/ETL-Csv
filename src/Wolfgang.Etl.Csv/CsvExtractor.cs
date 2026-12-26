@@ -18,16 +18,15 @@ using Wolfgang.Etl.Abstractions;
 namespace Wolfgang.Etl.Csv;
 
 /// <summary>
-/// Extracts records of type <typeparamref name="TRecord"/> from a CSV stream
-/// using <see href="https://joshclose.github.io/CsvHelper/">CsvHelper</see>.
+/// Extracts records of type <typeparamref name="TRecord"/> from a CSV stream.
 /// </summary>
 /// <typeparam name="TRecord">The type of records to extract. Must be <c>notnull</c>.</typeparam>
 /// <remarks>
 /// Enumerating <c>ExtractAsync</c> can throw: <see cref="CsvValidationException"/> when a record fails a
 /// validator and <c>OnValidationFailure</c> is <see cref="CsvValidationFailureAction.Stop"/> (the default);
 /// <see cref="InvalidOperationException"/> for an unmapped discriminator value when the discriminator's
-/// <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and CsvHelper's own parse or
-/// conversion exception when a row fails under the default fail-fast <c>ErrorPolicy</c>.
+/// <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and <see cref="CsvDataException"/>
+/// when the header or a row cannot be read, or a row fails under the default fail-fast <c>ErrorPolicy</c>.
 /// </remarks>
 /// <example>
 /// <code>
@@ -328,8 +327,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// Gets or sets the encoding forwarded to the underlying parser configuration.
     /// </summary>
     /// <remarks>
-    /// This value is informational only — it is passed to CsvHelper's
-    /// <c>CsvConfiguration.Encoding</c> but does <b>not</b> control how bytes are
+    /// This value is informational only: it does <b>not</b> control how bytes are
     /// decoded into characters. Decoding happens inside the <see cref="StreamReader"/>
     /// supplied to the constructor, and that reader's <see cref="StreamReader.CurrentEncoding"/>
     /// is authoritative. To read a non-default encoding, construct the

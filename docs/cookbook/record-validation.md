@@ -82,6 +82,6 @@ under `Skip`, and `CsvInvalidRecord.LineNumber` reports the record's 1-based ord
 
 ## Not in scope (yet)
 
-Async validators (`Func<T, ValueTask<CsvValidationResult>>`) and folding CsvHelper type-conversion
+Async validators (`Func<T, ValueTask<CsvValidationResult>>`) and folding type-conversion
 failures into the same invalid-record stream are tracked as follow-ups; today validators run
 synchronously after a row has bound, and type-conversion failures are governed by `ErrorPolicy`.

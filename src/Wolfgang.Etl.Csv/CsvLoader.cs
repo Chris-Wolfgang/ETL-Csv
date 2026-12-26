@@ -19,16 +19,15 @@ using Wolfgang.Etl.Abstractions;
 namespace Wolfgang.Etl.Csv;
 
 /// <summary>
-/// Loads records of type <typeparamref name="TRecord"/> into a CSV stream
-/// using <see href="https://joshclose.github.io/CsvHelper/">CsvHelper</see>.
+/// Loads records of type <typeparamref name="TRecord"/> into a CSV stream.
 /// </summary>
 /// <typeparam name="TRecord">The type of records to load. Must be <c>notnull</c>.</typeparam>
 /// <remarks>
 /// <c>LoadAsync</c> can throw: <see cref="CsvValidationException"/> when a record fails a validator and
 /// <c>OnValidationFailure</c> is <see cref="CsvValidationFailureAction.Stop"/> (the default);
 /// <see cref="InvalidOperationException"/> for a record whose runtime type is not mapped when the
-/// discriminator's <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and CsvHelper's own
-/// exception when a record cannot be written.
+/// discriminator's <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and <see cref="CsvDataException"/>
+/// (<see cref="CsvDataErrorKind.Write"/>) when a record cannot be written.
 /// </remarks>
 /// <example>
 /// <code>
@@ -232,11 +231,10 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private Encoding _encoding = Encoding.UTF8;
 
     /// <summary>
-    /// Gets or sets the encoding forwarded to CsvHelper's writer configuration.
+    /// Gets or sets the encoding recorded in the writer configuration.
     /// </summary>
     /// <remarks>
-    /// This value is informational only — it is passed to CsvHelper's
-    /// <c>CsvConfiguration.Encoding</c> but does <b>not</b> control how characters are
+    /// This value is informational only: it does <b>not</b> control how characters are
     /// encoded into bytes on the output stream. Byte encoding is performed by the
     /// <see cref="StreamWriter"/> supplied to the constructor, and that writer's
     /// <see cref="StreamWriter.Encoding"/> is authoritative. To write a non-default
@@ -286,7 +284,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     /// <summary>
     /// Gets or sets a callback that decides whether a field should be quoted.
-    /// When <c>null</c>, the underlying parser's default policy is used.
+    /// When <c>null</c>, the default rule described on <see cref="CsvLoaderOptions{TRecord}.ShouldQuote"/> applies.
     /// </summary>
     public Func<CsvShouldQuoteContext, bool>? ShouldQuote { get => _shouldQuote; [Obsolete("Configure ShouldQuote through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _shouldQuote = value; }
 
@@ -430,11 +428,14 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // written, so it is where the loader counts the line breaks inside fields: a quoted field
         // holding a line break makes its row span several physical lines (#814).
         var callerShouldQuote = ShouldQuote;
+        var delimiter = Delimiter;
+        var quote = Quote;
+        var newLine = NewLine;
         configuration.ShouldQuote = args =>
         {
             _pendingFieldLineBreaks += CountLineBreaks(args.Field);
             return callerShouldQuote is null
-                ? ConfigurationFunctions.ShouldQuote(args)
+                ? ShouldQuoteByDefault(args.Field, delimiter, quote, newLine)
                 : callerShouldQuote(new CsvShouldQuoteContext(args.Field, args.FieldType));
         };
 
@@ -697,6 +698,28 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // Volatile.Read) see a consistent snapshot.
         Volatile.Write(ref _currentLineNumber, _currentLineNumber + 1 + _pendingFieldLineBreaks);
         _pendingFieldLineBreaks = 0;
+    }
+
+
+
+    // The library's default quoting rule (documented on CsvLoaderOptions.ShouldQuote, #797): quote a
+    // field that a reader would otherwise split or trim. Any '\r' or '\n' counts, not only the
+    // configured NewLine: a reader ends a line at either, so an unquoted lone line feed would split
+    // the record in two.
+    internal static bool ShouldQuoteByDefault(string? field, string delimiter, char quote, string newLine)
+    {
+        if (string.IsNullOrEmpty(field))
+        {
+            return false;
+        }
+
+        return field![0] == ' '
+            || field[field.Length - 1] == ' '
+            || field.IndexOf(quote) >= 0
+            || field.IndexOf('\r') >= 0
+            || field.IndexOf('\n') >= 0
+            || field.IndexOf(delimiter, StringComparison.Ordinal) >= 0
+            || field.IndexOf(newLine, StringComparison.Ordinal) >= 0;
     }
 
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Wolfgang.Etl.Abstractions;
@@ -23,7 +23,7 @@ namespace Wolfgang.Etl.Csv;
 /// </para>
 /// <para>
 /// The inherited <see cref="LoaderOptions.ErrorPolicy"/> is <b>not consulted</b> by
-/// <see cref="CsvLoader{TRecord}"/>. CsvHelper writes a record's fields into the output one at a time,
+/// <see cref="CsvLoader{TRecord}"/>. The writer emits a record's fields into the output one at a time,
 /// so a record that fails partway through cannot be withdrawn: skipping it would leave a half-written
 /// row in the file. A failure while writing a record therefore always propagates out of
 /// <c>LoadAsync</c>. To drop records before they reach the writer, use <see cref="Validators"/> with
@@ -81,7 +81,9 @@ public sealed record CsvLoaderOptions<TRecord> : LoaderOptions
 
     /// <summary>
     /// Gets a predicate deciding whether a given field is quoted. Defaults to
-    /// <see langword="null"/>, meaning CsvHelper's default quoting rules apply.
+    /// <see langword="null"/>, meaning the default rule: a field is quoted when it contains the quote
+    /// character, the delimiter, the <see cref="NewLine"/> string, a carriage return or a line feed, or
+    /// when it starts or ends with a space.
     /// </summary>
     public Func<CsvShouldQuoteContext, bool>? ShouldQuote { get; init; }
 

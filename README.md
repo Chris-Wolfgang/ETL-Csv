@@ -1,6 +1,6 @@
 # Wolfgang.Etl.Csv
 
-A `CsvExtractor<T>` and `CsvLoader<T>` for streaming CSV files into and out of strongly-typed records, built on [`Wolfgang.Etl.Abstractions`](https://github.com/Chris-Wolfgang/ETL-Abstractions) and powered internally by [CsvHelper](https://joshclose.github.io/CsvHelper/). Supports compile-time and runtime column mapping, progress reporting with line numbers and bad-data counts, and an async-first I/O model.
+A `CsvExtractor<T>` and `CsvLoader<T>` for streaming CSV files into and out of strongly-typed records, built on [`Wolfgang.Etl.Abstractions`](https://github.com/Chris-Wolfgang/ETL-Abstractions). Supports compile-time and runtime column mapping, progress reporting with line numbers and bad-data counts, and an async-first I/O model.
 
 [![NuGet](https://img.shields.io/nuget/v/Wolfgang.Etl.Csv.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/Wolfgang.Etl.Csv/)
 [![Downloads](https://img.shields.io/nuget/dt/Wolfgang.Etl.Csv.svg?logo=nuget&label=downloads)](https://www.nuget.org/packages/Wolfgang.Etl.Csv/)
@@ -149,7 +149,7 @@ public sealed record Person
 }
 ```
 
-`CsvColumnAttribute` accepts `Name`, `Index` (0-based), `Optional`, `Format`, and `Default`. `[CsvIgnore]` excludes a property entirely. Records without any of these attributes fall back to CsvHelper's default by-name mapping.
+`CsvColumnAttribute` accepts `Name`, `Index` (0-based), `Optional`, `Format`, and `Default`. `[CsvIgnore]` excludes a property entirely. Records without any of these attributes fall back to by-name mapping: each public property binds to the header column with exactly its name (case-sensitive).
 
 ### Example: Runtime column mapping (when the layout isn't known at compile time)
 
@@ -344,14 +344,14 @@ See the [NuGet package page](https://www.nuget.org/packages/Wolfgang.Etl.Csv/) f
 
 ### Trim / NativeAOT
 
-**Wolfgang.Etl.Csv is not trim-safe and not NativeAOT-compatible.** It depends on [CsvHelper](https://joshclose.github.io/CsvHelper/), which reflects over the record type's members (including type-converter constructors and members beyond what `DynamicallyAccessedMembers(PublicProperties)` can express) to build readers, writers, and type converters at runtime.
+**Wolfgang.Etl.Csv is not trim-safe and not NativeAOT-compatible.** It binds records by reflecting over the record type's members at run time (including type-converter constructors and members beyond what `DynamicallyAccessedMembers(PublicProperties)` can express).
 
 The public `CsvExtractor` and `CsvLoader` constructors are annotated `[RequiresUnreferencedCode]`. Consumer projects with `PublishTrimmed=true` will see `IL2026` warnings on every call site, prompting the caller to either:
 - Suppress at the call site (acknowledges the risk), or
 - Annotate the calling method `[RequiresUnreferencedCode]` (propagates the contract), or
 - Avoid trimming for assemblies that use this library.
 
-A Native AOT publish (`PublishAot=true`) additionally reports `IL3050` (`[RequiresDynamicCode]`) warnings; they come from CsvHelper itself. The library's own reflection paths carry `[RequiresDynamicCode]` internally, so the public constructors surface only `IL2026`.
+A Native AOT publish (`PublishAot=true`) additionally reports `IL3050` (`[RequiresDynamicCode]`) warnings; they come from the parser the library uses internally. The library's own reflection paths carry `[RequiresDynamicCode]` internally, so the public constructors surface only `IL2026`.
 
 ---
 
