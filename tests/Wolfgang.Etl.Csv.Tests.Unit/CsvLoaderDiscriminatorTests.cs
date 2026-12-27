@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -227,8 +227,11 @@ public class CsvLoaderDiscriminatorTests
         var (sut, stream) = CreateLoader(discriminator);
         var items = new LedgerRow[] { new ExplodingRow { RecordType = "BOOM" } };
 
-        // Exactly CsvHelper's WriterException, which also rules out the reflection wrapper.
-        await Assert.ThrowsAsync<CsvHelper.WriterException>(async () => await LoadAndReadAsync(sut, stream, items));
+        // The library's exception, carrying the getter's own exception: not the reflection wrapper.
+        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await LoadAndReadAsync(sut, stream, items));
+
+        Assert.Equal(CsvDataErrorKind.Write, ex.Kind);
+        Assert.Equal("boom", Assert.IsType<InvalidOperationException>(ex.InnerException).Message);
     }
 
 
@@ -317,7 +320,7 @@ public class CsvLoaderDiscriminatorTests
 
 
     [Fact]
-    public async Task LoadAsync_when_direct_init_write_fails_surfaces_the_CsvHelper_exception()
+    public async Task LoadAsync_when_direct_init_write_fails_throws_a_Write_CsvDataException()
     {
         var discriminator = new CsvDiscriminator<LedgerRow>
         {
@@ -330,8 +333,11 @@ public class CsvLoaderDiscriminatorTests
         var (sut, stream) = CreateLoader(discriminator);
         var items = new LedgerRow[] { new ExplodingRow { RecordType = "BOOM" } };
 
-        // Exactly CsvHelper's WriterException: not the reflection wrapper, and not swallowed.
-        await Assert.ThrowsAsync<CsvHelper.WriterException>(async () => await LoadAndReadAsync(sut, stream, items));
+        // The library's exception carrying the getter's: not the reflection wrapper, and not swallowed.
+        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await LoadAndReadAsync(sut, stream, items));
+
+        Assert.Equal(CsvDataErrorKind.Write, ex.Kind);
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
     }
 
 

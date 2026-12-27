@@ -61,6 +61,11 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // rethrown unwrapped from the read loop, bypassing ErrorPolicy.
     private ExceptionDispatchInfo? _badDataCallbackException;
 
+    // The parser raises one exception per failure, first to ReadingExceptionOccurred and then out of
+    // the read call; translating it once gives the callback and ErrorPolicy the same CsvDataException.
+    private CsvHelperException? _translatedSource;
+    private CsvDataException? _translated;
+
 
 
     /// <summary>
@@ -212,7 +217,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
     // not name the option (an empty Delimiter is an IndexOutOfRangeException; a name-based
-    // Discriminator without a header row raises a CsvHelper ReaderException that ErrorPolicy can swallow).
+    // Discriminator without a header row raises a parser error that ErrorPolicy can swallow).
     internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
@@ -270,6 +275,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// Gets or sets a callback invoked when the underlying parser raises a
     /// recoverable parse exception (typically a type-conversion failure on a
     /// specific field). Use this to log, count, or send to telemetry.
+    /// <see cref="CsvReadingExceptionInfo.Exception"/> is a <see cref="CsvDataException"/>.
     /// </summary>
     /// <remarks>
     /// When <c>null</c> (the default), the exception is not logged by the library.
@@ -611,7 +617,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             columnNumber,
             columnName,
             columnValue,
-            args.Exception
+            Translate(args.Exception)
         );
     }
 
@@ -666,10 +672,11 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
                 // Parse-level failure while reading the raw row. Route through the
                 // ErrorPolicy so it governs the same skip-vs-abort decision as a
-                // mapping failure below.
-                if (RouteItemError(csvReader, ex) == ItemErrorAction.Abort)
+                // mapping failure below. Callers see the library's exception, never the parser's.
+                var error = Translate(ex);
+                if (RouteItemError(csvReader, error) == ItemErrorAction.Abort)
                 {
-                    throw;
+                    throw error;
                 }
 
                 continue;
@@ -704,11 +711,11 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
                 // Type-conversion / mapping failure. The ErrorPolicy owns skip-vs-abort:
                 // Skip continues to the next row (CurrentErrorItemCount++); the default
-                // fail-fast policy aborts — re-throw preserving the original stack (the
-                // prior behavior for an unhandled reading exception).
-                if (RouteItemError(csvReader, ex) == ItemErrorAction.Abort)
+                // fail-fast policy aborts with the library's exception (#797).
+                var error = Translate(ex);
+                if (RouteItemError(csvReader, error) == ItemErrorAction.Abort)
                 {
-                    throw;
+                    throw error;
                 }
 
                 continue;
@@ -814,36 +821,46 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     private async Task PrepareReaderAsync(CsvReader csvReader, CancellationToken token)
     {
-        // Read the header record if present.
-        if (HasHeaderRecord)
+        try
         {
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            var hasHeaderRow = await csvReader.ReadAsync().ConfigureAwait(false);
-            if (hasHeaderRow)
+            // Read the header record if present.
+            if (HasHeaderRecord)
             {
+                // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+                var hasHeaderRow = await csvReader.ReadAsync().ConfigureAwait(false);
+                if (hasHeaderRow)
+                {
+                    UpdateLineNumber(csvReader);
+                    csvReader.ReadHeader();
+                    RethrowBadDataCallbackException();
+                    csvReader.ValidateHeader<TRecord>();
+                    EnsureDiscriminatorColumnInHeader(csvReader);
+                }
+            }
+
+            // Honour SkipItemCount.
+            while (CurrentSkippedItemCount < SkipItemCount)
+            {
+                token.ThrowIfCancellationRequested();
+
+                // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+                var hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
+                if (!hasRow)
+                {
+                    break;
+                }
+
                 UpdateLineNumber(csvReader);
-                csvReader.ReadHeader();
-                RethrowBadDataCallbackException();
-                csvReader.ValidateHeader<TRecord>();
-                EnsureDiscriminatorColumnInHeader(csvReader);
+                IncrementCurrentSkippedItemCount();
+                CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
             }
         }
-
-        // Honour SkipItemCount.
-        while (CurrentSkippedItemCount < SkipItemCount)
+        catch (CsvHelperException ex)
         {
-            token.ThrowIfCancellationRequested();
-
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            var hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
-            if (!hasRow)
-            {
-                break;
-            }
-
-            UpdateLineNumber(csvReader);
-            IncrementCurrentSkippedItemCount();
-            CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
+            // A header or skipped-row failure is fatal (ErrorPolicy governs data rows only), and the
+            // caller sees the library's exception, never the parser's (#797).
+            RethrowBadDataCallbackException();
+            throw Translate(ex);
         }
     }
 
@@ -873,6 +890,19 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     // Rethrows, unwrapped, an exception the caller's BadDataFound callback threw (the documented way to
     // abort extraction), so it is not routed through ErrorPolicy as an ordinary bad row.
+    private CsvDataException Translate(CsvHelperException exception)
+    {
+        if (!ReferenceEquals(exception, _translatedSource))
+        {
+            _translated = CsvParserErrors.FromRead(exception, _preambleLineCount);
+            _translatedSource = exception;
+        }
+
+        return _translated!;
+    }
+
+
+
     private void RethrowBadDataCallbackException()
     {
         var captured = _badDataCallbackException;
@@ -901,7 +931,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
     // Reads the discriminator field for the current row, resolves the concrete type, and binds the
-    // record to it. Type-conversion failures surface as CsvHelperException (routed through ErrorPolicy
+    // record to it. Type-conversion failures surface as the parser's exception (translated and routed through ErrorPolicy
     // by the caller). An unmapped value follows Discriminator.UnknownDiscriminator: Skip returns
     // (default, true); YieldAsBase binds to TRecord; Throw raises a hard error that bypasses ErrorPolicy.
     private TRecord? GetDiscriminatedRecord(CsvReader csvReader, out bool skip)
