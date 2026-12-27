@@ -113,7 +113,7 @@ internal static class CsvParserErrors
             CultureInfo.InvariantCulture,
             "The value '{0}' could not be converted to {1}.",
             conversion.Text,
-            conversion.MemberMapData?.Type?.Name ?? "the mapped type"
+            conversion.MemberMapData.Type.Name
         ),
         HeaderValidationException header => header.InvalidHeaders.SelectMany(h => h.Names).ToArray() is { Length: > 0 } names
             ? "The header record has no column named " + string.Join(", ", names.Select(n => $"'{n}'")) + "."

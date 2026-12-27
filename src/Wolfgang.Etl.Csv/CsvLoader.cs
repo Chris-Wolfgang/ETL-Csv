@@ -708,12 +708,12 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     // the record in two.
     internal static bool ShouldQuoteByDefault(string? field, string delimiter, char quote, string newLine)
     {
-        if (string.IsNullOrEmpty(field))
+        if (field is null || field.Length == 0)
         {
             return false;
         }
 
-        return field![0] == ' '
+        return field[0] == ' '
             || field[field.Length - 1] == ' '
             || field.IndexOf(quote) >= 0
             || field.IndexOf('\r') >= 0
