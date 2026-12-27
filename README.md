@@ -114,7 +114,7 @@ That's the full surface for the simplest case. The library auto-maps record prop
 | Dry-run a load: enumerate, count and report progress, write nothing | `IsDryRun` (loader options record) |
 | Compile-time column mapping (declarative) | `[CsvColumn]`, `[CsvIgnore]` |
 | Runtime column mapping (configuration / DB-driven layouts) | `CsvColumnMap`, `ColumnMaps` property |
-| Type-safe code-first schema (undecorated / generated types) | `CsvSchemaBuilder<T>`, `CsvSchema`, `Schema` option |
+| Type-safe code-first schema (undecorated / generated types) | `CsvSchemaBuilder<T>`, `CsvSchema`, `Schema` option, builder `Column(...)` / `Schema(...)` |
 | Parser-agnostic public surface (no `CsvHelper` types leaked) | `CsvTrimOptions`, `CsvBadDataInfo`, `CsvShouldQuoteContext` |
 | Custom delimiter, quote, escape, comment character | `Delimiter`, `Quote`, `Escape`, `Comment`, `AllowComments` |
 | Line terminator for written records; skip or surface blank lines when reading | `NewLine` (loader), `IgnoreBlankLines` (extractor) |
@@ -190,6 +190,19 @@ var schema = new CsvSchemaBuilder<Order>()
 
 var extractor = new CsvExtractor<Order>(reader, new CsvExtractorOptions<Order> { Schema = schema });
 var loader    = new CsvLoader<Order>(writer,    new CsvLoaderOptions<Order>    { Schema = schema });
+```
+
+In a pipeline, chain the same columns straight onto the extractor or loader builder; they become that stage's `CsvSchema`. Pass a built schema with `.Schema(schema)` instead:
+
+```csharp
+await EtlPipeline
+    .Create()
+    .CsvExtractor<Order>("orders.csv")
+    .Column(o => o.Id,       name: "order_id")
+    .Column(o => o.PlacedOn, name: "placed_at", format: "yyyy-MM-dd")
+    .CsvLoader("orders-out.csv")
+    .Schema(schema)
+    .RunAsync();
 ```
 
 `.Column(selector, name, index, format, optional, default)` mirrors every `[CsvColumn]` / `CsvColumnMap` field. A column binds by name or by index, not both: passing a non-blank `name` together with a non-negative `index`, or a blank `name`, throws `ArgumentException` (stricter than `[CsvColumn]`, which tolerates both); pass neither to bind by the property's own name. A schema maps **only the columns it lists** — a public property you leave out is neither read nor written — whereas an attributed record keeps every unlisted public property mapped by name (attributes adjust that default map). To get the attributed behaviour as a schema, start from `CsvSchema.For<T>()`, which includes every mapped property. `Schema` overrides attribute resolution for that instance and is mutually exclusive with `ColumnMaps`; leaving both unset keeps attribute behaviour. A schema is bound to the record type it was built for — an extractor or loader for a different type rejects it at construction. `CsvSchema.For<T>()` reifies a type's attribute-resolved mapping as a `CsvSchema` you can inspect (`RecordType`, `Columns`). See the runnable example under [`examples/Wolfgang.Etl.Csv.Examples.SchemaBuilder/`](examples/Wolfgang.Etl.Csv.Examples.SchemaBuilder/).

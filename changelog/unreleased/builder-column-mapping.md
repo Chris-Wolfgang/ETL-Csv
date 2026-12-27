@@ -1,0 +1,3 @@
+type: breaking
+
+The pipeline builders take a column mapping directly: `Column(o => o.Id, name: "order_id", format: ...)` (the same parameters as `CsvSchemaBuilder<T>.Column`) and `Schema(schema)` on both `ICsvExtractorBuilder<T>` and `ICsvLoaderBuilder<T>`, so a mapping no longer needs a separate `CsvSchemaBuilder` and an options record. The chained columns become the stage's `CsvSchema`, so they behave exactly like the equivalent schema. Mixing them with `ColumnMaps(...)`, or `Column(...)` with `Schema(...)`, throws at the call. Adding the members breaks any type outside this library that implements the two interfaces.
