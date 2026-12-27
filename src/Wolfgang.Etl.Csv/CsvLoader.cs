@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -599,17 +599,26 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return;
         }
 
-        if (writeAsBase)
+        try
         {
-            csvWriter.WriteRecord(item);
+            if (writeAsBase)
+            {
+                csvWriter.WriteRecord(item);
+            }
+            else
+            {
+                WriteRecordByRuntimeType(csvWriter, item);
+            }
+
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await csvWriter.NextRecordAsync().ConfigureAwait(false);
         }
-        else
+        catch (CsvHelperException ex)
         {
-            WriteRecordByRuntimeType(csvWriter, item);
+            // The caller sees the library's exception, never the parser's (#797).
+            throw CsvParserErrors.FromWrite(ex, _currentLineNumber + 1);
         }
 
-        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await csvWriter.NextRecordAsync().ConfigureAwait(false);
         UpdateLineNumber();
     }
 
@@ -664,9 +673,17 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return;
         }
 
-        csvWriter.WriteHeader<TRecord>();
-        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await csvWriter.NextRecordAsync().ConfigureAwait(false);
+        try
+        {
+            csvWriter.WriteHeader<TRecord>();
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await csvWriter.NextRecordAsync().ConfigureAwait(false);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw CsvParserErrors.FromWrite(ex, _currentLineNumber + 1);
+        }
+
         UpdateLineNumber();
     }
 
@@ -817,7 +834,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            // Surface the CsvHelper exception, not the reflection wrapper, preserving its stack.
+            // Surface the CsvHelper exception, not the reflection wrapper, so WriteRecordAsync
+            // translates it like a direct WriteRecord<TRecord> failure.
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
         }
     }
