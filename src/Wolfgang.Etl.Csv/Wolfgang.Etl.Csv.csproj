@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net462;netstandard2.0;netstandard2.1;net5.0;net6.0;net7.0;net8.0;net10.0;net11.0</TargetFrameworks>
@@ -56,7 +56,9 @@
 
   <ItemGroup>
     <PackageReference Include="Wolfgang.Etl.Abstractions" Version="0.29.0" />
-    <PackageReference Include="CsvHelper" Version="33.1.0" />
+    <!-- CsvHelper is an implementation detail (#797): consumers get it at run time only, so no
+         CsvHelper type is visible to their compilation. The other three are NuGet's defaults. -->
+    <PackageReference Include="CsvHelper" Version="33.1.0" PrivateAssets="compile;contentfiles;analyzers;build" />
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
   </ItemGroup>
