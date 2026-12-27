@@ -122,10 +122,12 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
 
 
     [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> SkipRecordCount(int count) => SkipItemCount(count);
 
 
     [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> MaxRecordCount(int count) => MaximumItemCount(count);
 
 
@@ -144,6 +146,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
 
 
     [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler)
     {
         if (handler is null)
@@ -157,6 +160,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
 
 
     [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler)
     {
         if (handler is null)
