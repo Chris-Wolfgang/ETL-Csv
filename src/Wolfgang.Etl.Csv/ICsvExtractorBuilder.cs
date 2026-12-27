@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Text;
 using Wolfgang.Etl.Abstractions;
@@ -111,6 +112,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <see cref="CsvExtractorOptions{TRecord}.SkipRecordCount"/>.
     /// </summary>
     [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> SkipRecordCount(int count);
 
 
@@ -119,6 +121,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <see cref="CsvExtractorOptions{TRecord}.MaxRecordCount"/>.
     /// </summary>
     [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> MaxRecordCount(int count);
 
 
@@ -142,6 +145,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler);
 
 
@@ -152,6 +156,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
     [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler);
 
 
