@@ -193,7 +193,7 @@ public sealed class CsvHelperIsNotPublicTests
     [CsvHelper.Configuration.Attributes.Delimiter(";")]
     public abstract class LeakingType
     {
-        public abstract event EventHandler<CsvHelper.BadDataFoundArgs>? BadData;
+        public abstract event EventHandler<LeakingEventArgs<CsvHelper.CsvContext>>? BadData;
 
         public abstract event EventHandler? Clean;
 
@@ -206,5 +206,13 @@ public sealed class CsvHelperIsNotPublicTests
         {
             public abstract int Value { get; }
         }
+    }
+
+
+
+    /// <summary>Event data that carries a CsvHelper type through its generic argument.</summary>
+    public abstract class LeakingEventArgs<T> : EventArgs
+    {
+        public abstract T Value { get; }
     }
 }
