@@ -63,7 +63,7 @@ public sealed class CsvHelperIsNotPublicTests
                 "ILeakingContract`1[T]: base type or interface",
                 "ILeakingContract`1[T]: generic constraint",
                 "ILeakingContract`1[T].Exposed",
-                "ILeakingContract`1[T].Read",
+                "ILeakingContract`1[T].Write",
                 "LeakingType: attribute CsvHelper.Configuration.Attributes.DelimiterAttribute",
                 "LeakingType.BadData",
                 "LeakingType.Named",
@@ -176,13 +176,15 @@ public sealed class CsvHelperIsNotPublicTests
 
 
 
-    /// <summary>Exposes CsvHelper through an interface, a generic constraint, a property and a method.</summary>
+    /// <summary>Exposes CsvHelper through an interface, a generic constraint (used by Read), a property and a method (Write).</summary>
     public interface ILeakingContract<T> : CsvHelper.IReaderRow
         where T : CsvHelper.CsvContext
     {
         CsvHelper.CsvContext Exposed { get; }
 
-        void Read(CsvHelper.CsvContext context);
+        void Read(T context);
+
+        void Write(CsvHelper.CsvContext context);
     }
 
 
@@ -191,7 +193,7 @@ public sealed class CsvHelperIsNotPublicTests
     [CsvHelper.Configuration.Attributes.Delimiter(";")]
     public abstract class LeakingType
     {
-        public abstract event CsvHelper.BadDataFound? BadData;
+        public abstract event EventHandler<CsvHelper.BadDataFoundArgs>? BadData;
 
         public abstract event EventHandler? Clean;
 
@@ -200,6 +202,9 @@ public sealed class CsvHelperIsNotPublicTests
 
 
 
-        public abstract class Nested;
+        public abstract class Nested
+        {
+            public abstract int Value { get; }
+        }
     }
 }
