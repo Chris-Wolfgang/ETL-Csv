@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Wolfgang.Etl.Abstractions;
 
@@ -92,16 +93,34 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
 
 
     /// <summary>
-    /// Sets <see cref="CsvExtractor{TRecord}.SkipRecordCount"/> — the number of records to skip
-    /// after the header before yielding.
+    /// Sets <see cref="ExtractorOptions.SkipItemCount"/> — the number of records to skip after the
+    /// header before yielding. Default: <c>0</c>.
     /// </summary>
+    ICsvExtractorBuilder<T> SkipItemCount(int count);
+
+
+    /// <summary>
+    /// Sets <see cref="ExtractorOptions.MaximumItemCount"/> — the maximum number of records to
+    /// yield. Default: <see cref="int.MaxValue"/>.
+    /// </summary>
+    ICsvExtractorBuilder<T> MaximumItemCount(int count);
+
+
+    /// <summary>
+    /// Deprecated alias for <see cref="SkipItemCount(int)"/>, matching the deprecated
+    /// <see cref="CsvExtractorOptions{TRecord}.SkipRecordCount"/>.
+    /// </summary>
+    [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> SkipRecordCount(int count);
 
 
     /// <summary>
-    /// Sets <see cref="CsvExtractor{TRecord}.MaxRecordCount"/> — the maximum number of records to
-    /// yield.
+    /// Deprecated alias for <see cref="MaximumItemCount(int)"/>, matching the deprecated
+    /// <see cref="CsvExtractorOptions{TRecord}.MaxRecordCount"/>.
     /// </summary>
+    [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> MaxRecordCount(int count);
 
 
@@ -124,6 +143,8 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// detects bad data. Extraction always continues after the callback.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler);
 
 
@@ -133,5 +154,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <c>ErrorPolicy</c> the exception propagates; a <c>Skip</c> policy drops the row instead.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="handler"/> is <see langword="null"/>.</exception>
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler);
 }

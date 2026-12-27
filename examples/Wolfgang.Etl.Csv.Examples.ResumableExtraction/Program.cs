@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Wolfgang.Etl.Csv;
 using Wolfgang.Etl.Csv.Examples.ResumableExtraction;
 
@@ -26,13 +26,13 @@ await ProcessAsync(csvPath, checkpointPath, stopAfter: int.MaxValue);
 
 static async Task ProcessAsync(string csvPath, string checkpointPath, int stopAfter)
 {
-    using var reader = new StreamReader(csvPath);
-    var extractor = new CsvExtractor<OrderRow>(reader);
+    // Read the persisted count (0 when there is no checkpoint yet) and pass it as the skip count
+    // when constructing the extractor.
+    var alreadyDone = await CsvCheckpointExtensions.ReadCheckpointAsync(checkpointPath);
 
-    // Compatibility helper for an already-constructed extractor: reads the persisted count and
-    // applies it as the skip count. When you control construction, pass SkipItemCount on the
-    // options record instead (see the cookbook).
-    var alreadyDone = await extractor.ResumeFromCheckpointAsync(checkpointPath);
+    using var reader = new StreamReader(csvPath);
+    var extractor = new CsvExtractor<OrderRow>(reader, new CsvExtractorOptions<OrderRow> { SkipItemCount = alreadyDone });
+
     if (alreadyDone > 0)
     {
         Console.WriteLine($"  resuming past {alreadyDone} already-processed row(s)");

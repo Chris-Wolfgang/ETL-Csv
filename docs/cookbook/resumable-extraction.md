@@ -107,7 +107,7 @@ var resumedFrom = await CsvCheckpointExtensions.ReadCheckpointAsync(checkpointPa
 var extractor = new CsvExtractor<Order>(reader, new CsvExtractorOptions<Order> { SkipItemCount = resumedFrom });
 ```
 
-The `ResumeFromCheckpointAsync` convenience method is the compatibility route for an extractor that is already constructed: it reads the counter and applies it to the (deprecated) `SkipRecordCount` setter for you. Prefer the record when you control construction.
+`ResumeFromCheckpointAsync`, which applied the counter to an already-constructed extractor through its deprecated setter, is itself deprecated: read the counter with `ReadCheckpointAsync` and pass it as `SkipItemCount` on the options record, as above.
 
 `SkipItemCount` skips *data* records; if your file has metadata rows before the header, combine it with `InitialRecordIndex` (which positions the first line read) exactly as you would on a fresh run.
 
@@ -167,4 +167,4 @@ for (var i = checkpoint.FileIndex; i < files.Count; i++)
 ## See also
 
 - Runnable example: [`examples/Wolfgang.Etl.Csv.Examples.ResumableExtraction/`](../../examples/Wolfgang.Etl.Csv.Examples.ResumableExtraction/) — a crash-then-resume demo.
-- Helper API: `CsvCheckpointExtensions` (`ReadCheckpointAsync`, `WriteCheckpointAsync`, `ResumeFromCheckpointAsync`).
+- Helper API: `CsvCheckpointExtensions` (`ReadCheckpointAsync`, `WriteCheckpointAsync`; `ResumeFromCheckpointAsync` is deprecated).
