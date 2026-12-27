@@ -62,7 +62,7 @@ public sealed class CsvHelperIsNotPublicTests
             {
                 "ILeakingContract`1[T]: base type or interface",
                 "ILeakingContract`1[T]: generic constraint",
-                "ILeakingContract`1[T].Context",
+                "ILeakingContract`1[T].Exposed",
                 "ILeakingContract`1[T].Read",
                 "LeakingType: attribute CsvHelper.Configuration.Attributes.DelimiterAttribute",
                 "LeakingType.BadData",
@@ -180,7 +180,7 @@ public sealed class CsvHelperIsNotPublicTests
     public interface ILeakingContract<T> : CsvHelper.IReaderRow
         where T : CsvHelper.CsvContext
     {
-        CsvHelper.CsvContext Context { get; }
+        CsvHelper.CsvContext Exposed { get; }
 
         void Read(CsvHelper.CsvContext context);
     }
