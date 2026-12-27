@@ -48,8 +48,10 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
 
 
 #pragma warning disable CS0618
-    // The builder is the supported replacement for these setters. It must still write them
-    // directly for a caller-supplied instance, which has no constructor to route through.
+    // Every fluent setter folds into the options record for a source this builder constructs. The
+    // deprecated setters are written only for a caller-supplied instance (the [Obsolete]
+    // EtlPipelineCsvExtensions.CsvExtractor(pipeline, extractor) overload), which has no constructor
+    // to route through, and by the two [Obsolete] observation callbacks below (#340).
     public ICsvExtractorBuilder<T> Delimiter(string delimiter)
     {
         if (delimiter is null)
@@ -113,10 +115,20 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
-    public ICsvExtractorBuilder<T> SkipRecordCount(int count) => Set(o => o with { SkipItemCount = count }, e => e.SkipItemCount = count);
+    public ICsvExtractorBuilder<T> SkipItemCount(int count) => Set(o => o with { SkipItemCount = count }, e => e.SkipItemCount = count);
 
 
-    public ICsvExtractorBuilder<T> MaxRecordCount(int count) => Set(o => o with { MaximumItemCount = count }, e => e.MaximumItemCount = count);
+    public ICsvExtractorBuilder<T> MaximumItemCount(int count) => Set(o => o with { MaximumItemCount = count }, e => e.MaximumItemCount = count);
+
+
+    [Obsolete("Use SkipItemCount(int) instead. SkipRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
+    public ICsvExtractorBuilder<T> SkipRecordCount(int count) => SkipItemCount(count);
+
+
+    [Obsolete("Use MaximumItemCount(int) instead. MaxRecordCount forwards to it and will be removed.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
+    public ICsvExtractorBuilder<T> MaxRecordCount(int count) => MaximumItemCount(count);
 
 
     public ICsvExtractorBuilder<T> TrimOptions(CsvTrimOptions options) => Set(o => o with { TrimOptions = options }, e => e.TrimOptions = options);
@@ -133,6 +145,8 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.BadDataFound, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> BadDataFound(Action<CsvBadDataInfo> handler)
     {
         if (handler is null)
@@ -145,6 +159,8 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     }
 
 
+    [Obsolete("Deprecated with CsvExtractor<TRecord>.ReadingExceptionOccurred, which ErrorPolicy supersedes. Observe failures through ErrorPolicy instead. This builder member forwards to the deprecated callback and will be removed with it.")]
+    [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public ICsvExtractorBuilder<T> ReadingExceptionOccurred(Action<CsvReadingExceptionInfo> handler)
     {
         if (handler is null)
