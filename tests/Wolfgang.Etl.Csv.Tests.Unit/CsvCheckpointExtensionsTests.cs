@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -93,7 +93,9 @@ public class CsvCheckpointExtensionsTests
             using var reader = new StreamReader(new MemoryStream(Array.Empty<byte>()));
             var extractor = new CsvExtractor<PersonRecord>(reader);
 
+#pragma warning disable CS0618 // exercises the deprecated already-constructed-instance path (#340)
             var resumed = await extractor.ResumeFromCheckpointAsync(path);
+#pragma warning restore CS0618
 
             Assert.Equal(7, resumed);
             Assert.Equal(7, extractor.SkipRecordCount);
@@ -140,7 +142,9 @@ public class CsvCheckpointExtensionsTests
     {
         await Assert.ThrowsAsync<ArgumentNullException>
         (
+#pragma warning disable CS0618 // exercises the deprecated already-constructed-instance path (#340)
             async () => await CsvCheckpointExtensions.ResumeFromCheckpointAsync<PersonRecord>(null!, NewTempPath())
+#pragma warning restore CS0618
         );
     }
 

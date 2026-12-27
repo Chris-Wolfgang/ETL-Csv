@@ -49,8 +49,10 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
 
 
 #pragma warning disable CS0618
-    // The builder is the supported replacement for these setters. It must still write them
-    // directly for a caller-supplied instance, which has no constructor to route through.
+    // Every fluent setter folds into the options record for a destination this builder constructs.
+    // The deprecated setters are written only for a caller-supplied instance (the [Obsolete]
+    // EtlPipelineCsvExtensions.CsvLoader(pipeline, loader) overload), which has no constructor to
+    // route through (#340).
     public ICsvLoaderBuilder<T> Delimiter(string delimiter)
     {
         if (delimiter is null)
@@ -83,6 +85,12 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
 
 
     public ICsvLoaderBuilder<T> IsDryRun(bool isDryRun) => Set(o => o with { IsDryRun = isDryRun }, l => l.IsDryRun = isDryRun);
+
+
+    public ICsvLoaderBuilder<T> SkipItemCount(int count) => Set(o => o with { SkipItemCount = count }, l => l.SkipItemCount = count);
+
+
+    public ICsvLoaderBuilder<T> MaximumItemCount(int count) => Set(o => o with { MaximumItemCount = count }, l => l.MaximumItemCount = count);
 
 
     public ICsvLoaderBuilder<T> Encoding(Encoding encoding)
