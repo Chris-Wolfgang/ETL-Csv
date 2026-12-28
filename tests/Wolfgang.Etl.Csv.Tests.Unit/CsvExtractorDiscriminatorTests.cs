@@ -99,6 +99,22 @@ public class CsvExtractorDiscriminatorTests
 
 
     [Fact]
+    public async Task A_row_that_fails_to_convert_to_its_mapped_type_fails_the_run_with_a_conversion_error()
+    {
+        var sut = CreateExtractor("PMT,ACC1,not-a-number\n", BuildByIndex(), hasHeader: false);
+
+        var ex = await Assert.ThrowsAsync<CsvDataException>(() => ReadAllAsync(sut));
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Conversion, 1),
+            (ex.Kind, ex.LineNumber)
+        );
+    }
+
+
+
+    [Fact]
     public async Task ExtractAsync_when_Discriminator_by_index_binds_each_row_to_its_concrete_type()
     {
         var sut = CreateExtractor(ByIndexCsv, BuildByIndex(), hasHeader: false);
