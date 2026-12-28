@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using CsvHelper;
 using CsvHelper.Configuration;
+using Wolfgang.Etl.Csv.Binding;
 
 namespace Wolfgang.Etl.Csv.Engine;
 
@@ -14,9 +16,15 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// <see cref="CsvReadSettings"/>, registers the record maps, and turns every
 /// <see cref="CsvHelperException"/> into the library's <see cref="CsvDataException"/>.
 /// </summary>
-internal sealed class CsvHelperRecordReader : ICsvRecordReader
+internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 {
     private readonly CsvReader _csvReader;
+    private readonly CsvReadSettings _settings;
+    private readonly CsvRecordBinder _binder;
+
+    // Set when the run binds through CsvHelper's class maps instead of the library's binder (#931): only
+    // for the record shapes the binder does not cover (see CsvRecordBindings.NeedsParserBinding).
+    private bool _parserBinding;
     private readonly int _preambleLineCount;
     private readonly Action<CsvBadDataInfo> _onBadData;
     private readonly Action<CsvReadingExceptionInfo> _onReadingException;
@@ -56,10 +64,12 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
         Action<CsvReadingExceptionInfo> onReadingException
     )
     {
+        _settings = settings;
         _preambleLineCount = preambleLineCount;
         _onBadData = onBadData;
         _onReadingException = onReadingException;
         _csvReader = new CsvReader(reader, BuildConfiguration(settings), leaveOpen);
+        _binder = new CsvRecordBinder(this);
     }
 
 
@@ -73,6 +83,40 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
     /// <inheritdoc />
     public string RawRecord => _csvReader.Parser.RawRecord;
+
+
+
+    /// <inheritdoc />
+    public bool HasHeaderRecord => _settings.HasHeaderRecord;
+
+
+
+    /// <inheritdoc />
+    public CultureInfo Culture => _settings.Culture;
+
+
+
+    /// <summary>
+    /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
+    /// binds by convention) and each discriminator type's.
+    /// </summary>
+    /// <param name="recordBinding">The record type's layout, or <see langword="null"/>.</param>
+    /// <param name="typeBindings">The discriminator types' layouts, null entries for convention types.</param>
+    public void RegisterBindings(CsvRecordBinding? recordBinding, IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>> typeBindings)
+    {
+        if (recordBinding is not null)
+        {
+            _binder.Register(recordBinding);
+        }
+
+        foreach (var pair in typeBindings)
+        {
+            if (pair.Value is not null)
+            {
+                _binder.Register(pair.Value);
+            }
+        }
+    }
 
 
 
@@ -90,8 +134,11 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
         IReadOnlyList<CsvColumnMap>? columns,
         CsvDiscriminator<TRecord>? discriminator
     )
-        where TRecord : notnull =>
+        where TRecord : notnull
+    {
+        _parserBinding = true;
         CsvRecordMaps.Register(_csvReader.Context, columns, discriminator);
+    }
 
 
 
@@ -138,7 +185,20 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
     {
         try
         {
-            _csvReader.ValidateHeader<T>();
+            if (_parserBinding)
+            {
+                _csvReader.ValidateHeader<T>();
+                return;
+            }
+
+            var missing = _binder.FindMissingHeaders(typeof(T));
+
+            // A polymorphic file's header describes the discriminator column, not the base type's members,
+            // and each row is bound per concrete type, so its header is not validated against T.
+            if (missing.Count > 0 && !_settings.IsPolymorphic)
+            {
+                throw Raise(Locate(CsvReadFailure.MissingHeader(missing)));
+            }
         }
         catch (CsvHelperException ex)
         {
@@ -165,17 +225,28 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
 
     /// <inheritdoc />
+    public int GetFieldIndex(string name, bool isTryGet, bool isOptional) =>
+        _csvReader.GetFieldIndex(new[] { name }, 0, isTryGet, isOptional);
+
+
+
+    /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of T.")]
     public T? GetRecord<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
     {
-        try
+        if (_parserBinding)
         {
-            return _csvReader.GetRecord<T>();
+            try
+            {
+                return _csvReader.GetRecord<T>();
+            }
+            catch (CsvHelperException ex)
+            {
+                throw Raise(ex);
+            }
         }
-        catch (CsvHelperException ex)
-        {
-            throw Raise(ex);
-        }
+
+        return (T?)Bind(typeof(T), asObject: false);
     }
 
 
@@ -184,14 +255,19 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The type comes from a discriminator mapping, whose maps were registered (pre-built by the builder, or reflectively under the [RequiresUnreferencedCode] direct init-form) before any record is read.")]
     public object? GetRecord(Type type)
     {
-        try
+        if (_parserBinding)
         {
-            return _csvReader.GetRecord(type);
+            try
+            {
+                return _csvReader.GetRecord(type);
+            }
+            catch (CsvHelperException ex)
+            {
+                throw Raise(ex);
+            }
         }
-        catch (CsvHelperException ex)
-        {
-            throw Raise(ex);
-        }
+
+        return Bind(type, asObject: true);
     }
 
 
@@ -214,7 +290,13 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
         CsvDataException error
     )
     {
-        var ctx = args.Exception.Context;
+        return ToCsvReadingExceptionInfo(args.Exception.Context, preambleLineCount, error);
+    }
+
+
+
+    private static CsvReadingExceptionInfo ToCsvReadingExceptionInfo(CsvContext? ctx, int preambleLineCount, CsvDataException error)
+    {
         var columnIndex = ctx?.Reader?.CurrentIndex ?? -1;
         var headerRecord = ctx?.Reader?.HeaderRecord;
         var currentRecord = ctx?.Parser?.Record;
@@ -297,6 +379,47 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
 
     private CsvDataException Raise(CsvHelperException exception) => _raised = Translate(exception);
+
+
+
+    private CsvDataException Raise(CsvDataException exception) => _raised = exception;
+
+
+
+    // Binds the current record through the library's binder. A failure is reported to
+    // ReadingExceptionOccurred and then raised, as the parser's GetRecord did.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor, whose public constructors carry [RequiresUnreferencedCode]; the record type is annotated with PublicProperties.")]
+    private object? Bind(Type type, bool asObject)
+    {
+        try
+        {
+            return _binder.Read(type, asObject);
+        }
+        catch (CsvHelperException ex)
+        {
+            _onReadingException(ToCsvReadingExceptionInfo(ex.Context, _preambleLineCount, Translate(ex)));
+            throw Raise(ex);
+        }
+        catch (CsvReadFailure failure)
+        {
+            var error = Locate(failure);
+            _onReadingException(ToCsvReadingExceptionInfo(_csvReader.Context, _preambleLineCount, error));
+            throw Raise(error);
+        }
+    }
+
+
+
+    // Locates a binder failure at the parser's current line and field.
+    private CsvDataException Locate(CsvReadFailure failure) =>
+        CsvParserErrors.FromFailure
+        (
+            failure,
+            _csvReader.Parser.RawRow + _preambleLineCount,
+            _csvReader.CurrentIndex,
+            _csvReader.HeaderRecord,
+            _csvReader.Parser.RawRecord
+        );
 
 
 

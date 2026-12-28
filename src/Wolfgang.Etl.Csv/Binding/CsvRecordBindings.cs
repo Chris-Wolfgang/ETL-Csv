@@ -87,6 +87,62 @@ internal static class CsvRecordBindings
 
 
     /// <summary>
+    /// Returns the layout of <paramref name="type"/> given by <paramref name="columnMaps"/> when there are
+    /// any, else by its attributes; <see langword="null"/> when it has neither (it binds by convention).
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    /// <param name="columnMaps">The column maps, or <see langword="null"/>.</param>
+    /// <returns>The cached layout, or <see langword="null"/>.</returns>
+    [RequiresUnreferencedCode("Reflects over the public properties of the record type.")]
+    public static CsvRecordBinding? For
+    (
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type,
+        IReadOnlyList<CsvColumnMap>? columnMaps
+    ) =>
+        columnMaps is not null
+            ? FromColumnMaps(type, columnMaps)
+            : FromAttributes(type);
+
+
+
+    /// <summary>
+    /// Returns whether a run must bind its records through the parser's own class maps rather than the
+    /// library's binder: the record type is <see cref="object"/> (rows read as dynamic objects), or a layout
+    /// the run may use binds a collection-typed member or constructor parameter (read and written across a
+    /// run of fields, which the binder does not do).
+    /// </summary>
+    /// <param name="recordType">The record type.</param>
+    /// <param name="recordBinding">Its layout, or <see langword="null"/> when it binds by convention.</param>
+    /// <param name="typeBindings">The discriminator types and their layouts.</param>
+    /// <param name="hasHeaderRecord">Whether the file has a header record.</param>
+    /// <returns><see langword="true"/> when the parser must bind the records.</returns>
+    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record types.")]
+    public static bool NeedsParserBinding
+    (
+        Type recordType,
+        CsvRecordBinding? recordBinding,
+        IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>> typeBindings,
+        bool hasHeaderRecord
+    )
+    {
+        if (recordType == typeof(object))
+        {
+            return true;
+        }
+
+        if (BindsCollection(recordType, recordBinding, hasHeaderRecord))
+        {
+            return true;
+        }
+
+        // A discriminator type without a layout of its own binds by its convention or through a registered
+        // base type's layout, and every registered layout is checked here.
+        return typeBindings.Any(pair => BindsCollection(pair.Key, pair.Value, hasHeaderRecord));
+    }
+
+
+
+    /// <summary>
     /// Throws when <paramref name="columnMaps"/> is <see langword="null"/>, empty, or maps a property,
     /// index or column name twice.
     /// </summary>
@@ -112,6 +168,40 @@ internal static class CsvRecordBindings
             throw new ArgumentException(duplicate, nameof(columnMaps));
         }
     }
+
+
+
+    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
+    private static bool BindsCollection(Type type, CsvRecordBinding? binding, bool hasHeaderRecord)
+    {
+        if (binding is null)
+        {
+            try
+            {
+                binding = CsvBindingBuilder.Convention(type, hasHeaderRecord);
+            }
+#pragma warning disable CA1031 // a type the convention rejects fails the same way when the run binds it
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+                return false;
+            }
+        }
+
+        return BindsCollection(binding);
+    }
+
+
+
+    private static bool BindsCollection(CsvRecordBinding binding) =>
+        binding.Members.Any(m => CsvConverterKinds.Of(m.Type) == CsvConverterKind.Collection)
+        || binding.References.Any(r => BindsCollection(r.Binding))
+        || binding.Parameters.Any
+        (
+            p => (p.ReferenceBinding is null && p.ConstructorBinding is null && CsvConverterKinds.Of(p.Parameter.ParameterType) == CsvConverterKind.Collection)
+              || (p.ReferenceBinding is not null && BindsCollection(p.ReferenceBinding))
+              || (p.ConstructorBinding is not null && BindsCollection(p.ConstructorBinding))
+        );
 
 
 
