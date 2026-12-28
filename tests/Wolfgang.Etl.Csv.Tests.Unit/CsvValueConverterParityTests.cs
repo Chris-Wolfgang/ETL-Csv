@@ -54,7 +54,7 @@ public class CsvValueConverterParityTests
         // The "N" form is built, not written out: a 32-digit hex literal reads to secret scanners as a key.
         yield return Case(typeof(Guid), null, "", "3f2504e0-4f89-11d3-9a0c-0305e82c3301", new Guid("3f2504e0-4f89-11d3-9a0c-0305e82c3301").ToString("N").ToUpperInvariant(), "{3f2504e0-4f89-11d3-9a0c-0305e82c3301}", "nope");
         yield return Case(typeof(string), null, "", " x ");
-        yield return Case(typeof(Uri), null, "", "http://example.com/a?b=c", "relative/path", "http://[bad", " ");
+        yield return Case(typeof(Uri), null, "", "https://example.com/a?b=c", "relative/path", "https://[bad", " ");
         yield return Case(typeof(byte[]), null, "", "0x0A0B", "0A0B", "0x0", "0xzz", "0x0a0b");
         yield return Case(typeof(Type), null, "", "System.String");
         yield return Case(typeof(Shade), null, "", "Red", "red", "Green", "1", "99", "-1", " Red ", "Red,Green", "1.5", "Blue");
@@ -94,7 +94,7 @@ public class CsvValueConverterParityTests
         yield return Values(typeof(TimeSpan), new[] { null, @"hh\:mm", "g" }, new TimeSpan(1, 2, 3, 4, 5));
         yield return Values(typeof(Guid), new[] { null, "N", "B" }, Guid.Parse("3f2504e0-4f89-11d3-9a0c-0305e82c3301"));
         yield return Values(typeof(string), new[] { null, "N2" }, "x", "", null);
-        yield return Values(typeof(Uri), null, new Uri("http://example.com/a b"), new Uri("relative", UriKind.Relative), null);
+        yield return Values(typeof(Uri), null, new Uri("https://example.com/a b"), new Uri("relative", UriKind.Relative), null);
         yield return Values(typeof(byte[]), null, new byte[] { 10, 11, 255 }, Array.Empty<byte>(), null);
         yield return Values(typeof(Type), null, typeof(string));
         yield return Values(typeof(Shade), new[] { null, "D", "X" }, Shade.Green, (Shade)99);
