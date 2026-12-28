@@ -859,7 +859,7 @@ public class CsvBindingBuilderTests
     [ExcludeFromCodeCoverage]
     public class Envelope
     {
-        public Wrap Outer { get; set; } = new();
+        public Wrap Wrapped { get; set; } = new();
 
         public string Name { get; set; } = string.Empty;
     }
@@ -956,6 +956,7 @@ public class CsvBindingBuilderTests
 
 
 
+    // ReSharper disable once ClassCannotBeInstantiated -- a type with no public constructor is the shape under test.
     [ExcludeFromCodeCoverage]
     public sealed class NoPublicConstructor
     {
