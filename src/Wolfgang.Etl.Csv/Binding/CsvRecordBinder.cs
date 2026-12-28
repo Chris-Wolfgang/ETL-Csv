@@ -160,6 +160,7 @@ internal sealed class CsvRecordBinder
 
 
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
+    [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "The message must match CsvHelper's word for word (the parity suite checks it); a parameter name would append \"(Parameter 'type')\".")]
     private Func<object?> CreateCreator(Type type)
     {
         if (type.IsPrimitive)
@@ -178,7 +179,7 @@ internal sealed class CsvRecordBinder
             if (binding.RecordType != type)
             {
                 // The base type's constructor builds a base instance, which cannot be returned as the type.
-                throw new ArgumentException($"Expression of type '{binding.RecordType}' cannot be used for return type '{type}'", nameof(type));
+                throw new ArgumentException($"Expression of type '{binding.RecordType}' cannot be used for return type '{type}'");
             }
 
             return construct;
