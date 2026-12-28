@@ -164,7 +164,7 @@ internal abstract class CsvValueConverter
     private static CsvValueConverter Number<T>(NumberParser<T> parse, NumberStyles style) =>
         new Parsed
         (
-            (string? text, CultureInfo culture, string[]? _, out object? value) =>
+            (text, culture, _, out value) =>
             {
                 var parsed = parse(text, style, culture, out var result);
                 value = result;
@@ -326,7 +326,7 @@ internal abstract class CsvValueConverter
 
     private sealed class StringConverter : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format) => text ?? string.Empty;
+        public override object FromText(string? text, CultureInfo culture, string? format) => text ?? string.Empty;
     }
 
 
@@ -341,7 +341,7 @@ internal abstract class CsvValueConverter
 
 
 
-        public override object? FromText(string? text, CultureInfo culture, string? format) =>
+        public override object FromText(string? text, CultureInfo culture, string? format) =>
             double.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, culture, out var value)
                 ? value
                 : throw new CsvConversionException(text);
@@ -366,7 +366,7 @@ internal abstract class CsvValueConverter
 
 
 
-        public override object? FromText(string? text, CultureInfo culture, string? format) =>
+        public override object FromText(string? text, CultureInfo culture, string? format) =>
             float.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, culture, out var value)
                 ? value
                 : throw new CsvConversionException(text);
@@ -383,7 +383,7 @@ internal abstract class CsvValueConverter
 
     private sealed class BigIntegerConverter : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format) =>
+        public override object FromText(string? text, CultureInfo culture, string? format) =>
             BigInteger.TryParse(text, NumberStyles.Integer, culture, out var value)
                 ? value
                 : throw new CsvConversionException(text);
@@ -402,7 +402,7 @@ internal abstract class CsvValueConverter
     // as long as the text (zero-padded), and an odd or non-hex text throws the framework's exception.
     private sealed class ByteArrayConverter : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format)
+        public override object FromText(string? text, CultureInfo culture, string? format)
         {
             if (text is null)
             {
@@ -447,7 +447,7 @@ internal abstract class CsvValueConverter
     // System.Type: neither direction is supported.
     private sealed class NotSupported : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format) => throw new CsvConversionException(text);
+        public override object FromText(string? text, CultureInfo culture, string? format) => throw new CsvConversionException(text);
 
 
 
@@ -459,7 +459,7 @@ internal abstract class CsvValueConverter
     // A type with no conversion: every field is rejected; a value writes as its text.
     private sealed class Unconvertible : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format) => throw new CsvConversionException(text);
+        public override object FromText(string? text, CultureInfo culture, string? format) => throw new CsvConversionException(text);
     }
 
 
@@ -488,7 +488,10 @@ internal abstract class CsvValueConverter
 #else
             try
             {
-                return Enum.Parse(_type, text, ignoreCase: false);
+                if (text is not null)
+                {
+                    return Enum.Parse(_type, text, ignoreCase: false);
+                }
             }
             catch (ArgumentException)
             {
@@ -534,7 +537,7 @@ internal abstract class CsvValueConverter
     // Parse rather than TryParse: a bad field throws FormatException, as it did before.
     private sealed class DateOnlyConverter : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format)
+        public override object FromText(string? text, CultureInfo culture, string? format)
         {
             if (text is null)
             {
@@ -544,7 +547,7 @@ internal abstract class CsvValueConverter
             var provider = DateTimeProvider(culture);
             return format is null
                 ? DateOnly.Parse(text, provider, DateTimeStyles.None)
-                : DateOnly.ParseExact(text, Formats(format)!, provider, DateTimeStyles.None);
+                : DateOnly.ParseExact(text, Formats(format)!, provider);
         }
     }
 
@@ -553,7 +556,7 @@ internal abstract class CsvValueConverter
     // Parse rather than TryParse: a bad field throws FormatException, as it did before.
     private sealed class TimeOnlyConverter : CsvValueConverter
     {
-        public override object? FromText(string? text, CultureInfo culture, string? format)
+        public override object FromText(string? text, CultureInfo culture, string? format)
         {
             if (text is null)
             {
@@ -563,7 +566,7 @@ internal abstract class CsvValueConverter
             var provider = DateTimeProvider(culture);
             return format is null
                 ? TimeOnly.Parse(text, provider, DateTimeStyles.None)
-                : TimeOnly.ParseExact(text, Formats(format)!, provider, DateTimeStyles.None);
+                : TimeOnly.ParseExact(text, Formats(format)!, provider);
         }
     }
 #endif
