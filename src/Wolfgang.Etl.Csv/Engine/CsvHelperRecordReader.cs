@@ -78,31 +78,13 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
     /// attributes (or by convention when it has none).
     /// </param>
     /// <param name="discriminator">The discriminator, when rows bind to different concrete types.</param>
-    // Reached only through a CsvExtractor instance, whose public constructors carry [RequiresUnreferencedCode];
-    // the requirement cannot move further out because the caller overrides an unannotated ExtractorBase member.
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and CsvClassMapFactory reflects only public properties of TRecord.")]
     public void RegisterRecordMaps<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
     (
         IReadOnlyList<CsvColumnMap>? columns,
         CsvDiscriminator<TRecord>? discriminator
     )
-        where TRecord : notnull
-    {
-        // Always register the base TRecord map. When a discriminator is set this backs
-        // CsvDiscriminatorAction.YieldAsBase, so GetRecord<TRecord>() binds through the intended base
-        // mapping instead of CsvHelper's default conventions. The map is null for an attribute-less type
-        // with no explicit columns, in which case CsvHelper auto-maps.
-        ClassMap? baseMap = columns is not null
-            ? CsvClassMapFactory.BuildFromColumnMaps<TRecord>(columns)
-            : CsvClassMapFactory.GetMap<TRecord>();
-
-        if (baseMap is not null)
-        {
-            _csvReader.Context.RegisterClassMap(baseMap);
-        }
-
-        discriminator?.RegisterClassMaps(_csvReader.Context);
-    }
+        where TRecord : notnull =>
+        CsvRecordMaps.Register(_csvReader.Context, columns, discriminator);
 
 
 
