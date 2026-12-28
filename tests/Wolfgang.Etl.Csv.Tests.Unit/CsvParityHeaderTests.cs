@@ -174,11 +174,35 @@ public sealed class CsvParityHeaderTests
 
 
 
-    [Fact]
-    public async Task A_Default_on_a_non_string_property_is_rejected_when_extraction_starts()
+    [Theory]
+    [InlineData("Name\r\na\r\n", 42)]
+    [InlineData("Name,Count\r\na,\r\n", 42)]
+    [InlineData("Name,Count\r\na,7\r\n", 7)]
+    public async Task A_Default_on_a_non_string_property_is_converted_to_the_property_type(string text, int expected)
     {
-        // The Default text is not converted to the property's type: the extractor throws before reading.
-        await Assert.ThrowsAsync<ArgumentException>(() => CsvParityIo.ReadAsync<NumericDefaultRow>("Count\r\n1\r\n"));
+        var rows = await CsvParityIo.ReadAsync<NumericDefaultRow>(text);
+
+        Assert.Equal(new NumericDefaultRow { Name = "a", Count = expected }, Assert.Single(rows));
+    }
+
+
+
+    [Fact]
+    public async Task A_Default_is_converted_with_the_column_Format()
+    {
+        var rows = await CsvParityIo.ReadAsync<FormattedDefaultRow>("Name\r\na\r\n");
+
+        Assert.Equal(new FormattedDefaultRow { Name = "a", Born = new DateTime(1970, 2, 1) }, Assert.Single(rows));
+    }
+
+
+
+    [Fact]
+    public async Task A_Default_that_does_not_convert_fails_the_row_with_a_conversion_error()
+    {
+        var ex = await Assert.ThrowsAsync<CsvDataException>(() => CsvParityIo.ReadAsync<BadDefaultRow>("Name\r\na\r\n"));
+
+        Assert.Equal(CsvDataErrorKind.Conversion, ex.Kind);
     }
 
 
@@ -274,7 +298,37 @@ public sealed class CsvParityHeaderTests
     [ExcludeFromCodeCoverage]
     public sealed record NumericDefaultRow
     {
+        public string Name { get; init; } = string.Empty;
+
+
+
         [CsvColumn(Optional = true, Default = "42")]
+        public int Count { get; init; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record FormattedDefaultRow
+    {
+        public string Name { get; init; } = string.Empty;
+
+
+
+        [CsvColumn(Optional = true, Format = "dd/MM/yyyy", Default = "01/02/1970")]
+        public DateTime Born { get; init; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record BadDefaultRow
+    {
+        public string Name { get; init; } = string.Empty;
+
+
+
+        [CsvColumn(Optional = true, Default = "not-a-number")]
         public int Count { get; init; }
     }
 }
