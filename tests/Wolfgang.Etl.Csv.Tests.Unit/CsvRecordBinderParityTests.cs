@@ -43,6 +43,7 @@ public class CsvRecordBinderParityTests
         ["nested references"] = legacy => Run<Outer>(legacy, "Id,Street,Zip,label,weight\n1,Main,12345,lbl,3\n2,Elm,bad,lbl,3\n3,Elm,1,lbl,x\n"),
         ["nested references headerless"] = legacy => Run<Outer>(legacy, "1,Main,12345,lbl,3\n", hasHeader: false),
         ["nested constructor parameters"] = legacy => Run<OuterPositional>(legacy, "Id,Name,Count,Price\n1,x,2,3.5\n"),
+        ["nested constructor parameters missing a column"] = legacy => Run<OuterPositional>(legacy, "Id,Name\n1,x\n"),
         ["primitive record"] = legacy => Run<int>(legacy, "Value\n5\nx\n"),
         ["primitive record headerless"] = legacy => Run<int>(legacy, "5\n\n7\n", hasHeader: false),
         ["string record"] = legacy => Run<string>(legacy, "Value\nabc\n"),
@@ -54,6 +55,8 @@ public class CsvRecordBinderParityTests
         ["reference without a parameterless constructor"] = legacy => Run<HasUnconstructible>(legacy, "Id,Value\n1,2\n"),
         ["abstract record type"] = legacy => Run<AbstractRow>(legacy, "Id\n1\n"),
         ["indexer"] = legacy => Run<WithIndexer>(legacy, "Id,Item\n1,2\n"),
+        ["indexer in a nested object"] = legacy => Run<HoldsIndexer>(legacy, "Name,Id,Item\nx,1,2\n"),
+        ["indexer in a constructor parameter"] = legacy => Run<PositionalWithIndexer>(legacy, "Name,Id,Item\nx,1,2\n"),
         ["nullable members"] = legacy => Run<Nullables>(legacy, "Count,When,Flag\n,,\n3,2024-01-02,true\nx,,\n"),
         ["inherited members"] = legacy => Run<Derived>(legacy, "Id,Extra\n1,e\n"),
         ["polymorphic"] = legacy => Run(legacy, "kind,Id,Extra,Amount,Name\nd,1,e,,\na,2,,3.5,x\nd,x,e,,\nb,4,,,\n", Discriminator()),
@@ -288,6 +291,18 @@ public class CsvRecordBinderParityTests
         (
             (CsvDataErrorKind.MissingHeader, (string?)null, -1),
             (error.Kind, error.ColumnName, error.ColumnNumber)
+        );
+    }
+
+
+
+    [Fact]
+    public void A_missing_header_failure_names_the_columns_or_says_none_were_named()
+    {
+        Assert.Equal
+        (
+            new[] { "The header record has no column named 'a', 'b'.", "The header record has no column for a mapped property." },
+            new[] { CsvReadFailure.MissingHeader(new[] { "a", "b" }).Detail, CsvReadFailure.MissingHeader(Array.Empty<string>()).Detail }
         );
     }
 
@@ -670,6 +685,21 @@ public class CsvRecordBinderParityTests
             set => _items[index] = value;
         }
     }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class HoldsIndexer
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public WithIndexer Inner { get; set; } = new();
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record PositionalWithIndexer(string Name, WithIndexer Inner);
 
 
 

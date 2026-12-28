@@ -60,7 +60,7 @@ internal sealed class CsvMemberBinding
     /// Gets the 0-based column: the explicit index when <see cref="IsIndexSet"/>, else the place the
     /// member was given in its record's layout, which is its column when the file has no header.
     /// </summary>
-    public int Index { get; internal set; } = -1;
+    public int Index { get; internal set; }
 
 
 
