@@ -298,14 +298,16 @@ public class CsvBindingBuilderTests
     [Fact]
     public void Members_stay_sorted_by_index_as_they_are_added()
     {
-        var binding = new CsvRecordBinding(typeof(Address));
+        // A type of its own: looking properties up by name can change the order GetProperties returns
+        // them in later, and other tests pin the order of the shared types.
+        var binding = new CsvRecordBinding(typeof(SortProbe));
 
-        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.City))!) { Index = 5 });
-        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.Street))!) { Index = 1 });
+        binding.AddMember(new CsvMemberBinding(typeof(SortProbe).GetProperty(nameof(SortProbe.Second))!) { Index = 5 });
+        binding.AddMember(new CsvMemberBinding(typeof(SortProbe).GetProperty(nameof(SortProbe.First))!) { Index = 1 });
 
         Assert.Equal
         (
-            new[] { "Street", "City" },
+            new[] { "First", "Second" },
             binding.Members.Select(m => m.Name)
         );
     }
@@ -940,6 +942,16 @@ public class CsvBindingBuilderTests
         public string Name { get; set; } = string.Empty;
 
         public Middle Inner { get; set; } = new();
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class SortProbe
+    {
+        public int First { get; set; }
+
+        public int Second { get; set; }
     }
 
 
