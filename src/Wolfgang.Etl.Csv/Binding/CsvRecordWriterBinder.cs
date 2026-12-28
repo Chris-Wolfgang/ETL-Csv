@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -63,12 +64,9 @@ internal sealed class CsvRecordWriterBinder
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type when it has no registered layout.")]
     public void WriteHeader(Type type)
     {
-        foreach (var bound in _registry.Resolve(type).Flatten())
+        foreach (var member in _registry.Resolve(type).Flatten().Select(bound => bound.Member).Where(member => member.CanWrite))
         {
-            if (bound.Member.CanWrite)
-            {
-                _target.WriteHeaderField(bound.Member.Name);
-            }
+            _target.WriteHeaderField(member.Name);
         }
     }
 
@@ -206,7 +204,7 @@ internal sealed class CsvRecordWriterBinder
 
 
 
-    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Only value types reach here, and a value type always has its implicit parameterless constructor.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "Only value types reach here, and a value type always has its implicit parameterless constructor.")]
     private static object? CreateDefault(Type valueType) => Activator.CreateInstance(valueType);
 
 
@@ -225,6 +223,8 @@ internal sealed class CsvRecordWriterBinder
 
 
 
+    [SuppressMessage("Usage", "MA0012:Do not raise reserved exception type", Justification = "Parity with CsvHelper, whose compiled access dereferenced a null record.")]
+    [SuppressMessage("Major Code Smell", "S112:General or reserved exceptions should never be thrown", Justification = "Parity with CsvHelper, whose compiled access dereferenced a null record.")]
     private static object? GetValue(PropertyInfo property, object? instance)
     {
         if (instance is null)

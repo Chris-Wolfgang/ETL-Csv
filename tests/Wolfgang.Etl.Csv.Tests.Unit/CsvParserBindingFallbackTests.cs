@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
@@ -128,6 +127,7 @@ public class CsvParserBindingFallbackTests
     [ExcludeFromCodeCoverage]
     public sealed class AttributedValues
     {
+        // ReSharper disable once UnusedAutoPropertyAccessor.Global -- the CSV engine reads it through reflection.
         [CsvColumn(Name = "values")]
         public List<int>? Values { get; set; }
     }

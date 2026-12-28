@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -7,6 +8,9 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <see cref="CsvDataErrorKind.Write"/> (#931). Where it happened (the line and the field being written)
 /// is added by the writer that raises it.
 /// </summary>
+[SuppressMessage("Design", "RCS1194:Implement exception constructors", Justification = "An internal signal with one shape; the write path turns it into a CsvDataException.")]
+[SuppressMessage("Major Code Smell", "S3871:Exception types should be \"public\"", Justification = "Never escapes the library: the write path turns it into a CsvDataException.")]
+[SuppressMessage("Naming", "S3376:Attribute, EventArgs, and Exception type names should end with the type being extended", Justification = "Named for what it carries, a write failure, rather than for how it travels.")]
 internal sealed class CsvWriteFailure : Exception
 {
     /// <summary>

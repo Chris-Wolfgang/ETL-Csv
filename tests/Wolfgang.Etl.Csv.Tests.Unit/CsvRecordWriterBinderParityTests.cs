@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Binding;
@@ -47,9 +48,9 @@ public class CsvRecordWriterBinderParityTests
         ["unwritable type member"] = legacy => Run(legacy, new[] { new WithType { Id = 1, Kind = typeof(int) } }),
         ["indexer"] = legacy => Run(legacy, new[] { new WithIndexer { Id = 1 } }),
         ["hidden getters"] = legacy => Run(legacy, new[] { new HiddenGetters { Id = 1 } }),
-        ["null class record"] = legacy => Run(legacy, new Plain[] { null!, PlainRecords[0] }),
-        ["null interface record"] = legacy => Run<ISided>(legacy, new ISided[] { new Square(3), null! }),
-        ["polymorphic"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m, Name = "x" }, new Base { Id = 4 } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Map<AttributedDerived>("a").Map<Base>("b").Build()),
+        ["null class record"] = legacy => Run(legacy, new[] { null!, PlainRecords[0] }),
+        ["null interface record"] = legacy => Run(legacy, new ISided[] { new Square(3), null! }),
+        ["polymorphic"] = legacy => RunPolymorphic(legacy, new[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m, Name = "x" }, new Base { Id = 4 } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Map<AttributedDerived>("a").Map<Base>("b").Build()),
         ["polymorphic reflective"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m } }, new CsvDiscriminator<Base> { ColumnIndex = 0, Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived), ["a"] = typeof(AttributedDerived) } }),
         ["polymorphic through a base layout"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Build(), columns: new[] { new CsvColumnMap("Id") { Name = "ident" } }),
         ["polymorphic value types"] = legacy => RunPolymorphic(legacy, new IShape[] { new Square(3) }, new CsvDiscriminatorBuilder<IShape>(0).Map<Square>("s").Build()),
@@ -176,6 +177,7 @@ public class CsvRecordWriterBinderParityTests
             }
         );
 
+        // ReSharper disable once AccessToModifiedClosure -- the writer reads the live line number as rows are written.
         await using (var writer = new CsvHelperRecordWriter<T>(text, settings, leaveOpen: true, discriminator, () => line))
         {
             try
@@ -262,6 +264,11 @@ public class CsvRecordWriterBinderParityTests
     {
         int Side { get; }
     }
+
+
+
+    // These types are shapes the record writer reflects over; their members are read by the writer, not by tests.
+    // ReSharper disable NotAccessedPositionalProperty.Global, UnusedAutoPropertyAccessor.Global
 
 
 
@@ -354,6 +361,7 @@ public class CsvRecordWriterBinderParityTests
 
 
     [ExcludeFromCodeCoverage]
+    [StructLayout(LayoutKind.Auto)]
     public record struct Point
     {
         public int X { get; set; }
@@ -391,6 +399,7 @@ public class CsvRecordWriterBinderParityTests
     [ExcludeFromCodeCoverage]
     public sealed class ThrowsParserException
     {
+        [SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "The writer needs an instance property whose getter throws.")]
         public int Id => throw new CsvHelper.CsvHelperException(new CsvHelper.CsvContext(new CsvHelper.Configuration.CsvConfiguration(CultureInfo.InvariantCulture)), "thrown by a getter");
     }
 
@@ -431,10 +440,13 @@ public class CsvRecordWriterBinderParityTests
 
         public int PrivateGetter { private get; set; }
 
+        // A write-only property is the shape under test: the writer must skip it.
+#pragma warning disable S2376
         public int WriteOnly
         {
             set => _writeOnly = value + PrivateGetter;
         }
+#pragma warning restore S2376
 
         public int Total => _writeOnly;
     }

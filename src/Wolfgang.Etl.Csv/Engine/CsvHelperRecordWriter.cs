@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
@@ -83,12 +84,9 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
             _binder.Register(recordBinding);
         }
 
-        foreach (var pair in typeBindings)
+        foreach (var binding in typeBindings.Select(pair => pair.Value).OfType<CsvRecordBinding>())
         {
-            if (pair.Value is not null)
-            {
-                _binder.Register(pair.Value);
-            }
+            _binder.Register(binding);
         }
     }
 
