@@ -2,12 +2,14 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using CsvHelper;
 using CsvHelper.Configuration;
+using Wolfgang.Etl.Csv.Binding;
 
 namespace Wolfgang.Etl.Csv.Engine;
 
@@ -20,7 +22,7 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// </summary>
 /// <typeparam name="TRecord">The base record type the loader writes.</typeparam>
 internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
-    : ICsvRecordWriter<TRecord>
+    : ICsvRecordWriter<TRecord>, ICsvFieldTarget
     where TRecord : notnull
 {
     // CsvWriter.WriteRecord<T> binds the map from the static T, so writing a mixed file requires
@@ -34,6 +36,12 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     private readonly CsvWriter _csvWriter;
     private readonly CsvDiscriminator<TRecord>? _discriminator;
     private readonly Func<int> _lineBeingWritten;
+    private readonly CultureInfo _culture;
+    private readonly CsvRecordWriterBinder _binder;
+
+    // Set when the run writes through CsvHelper's class maps instead of the library's binder (#931): only
+    // for the record shapes the binder does not cover (see CsvRecordBindings.NeedsParserBinding).
+    private bool _parserBinding;
 
 
 
@@ -43,10 +51,6 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     /// <param name="writer">The destination.</param>
     /// <param name="settings">The dialect settings.</param>
     /// <param name="leaveOpen">Whether disposing this writer leaves <paramref name="writer"/> open.</param>
-    /// <param name="columns">
-    /// The explicit column mapping, or <see langword="null"/> to map from <typeparamref name="TRecord"/>'s
-    /// attributes (or by convention when it has none).
-    /// </param>
     /// <param name="discriminator">The discriminator, when records have different concrete types.</param>
     /// <param name="lineBeingWritten">Returns the physical line the row being written starts on, for error reports.</param>
     public CsvHelperRecordWriter
@@ -54,25 +58,85 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         TextWriter writer,
         CsvWriteSettings settings,
         bool leaveOpen,
-        IReadOnlyList<CsvColumnMap>? columns,
         CsvDiscriminator<TRecord>? discriminator,
         Func<int> lineBeingWritten
     )
     {
         _discriminator = discriminator;
         _lineBeingWritten = lineBeingWritten;
+        _culture = settings.Culture;
         _csvWriter = new CsvWriter(writer, BuildConfiguration(settings), leaveOpen);
+        _binder = new CsvRecordWriterBinder(this);
+    }
+
+
+
+    /// <inheritdoc />
+    public CultureInfo Culture => _culture;
+
+
+
+    /// <summary>
+    /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
+    /// binds by convention) and each discriminator type's.
+    /// </summary>
+    /// <param name="recordBinding">The record type's layout, or <see langword="null"/>.</param>
+    /// <param name="typeBindings">The discriminator types' layouts, null entries for convention types.</param>
+    public void RegisterBindings(CsvRecordBinding? recordBinding, IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>> typeBindings)
+    {
+        if (recordBinding is not null)
+        {
+            _binder.Register(recordBinding);
+        }
+
+        foreach (var pair in typeBindings)
+        {
+            if (pair.Value is not null)
+            {
+                _binder.Register(pair.Value);
+            }
+        }
+    }
+
+
+
+    /// <summary>
+    /// Registers CsvHelper class maps for the run instead, so CsvHelper writes the records: only for the
+    /// record shapes the library's binder does not cover (see <see cref="CsvRecordBindings.NeedsParserBinding"/>).
+    /// </summary>
+    /// <param name="columns">The record type's column maps, or <see langword="null"/>.</param>
+    /// <param name="discriminator">The discriminator, when rows are written from different concrete types.</param>
+    public void RegisterRecordMaps(IReadOnlyList<CsvColumnMap>? columns, CsvDiscriminator<TRecord>? discriminator)
+    {
+        _parserBinding = true;
         CsvRecordMaps.Register(_csvWriter.Context, columns, discriminator);
     }
 
 
 
     /// <inheritdoc />
+    public void WriteHeaderField(string name) => _csvWriter.WriteField(name);
+
+
+
+    /// <inheritdoc />
+    public void WriteConvertedField(string text, Type fieldType) => _csvWriter.WriteConvertedField(text, fieldType);
+
+
+
+    /// <inheritdoc />
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties.")]
     public void WriteHeader()
     {
         try
         {
-            _csvWriter.WriteHeader<TRecord>();
+            if (_parserBinding)
+            {
+                _csvWriter.WriteHeader<TRecord>();
+                return;
+            }
+
+            _binder.WriteHeader(typeof(TRecord));
         }
         catch (CsvHelperException ex)
         {
@@ -85,6 +149,12 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     /// <inheritdoc />
     public void WriteRecord(TRecord record)
     {
+        if (!_parserBinding)
+        {
+            Write(record, typeof(TRecord));
+            return;
+        }
+
         try
         {
             _csvWriter.WriteRecord(record);
@@ -103,6 +173,12 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     public void WriteRecordAsRuntimeType(TRecord record)
     {
         var type = record.GetType();
+
+        if (!_parserBinding)
+        {
+            Write(record, type);
+            return;
+        }
 
         try
         {
@@ -190,6 +266,31 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
             ShouldQuote = args => shouldQuote(args.Field, args.FieldType),
             TrimOptions = settings.TrimOptions.ToCsvHelper(),
         };
+    }
+
+
+
+    // Writes a record through the library's binder. A failure is reported as CsvHelper's WriterException
+    // was, located at the field being written.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader, whose public constructors carry [RequiresUnreferencedCode]; the record types are annotated with PublicProperties.")]
+    private void Write(object record, Type type)
+    {
+        try
+        {
+            _binder.WriteRecord(record, type);
+        }
+        catch (CsvWriteFailure failure)
+        {
+            var exception = failure.InnerException is null
+                ? new WriterException(_csvWriter.Context, failure.Message)
+                : new WriterException(_csvWriter.Context, failure.Message, failure.InnerException);
+
+            throw Translate(exception);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Translate(ex);
+        }
     }
 
 

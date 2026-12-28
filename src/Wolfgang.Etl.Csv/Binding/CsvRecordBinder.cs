@@ -42,7 +42,7 @@ internal sealed class CsvRecordBinder
 
     private readonly ICsvFieldSource _source;
 
-    private readonly Dictionary<Type, CsvRecordBinding> _registered = new();
+    private readonly CsvBindingRegistry _registry;
 
     private readonly Dictionary<Type, Func<object?>> _creators = new();
 
@@ -58,6 +58,7 @@ internal sealed class CsvRecordBinder
     public CsvRecordBinder(ICsvFieldSource source)
     {
         _source = source;
+        _registry = new CsvBindingRegistry(source.HasHeaderRecord);
     }
 
 
@@ -65,15 +66,7 @@ internal sealed class CsvRecordBinder
     /// <summary>Registers the layout of its record type for this run, replacing any earlier one.</summary>
     /// <param name="binding">The layout.</param>
     /// <exception cref="ConfigurationException">The layout binds nothing.</exception>
-    public void Register(CsvRecordBinding binding)
-    {
-        if (binding.Members.Count == 0 && binding.References.Count == 0 && binding.Parameters.Count == 0)
-        {
-            throw new ConfigurationException("No mappings were specified in the CsvClassMap.");
-        }
-
-        _registered[binding.RecordType] = binding;
-    }
+    public void Register(CsvRecordBinding binding) => _registry.Register(binding);
 
 
 
@@ -87,7 +80,7 @@ internal sealed class CsvRecordBinder
     public IReadOnlyList<string> FindMissingHeaders(Type type)
     {
         var missing = new List<string>();
-        FindMissingHeaders(Resolve(type), missing);
+        FindMissingHeaders(_registry.Resolve(type), missing);
         return missing;
     }
 
@@ -125,24 +118,6 @@ internal sealed class CsvRecordBinder
         {
             throw CsvReadFailure.Unreadable(ex);
         }
-    }
-
-
-
-    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type when it has no registered layout.")]
-    private CsvRecordBinding Resolve(Type type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (_registered.TryGetValue(current, out var binding))
-            {
-                return binding;
-            }
-        }
-
-        var convention = CsvBindingBuilder.Convention(type, _source.HasHeaderRecord);
-        _registered[type] = convention;
-        return convention;
     }
 
 
@@ -194,7 +169,7 @@ internal sealed class CsvRecordBinder
             return () => Convert(converter, _source.GetField(0), culture, format: null, StringTypeName);
         }
 
-        var binding = Resolve(type);
+        var binding = _registry.Resolve(type);
 
         if (binding.Parameters.Count > 0)
         {
