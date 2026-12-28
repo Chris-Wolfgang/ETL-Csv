@@ -413,7 +413,7 @@ internal sealed class CsvRecordBinder
                 Expression.Default(property.PropertyType)
             );
 
-            _indexerAssignments.Add(Expression.Lambda<Action>(Expression.Block(new[] { instance }, new Expression[] { assign })));
+            _indexerAssignments.Add(Expression.Lambda<Action>(Expression.Block(new[] { instance }, new List<Expression> { assign })));
         }
     }
 
