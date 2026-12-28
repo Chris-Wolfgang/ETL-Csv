@@ -145,7 +145,7 @@ internal sealed class CsvLoaderBuilder<[DynamicallyAccessedMembers(DynamicallyAc
     (
         Expression<Func<T, TProperty>> selector,
         string? name = null,
-        int index = -1,
+        int index = CsvColumnMap.IndexNotSet,
         string? format = null,
         bool optional = false,
         string? @default = null

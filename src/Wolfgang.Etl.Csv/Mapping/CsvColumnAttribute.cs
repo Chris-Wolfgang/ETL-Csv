@@ -58,9 +58,10 @@ public sealed class CsvColumnAttribute : Attribute
 
     /// <summary>
     /// Gets or sets the 0-based column index to bind this property to.
-    /// Use <c>-1</c> (the default) when binding by name only.
+    /// Use <see cref="CsvColumnMap.IndexNotSet"/> (the default) when binding by name only; a value
+    /// below it fails when the record type's layout is built.
     /// </summary>
-    public int Index { get; init; } = -1;
+    public int Index { get; init; } = CsvColumnMap.IndexNotSet;
 
 
 
