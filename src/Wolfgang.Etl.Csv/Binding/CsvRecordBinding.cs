@@ -115,10 +115,9 @@ internal sealed class CsvRecordBinding
     /// A member already bound under the same name in the same type hierarchy counts as the same member.
     /// </summary>
     /// <param name="property">The property.</param>
-    /// <param name="sequence">The creation order to give a new binding.</param>
     /// <returns>The member binding.</returns>
     /// <exception cref="InvalidOperationException">More than one bound member matches <paramref name="property"/>.</exception>
-    internal CsvMemberBinding Map(PropertyInfo property, int sequence)
+    internal CsvMemberBinding Map(PropertyInfo property)
     {
         var existing = Find(property);
         if (existing is not null)
@@ -126,7 +125,7 @@ internal sealed class CsvRecordBinding
             return existing;
         }
 
-        var member = new CsvMemberBinding(property, sequence) { Index = GetMaxIndex() + 1 };
+        var member = new CsvMemberBinding(property) { Index = GetMaxIndex() + 1 };
         AddMember(member);
         return member;
     }
