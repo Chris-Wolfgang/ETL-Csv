@@ -166,7 +166,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
     /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of T.")]
-    public T? GetRecord<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
+    public T GetRecord<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
     {
         try
         {
@@ -182,7 +182,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
     /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The type comes from a discriminator mapping, whose maps were registered (pre-built by the builder, or reflectively under the [RequiresUnreferencedCode] direct init-form) before any record is read.")]
-    public object? GetRecord(Type type)
+    public object GetRecord(Type type)
     {
         try
         {

@@ -169,7 +169,7 @@ public sealed class CsvParityConversionTests
     [Fact]
     public async Task A_bool_is_written_as_True_or_False()
     {
-        var text = await CsvParityIo.WriteAsync<FlagRow>(null, new FlagRow { Flag = true }, new FlagRow { Flag = false });
+        var text = await CsvParityIo.WriteAsync(null, new FlagRow { Flag = true }, new FlagRow { Flag = false });
 
         Assert.Equal("Flag\r\nTrue\r\nFalse\r\n", text);
     }
@@ -205,7 +205,7 @@ public sealed class CsvParityConversionTests
     [Fact]
     public async Task An_enum_is_written_by_name()
     {
-        var text = await CsvParityIo.WriteAsync<ShadeRow>(null, new ShadeRow { Color = Shade.Blue });
+        var text = await CsvParityIo.WriteAsync(null, new ShadeRow { Color = Shade.Blue });
 
         Assert.Equal("Color\r\nBlue\r\n", text);
     }
@@ -238,7 +238,7 @@ public sealed class CsvParityConversionTests
     [Fact]
     public async Task A_Guid_is_written_lower_case_with_hyphens()
     {
-        var text = await CsvParityIo.WriteAsync<GuidRow>
+        var text = await CsvParityIo.WriteAsync
         (
             null,
             new GuidRow { Id = new Guid("0F8FAD5B-D9CB-469F-A165-70867728950E") }
@@ -262,7 +262,7 @@ public sealed class CsvParityConversionTests
     [Fact]
     public async Task Null_values_are_written_as_empty_fields()
     {
-        var text = await CsvParityIo.WriteAsync<NullableRow>(null, new NullableRow());
+        var text = await CsvParityIo.WriteAsync(null, new NullableRow());
 
         Assert.Equal("Count,When,Id,Flag,Color,Amount,Note\r\n,,,,,,\r\n", text);
     }
@@ -310,7 +310,7 @@ public sealed class CsvParityConversionTests
     {
         var row = new FormattedRow { Day = new DateTime(2026, 7, 4) };
 
-        var text = await CsvParityIo.WriteAsync<FormattedRow>(null, row);
+        var text = await CsvParityIo.WriteAsync(null, row);
         var read = Assert.Single(await CsvParityIo.ReadAsync<FormattedRow>(text));
 
         Assert.Equal("Day\r\n20260704\r\n", text);
@@ -325,6 +325,11 @@ public sealed class CsvParityConversionTests
         Green = 2,
         Blue = 4,
     }
+
+
+
+    // These rows are bound by the CSV engine through reflection, so accessors no test calls are still used.
+    // ReSharper disable UnusedAutoPropertyAccessor.Global
 
 
 
