@@ -61,6 +61,17 @@ public sealed class CsvDocumentedDefaultsTests
 
 
 
+    [Theory]
+    [InlineData("\rb")]
+    [InlineData("\nb")]
+    [InlineData("|b")]
+    public void A_line_break_or_NewLine_at_the_start_of_a_field_is_quoted(string value)
+    {
+        Assert.True(CsvLoader<PersonRecord>.ShouldQuoteByDefault(value, ",", '"', "|"));
+    }
+
+
+
     [Fact]
     public async Task Unattributed_properties_bind_to_header_columns_by_exact_case_sensitive_name()
     {

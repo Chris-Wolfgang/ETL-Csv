@@ -111,6 +111,7 @@ internal sealed class CsvRecordWriterBinder
 
         if (members.Count == 0)
         {
+            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("No properties are mapped for type '" + type.FullName + "'.", caller: null);
         }
 
@@ -195,6 +196,7 @@ internal sealed class CsvRecordWriterBinder
             return instance => GetValue(property, instance);
         }
 
+        // Stryker disable once String : the parameter's name only shows in a debugger view of the expression
         var record = Expression.Parameter(typeof(object), "record");
         var access = Expression.Property(Expression.Convert(record, property.DeclaringType!), property);
         var getter = Expression.Lambda<Func<object?, object?>>(Expression.Convert(access, typeof(object)), record).Compile();
@@ -217,6 +219,7 @@ internal sealed class CsvRecordWriterBinder
         }
         catch (CsvConversionException)
         {
+            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("The conversion cannot be performed.", caller: null);
         }
     }

@@ -273,6 +273,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         }
         catch (CsvWriteFailure failure)
         {
+            // Stryker disable once Conditional : passing a null inner exception builds the same WriterException as leaving it out
             var exception = failure.InnerException is null
                 ? new WriterException(_csvWriter.Context, failure.Message)
                 : new WriterException(_csvWriter.Context, failure.Message, failure.InnerException);

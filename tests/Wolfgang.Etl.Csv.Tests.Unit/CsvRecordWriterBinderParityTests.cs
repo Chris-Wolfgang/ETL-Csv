@@ -47,6 +47,7 @@ public class CsvRecordWriterBinderParityTests
         ["parser exception from a getter"] = legacy => Run(legacy, new[] { new ThrowsParserException() }),
         ["unwritable type member"] = legacy => Run(legacy, new[] { new WithType { Id = 1, Kind = typeof(int) } }),
         ["indexer"] = legacy => Run(legacy, new[] { new WithIndexer { Id = 1 } }),
+        ["collection member"] = legacy => Run(legacy, new[] { new WithCollection { Id = 1, Values = new List<int> { 1, 2 } } }),
         ["hidden getters"] = legacy => Run(legacy, new[] { new HiddenGetters { Id = 1 } }),
         ["null class record"] = legacy => Run(legacy, new[] { null!, PlainRecords[0] }),
         ["null interface record"] = legacy => Run(legacy, new ISided[] { new Square(3), null! }),
@@ -374,6 +375,17 @@ public class CsvRecordWriterBinderParityTests
     [ExcludeFromCodeCoverage]
     public sealed class Empty
     {
+    }
+
+
+
+    // A written header leaves collection members out, so the library writes only Id.
+    [ExcludeFromCodeCoverage]
+    public sealed class WithCollection
+    {
+        public int Id { get; set; }
+
+        public List<int> Values { get; set; } = new();
     }
 
 
