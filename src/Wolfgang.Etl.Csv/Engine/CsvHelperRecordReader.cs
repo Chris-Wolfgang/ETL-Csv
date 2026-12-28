@@ -21,6 +21,11 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
     private readonly Action<CsvBadDataInfo> _onBadData;
     private readonly Action<CsvReadingExceptionInfo> _onReadingException;
 
+    // The physical line count once the input is exhausted, or -1 while records remain. The parser's
+    // RawRow runs one past the last line on the read that finds the end of input (and one more on each
+    // read after it), so the line count is taken from that first read (#947).
+    private int _endLineNumber = -1;
+
     // The parser raises one exception per failure, first to ReadingExceptionOccurred and then out of
     // the read call; translating it once gives the callback and ErrorPolicy the same CsvDataException.
     private CsvHelperException? _translatedSource;
@@ -60,7 +65,9 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
 
 
     /// <inheritdoc />
-    public int LineNumber => _csvReader.Parser.RawRow + _preambleLineCount;
+    public int LineNumber => _endLineNumber >= 0
+        ? _endLineNumber
+        : _csvReader.Parser.RawRow + _preambleLineCount;
 
 
 
@@ -94,7 +101,13 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader
         try
         {
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            return await _csvReader.ReadAsync().ConfigureAwait(false);
+            var hasRecord = await _csvReader.ReadAsync().ConfigureAwait(false);
+            if (!hasRecord && _endLineNumber < 0)
+            {
+                _endLineNumber = _csvReader.Parser.RawRow - 1 + _preambleLineCount;
+            }
+
+            return hasRecord;
         }
         catch (CsvHelperException ex)
         {
