@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -8,6 +9,8 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <see cref="CsvDataException"/> of kind <see cref="CsvDataErrorKind.Conversion"/> or
 /// <see cref="CsvDataErrorKind.Write"/>.
 /// </summary>
+[SuppressMessage("Design", "RCS1194:Implement exception constructors", Justification = "An internal signal between a converter and the read/write paths; it is always built from the field text and never escapes the library.")]
+[SuppressMessage("Major Code Smell", "S3871:Exception types should be \"public\"", Justification = "Never escapes the library: the read and write paths turn it into a CsvDataException.")]
 internal sealed class CsvConversionException : Exception
 {
     /// <summary>

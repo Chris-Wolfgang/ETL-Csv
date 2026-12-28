@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Binding;
@@ -477,6 +478,11 @@ public class CsvRecordBinderParityTests
 
 
 
+    // These types are shapes the record binder reflects over and constructs; their members and constructors are used by the binder, not by tests.
+    // ReSharper disable ClassCannotBeInstantiated, NotAccessedPositionalProperty.Global, UnusedAutoPropertyAccessor.Global, UnusedAutoPropertyAccessor.Local
+
+
+
     [ExcludeFromCodeCoverage]
     public sealed class Plain
     {
@@ -564,6 +570,7 @@ public class CsvRecordBinderParityTests
 
 
     [ExcludeFromCodeCoverage]
+    [StructLayout(LayoutKind.Auto)]
     public record struct Point
     {
         public int X { get; set; }
@@ -624,7 +631,7 @@ public class CsvRecordBinderParityTests
     {
         private Unconstructible(int seed, string text)
         {
-            Value = seed + (text?.Length ?? 0);
+            Value = seed + text.Length;
         }
 
         public int Value { get; set; }
@@ -779,6 +786,7 @@ public class CsvRecordBinderParityTests
     [ExcludeFromCodeCoverage]
     public sealed class ThrowsParserException
     {
+        [SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "The binder needs an instance property whose setter throws.")]
         public int Id
         {
             get => 0;

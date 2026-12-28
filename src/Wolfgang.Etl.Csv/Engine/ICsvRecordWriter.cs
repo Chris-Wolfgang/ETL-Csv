@@ -9,7 +9,7 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// implementation. A write failure surfaces as the library's <see cref="CsvDataException"/>.
 /// </summary>
 /// <typeparam name="TRecord">The base record type the loader writes.</typeparam>
-internal interface ICsvRecordWriter<TRecord> : IAsyncDisposable
+internal interface ICsvRecordWriter<in TRecord> : IAsyncDisposable
     where TRecord : notnull
 {
     /// <summary>

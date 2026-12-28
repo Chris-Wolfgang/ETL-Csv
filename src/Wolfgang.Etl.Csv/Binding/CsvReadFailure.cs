@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace Wolfgang.Etl.Csv.Binding;
@@ -9,6 +10,9 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// kind and the detail sentence of the message. Where the failure happened (line, column, raw record)
 /// is added by the reader that raises it.
 /// </summary>
+[SuppressMessage("Design", "RCS1194:Implement exception constructors", Justification = "An internal signal built only through its factory methods; the read path turns it into a CsvDataException.")]
+[SuppressMessage("Major Code Smell", "S3871:Exception types should be \"public\"", Justification = "Never escapes the library: the read path turns it into a CsvDataException.")]
+[SuppressMessage("Naming", "S3376:Attribute, EventArgs, and Exception type names should end with the type being extended", Justification = "Named for what it carries, a read failure, rather than for how it travels.")]
 internal sealed class CsvReadFailure : Exception
 {
     private CsvReadFailure(CsvDataErrorKind kind, string detail, Exception? caller, IReadOnlyList<string>? missingHeaders)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using CsvHelper;
 using CsvHelper.Configuration;
@@ -109,12 +110,9 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             _binder.Register(recordBinding);
         }
 
-        foreach (var pair in typeBindings)
+        foreach (var binding in typeBindings.Select(pair => pair.Value).OfType<CsvRecordBinding>())
         {
-            if (pair.Value is not null)
-            {
-                _binder.Register(pair.Value);
-            }
+            _binder.Register(binding);
         }
     }
 
@@ -219,7 +217,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ICsvRecordReader.GetField(int)" />
     public string? GetField(int index) => _csvReader.GetField(index);
 
 

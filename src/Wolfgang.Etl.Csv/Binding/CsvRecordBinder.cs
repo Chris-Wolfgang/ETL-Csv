@@ -178,7 +178,7 @@ internal sealed class CsvRecordBinder
             if (binding.RecordType != type)
             {
                 // The base type's constructor builds a base instance, which cannot be returned as the type.
-                throw new ArgumentException($"Expression of type '{binding.RecordType}' cannot be used for return type '{type}'");
+                throw new ArgumentException($"Expression of type '{binding.RecordType}' cannot be used for return type '{type}'", nameof(type));
             }
 
             return construct;
@@ -412,7 +412,7 @@ internal sealed class CsvRecordBinder
                 Expression.Default(property.PropertyType)
             );
 
-            _indexerAssignments.Add(Expression.Lambda<Action>(Expression.Block(new[] { instance }, assign)));
+            _indexerAssignments.Add(Expression.Lambda<Action>(Expression.Block(new[] { instance }, new Expression[] { assign })));
         }
     }
 
@@ -445,6 +445,7 @@ internal sealed class CsvRecordBinder
     // A value type is its default; a class is created through its first parameterless constructor of any
     // visibility, as the parser's object creator did.
     [RequiresUnreferencedCode("Creates the type through its parameterless constructor.")]
+    [SuppressMessage("Security Hotspot", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Parity with CsvHelper's object creator, which builds records through non-public parameterless constructors.")]
     private static object CreateInstance(Type type)
     {
         if (type.IsValueType)
