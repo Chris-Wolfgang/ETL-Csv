@@ -39,6 +39,13 @@ public class CsvBindingBuilderTests
             typeof(WithIndexer),
             typeof(Coord),
             typeof(AccessorShapes),
+            typeof(ShadowValue),
+            typeof(Holder),
+            typeof(Envelope),
+            typeof(TwoMiddles),
+            typeof(Loop),
+            typeof(Blob),
+            typeof(Deep),
         };
 
         foreach (var type in types)
@@ -240,14 +247,80 @@ public class CsvBindingBuilderTests
 
 
     [Fact]
-    public void A_bound_member_reports_its_type_order_and_access()
+    public void An_attribute_layout_leaves_out_a_collection_no_attribute_names()
+    {
+        var binding = CsvRecordBindings.FromAttributes(typeof(AttributedWithCollection))!;
+
+        Assert.Equal
+        (
+            new[] { "Id" },
+            binding.Members.Select(m => m.Property.Name)
+        );
+    }
+
+
+
+    [Fact]
+    public void Only_a_class_without_a_public_parameterless_constructor_is_built_through_its_constructor()
+    {
+        var types = new[] { typeof(Scalars), typeof(Order), typeof(Coord), typeof(int), typeof(NoPublicConstructor) };
+
+        Assert.Equal
+        (
+            new[] { false, true, false, false, false },
+            types.Select(CsvBindingBuilder.ShouldUseConstructorParameters)
+        );
+    }
+
+
+
+    [Fact]
+    public void The_constructor_with_the_most_parameters_is_chosen()
+    {
+        var constructor = CsvBindingBuilder.GetConstructorWithMostParameters(typeof(ManyConstructors));
+
+        Assert.Equal(2, constructor.GetParameters().Length);
+    }
+
+
+
+    [Fact]
+    public void A_type_without_a_public_constructor_has_no_constructor_to_choose()
+    {
+        _ = Assert.Throws<InvalidOperationException>
+        (
+            () => CsvBindingBuilder.GetConstructorWithMostParameters(typeof(NoPublicConstructor))
+        );
+    }
+
+
+
+    [Fact]
+    public void Members_stay_sorted_by_index_as_they_are_added()
+    {
+        var binding = new CsvRecordBinding(typeof(Address));
+
+        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.City))!) { Index = 5 });
+        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.Street))!) { Index = 1 });
+
+        Assert.Equal
+        (
+            new[] { "Street", "City" },
+            binding.Members.Select(m => m.Name)
+        );
+    }
+
+
+
+    [Fact]
+    public void A_bound_member_reports_its_type_and_access()
     {
         var binding = CsvBindingBuilder.Convention(typeof(AccessorShapes), hasHeaderRecord: true);
 
         Assert.Equal
         (
-            new[] { "ReadOnly|String|0|False|True", "PrivateSet|Int32|1|False|True", "WriteOnly|Int32|2|True|False" },
-            binding.Members.Select(m => $"{m.Name}|{m.Type.Name}|{m.Sequence}|{m.CanRead}|{m.CanWrite}")
+            new[] { "ReadOnly|String|False|True", "PrivateSet|Int32|False|True", "WriteOnly|Int32|True|False" },
+            binding.Members.Select(m => $"{m.Name}|{m.Type.Name}|{m.CanRead}|{m.CanWrite}")
         );
     }
 
@@ -705,5 +778,177 @@ public class CsvBindingBuilderTests
 
         [CsvColumn]
         public List<int> Values { get; set; } = new();
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class AttributedWithCollection
+    {
+        [CsvColumn(Name = "Key")]
+        public string Id { get; set; } = string.Empty;
+
+        public List<int> Tags { get; set; } = new();
+    }
+
+
+
+    // The base property is a value, so a layout that kept it beside the one that hides it would show it.
+    [ExcludeFromCodeCoverage]
+    public class ShadowValueBase
+    {
+        public string Code { get; set; } = string.Empty;
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class ShadowValue : ShadowValueBase
+    {
+        public new int Code { get; set; }
+    }
+
+
+
+    // A nested type with a parameterless constructor binds its properties, not its other constructor.
+    [ExcludeFromCodeCoverage]
+    public class BothConstructors
+    {
+        public BothConstructors()
+        {
+        }
+
+
+
+        public BothConstructors(int a, int b)
+        {
+            A = a;
+            B = b;
+        }
+
+
+
+        public int A { get; set; }
+
+        public int B { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class Holder
+    {
+        public BothConstructors Item { get; set; } = new();
+
+        public string Name { get; set; } = string.Empty;
+    }
+
+
+
+    // Wrap has no columns of its own, only a nested object, and is still bound.
+    [ExcludeFromCodeCoverage]
+    public class Wrap
+    {
+        public Address Inner { get; set; } = new();
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class Envelope
+    {
+        public Wrap Outer { get; set; } = new();
+
+        public string Name { get; set; } = string.Empty;
+    }
+
+
+
+    // The second Middle is bound only if the first one's parents are dropped once it is mapped.
+    [ExcludeFromCodeCoverage]
+    public class TwoMiddles
+    {
+        public Middle First { get; set; } = new();
+
+        public Middle Second { get; set; } = new();
+    }
+
+
+
+    // Hub.Back points back at Loop; it is skipped only while Loop is still among Hub's parents.
+    [ExcludeFromCodeCoverage]
+    public class Loop
+    {
+        public Hub Hub { get; set; } = new();
+
+        public string Name { get; set; } = string.Empty;
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class Hub
+    {
+        public Address Address { get; set; } = new();
+
+        public Loop? Back { get; set; }
+    }
+
+
+
+    // byte[] has a public constructor but no parameterless one; it is still a value, not a nested object.
+    [ExcludeFromCodeCoverage]
+    public record Blob(byte[] Data, string Name);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class ManyConstructors
+    {
+        public ManyConstructors()
+        {
+        }
+
+
+
+        public ManyConstructors(int a, int b)
+        {
+            A = a;
+            B = b;
+        }
+
+
+
+        public ManyConstructors(int a)
+        {
+            A = a;
+        }
+
+
+
+        public int A { get; }
+
+        public int B { get; }
+    }
+
+
+
+    // Middle starts after a column, so the Address inside it is re-indexed from that column too.
+    [ExcludeFromCodeCoverage]
+    public class Deep
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public Middle Inner { get; set; } = new();
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class NoPublicConstructor
+    {
+        private NoPublicConstructor()
+        {
+        }
     }
 }

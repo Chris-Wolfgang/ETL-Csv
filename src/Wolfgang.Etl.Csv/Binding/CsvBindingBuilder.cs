@@ -98,11 +98,9 @@ internal static class CsvBindingBuilder
         // lookup. The PropertyInfo from Type.GetProperties and the one the convention holds differ in
         // ReflectedType for inherited properties, so they are not Equal.
         var membersByKey = binding.Members.ToDictionary(m => MemberKey(m.Property), StringComparer.Ordinal);
-        var sequence = binding.Members.Count;
-
         foreach (var property in properties)
         {
-            ApplyAttributes(binding, membersByKey, property, ref sequence);
+            ApplyAttributes(binding, membersByKey, property);
         }
 
         ValidateNoDuplicateAttributes(type, properties);
@@ -143,8 +141,6 @@ internal static class CsvBindingBuilder
             );
 
         var binding = new CsvRecordBinding(type);
-        var sequence = 0;
-
         foreach (var column in columnMaps)
         {
             if (!properties.TryGetValue(column.PropertyName, out var property))
@@ -156,7 +152,7 @@ internal static class CsvBindingBuilder
                 );
             }
 
-            var member = binding.Map(property, sequence++);
+            var member = binding.Map(property);
             ApplyColumnSettings(member, column.Index, column.Name, column.Optional, column.Format, column.Default);
             binding.MarkConfigured(member);
         }
@@ -271,8 +267,6 @@ internal static class CsvBindingBuilder
             .Select(property => GetDeclaringProperty(recordType, property))
             .ToList();
 
-        var sequence = binding.Members.Count;
-
         foreach (var property in properties)
         {
             var propertyType = property.PropertyType;
@@ -285,7 +279,7 @@ internal static class CsvBindingBuilder
 
             if (kind != CsvConverterKind.None)
             {
-                binding.AddMember(new CsvMemberBinding(property, sequence++) { Index = binding.GetMaxIndex() + 1 });
+                binding.AddMember(new CsvMemberBinding(property) { Index = binding.GetMaxIndex() + 1 });
                 continue;
             }
 
@@ -345,6 +339,7 @@ internal static class CsvBindingBuilder
                 _ = parents.AddLast(recordType);
                 var nested = new CsvRecordBinding(parameterType);
                 MapMembers(nested, hasHeaderRecord, parents, Math.Max(binding.GetMaxIndex(isParameter: true) + 1, indexStart));
+                // Stryker disable once Statement : the record type has no public parameterless constructor, so no parameter can name it again and it is never in the parents a later parameter or property checks; the drop keeps the parents as CsvHelper 33 did
                 Drop(parents, parents.Find(recordType)!);
                 parameterBinding.ReferenceBinding = nested;
             }
@@ -353,6 +348,7 @@ internal static class CsvBindingBuilder
                 _ = parents.AddLast(recordType);
                 var nested = new CsvRecordBinding(parameterType);
                 MapConstructorParameters(nested, hasHeaderRecord, parents, Math.Max(binding.GetMaxIndex(isParameter: true) + 1, indexStart));
+                // Stryker disable once Statement : the record type has no public parameterless constructor, so no parameter can name it again and it is never in the parents a later parameter or property checks; the drop keeps the parents as CsvHelper 33 did
                 Drop(parents, parents.Find(recordType)!);
                 parameterBinding.ConstructorBinding = nested;
             }
@@ -373,8 +369,7 @@ internal static class CsvBindingBuilder
     (
         CsvRecordBinding binding,
         IReadOnlyDictionary<string, CsvMemberBinding> membersByKey,
-        PropertyInfo property,
-        ref int sequence
+        PropertyInfo property
     )
     {
         var key = MemberKey(property);
@@ -398,7 +393,7 @@ internal static class CsvBindingBuilder
 
         var member = membersByKey.TryGetValue(key, out var existing)
             ? existing
-            : binding.Map(property, sequence++);
+            : binding.Map(property);
 
         ApplyColumnSettings(member, column.Index, column.Name, column.Optional, column.Format, column.Default);
         binding.MarkConfigured(member);
@@ -541,15 +536,13 @@ internal static class CsvBindingBuilder
     // Removes the parents from the last back to and including node, which the caller has just added.
     private static void Drop(LinkedList<Type> parents, LinkedListNode<Type> node)
     {
-        while (parents.Count > 0)
+        LinkedListNode<Type> last;
+        do
         {
-            var last = parents.Last;
+            last = parents.Last!;
             parents.RemoveLast();
-            if (last == node)
-            {
-                break;
-            }
         }
+        while (last != node);
     }
 
 

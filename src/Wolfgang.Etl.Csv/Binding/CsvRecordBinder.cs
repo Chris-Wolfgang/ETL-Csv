@@ -101,8 +101,10 @@ internal sealed class CsvRecordBinder
         {
             if (!_creators.TryGetValue(type, out var creator))
             {
+                // Stryker disable once Statement : on net10.0 (the TFM Stryker runs) building the indexer access throws, so no assignment is ever queued; the older TFMs, where it builds, run this
                 _indexerAssignments.Clear();
                 creator = CreateCreator(type);
+                // Stryker disable once Statement : on net10.0 (the TFM Stryker runs) building the indexer access throws, so no assignment is ever queued; the older TFMs, where it builds, run this
                 CheckIndexers();
                 _creators[type] = creator;
             }
@@ -260,6 +262,7 @@ internal sealed class CsvRecordBinder
                 int index;
                 if (_source.HasHeaderRecord)
                 {
+                    // Stryker disable once Boolean : the header check has already failed for a missing column, and polymorphic rows set MissingFieldFound to null, so a column the header lacks reads as -1 whatever the flags say
                     index = _source.GetFieldIndex(parameter.Name, isTryGet: false, isOptional: false);
                     if (index == -1)
                     {
@@ -347,6 +350,7 @@ internal sealed class CsvRecordBinder
         var index = member.Index;
         if (_source.HasHeaderRecord && (member.IsNameSet || !member.IsIndexSet))
         {
+            // Stryker disable once Boolean : the header check has already failed for a missing column, and polymorphic rows set MissingFieldFound to null, so a column the header lacks reads as -1 whatever the flags say
             index = _source.GetFieldIndex(member.Name, isTryGet: false, isOptional: member.Optional);
             if (index == -1 && !member.IsDefaultSet)
             {
@@ -364,10 +368,9 @@ internal sealed class CsvRecordBinder
             return () => Convert(converter, _source.GetField(index), culture, format, typeName);
         }
 
-        // An empty field, or a column the header lacks, takes the default: as is for a string member,
-        // converted (with the member's format) for any other type.
+        // An empty field, or a column the header lacks, takes the default, converted with the member's
+        // format (the string converter hands the text back as is).
         var defaultText = member.Default!;
-        var isString = member.Type == typeof(string);
 
         return () =>
         {
@@ -378,7 +381,7 @@ internal sealed class CsvRecordBinder
                 return Convert(converter, field, culture, format, typeName);
             }
 
-            return isString ? defaultText : Convert(converter, defaultText, culture, format, typeName);
+            return Convert(converter, defaultText, culture, format, typeName);
         };
     }
 
@@ -406,6 +409,7 @@ internal sealed class CsvRecordBinder
     {
         foreach (var property in indexers)
         {
+            // Stryker disable once String : the variable's name only shows in a debugger view of the expression
             var instance = Expression.Variable(instanceType, "instance");
             var assign = Expression.Assign
             (
@@ -413,6 +417,7 @@ internal sealed class CsvRecordBinder
                 Expression.Default(property.PropertyType)
             );
 
+            // Stryker disable once Statement,Initializer : on net10.0 (the TFM Stryker runs) building the indexer access throws, so no assignment is ever queued; the older TFMs, where it builds, run this
             _indexerAssignments.Add(Expression.Lambda<Action>(Expression.Block(new[] { instance }, new List<Expression> { assign })));
         }
     }
@@ -423,6 +428,7 @@ internal sealed class CsvRecordBinder
     {
         foreach (var assignment in _indexerAssignments)
         {
+            // Stryker disable once Statement : on net10.0 (the TFM Stryker runs) building the indexer access throws, so no assignment is ever queued; the older TFMs, where it builds, run this
             assignment.Compile()();
         }
     }

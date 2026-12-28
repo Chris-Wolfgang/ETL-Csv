@@ -21,11 +21,9 @@ internal sealed class CsvMemberBinding
     /// Initializes a new instance of the <see cref="CsvMemberBinding"/> class for <paramref name="property"/>.
     /// </summary>
     /// <param name="property">The bound property.</param>
-    /// <param name="sequence">The order in which the builder created the binding, within its record binding.</param>
-    internal CsvMemberBinding(PropertyInfo property, int sequence)
+    internal CsvMemberBinding(PropertyInfo property)
     {
         Property = property;
-        Sequence = sequence;
     }
 
 
@@ -37,11 +35,6 @@ internal sealed class CsvMemberBinding
 
     /// <summary>Gets the property's type.</summary>
     public Type Type => Property.PropertyType;
-
-
-
-    /// <summary>Gets the order in which the builder created the binding, within its record binding.</summary>
-    public int Sequence { get; }
 
 
 
@@ -67,7 +60,7 @@ internal sealed class CsvMemberBinding
     /// Gets the 0-based column: the explicit index when <see cref="IsIndexSet"/>, else the place the
     /// member was given in its record's layout, which is its column when the file has no header.
     /// </summary>
-    public int Index { get; internal set; } = -1;
+    public int Index { get; internal set; }
 
 
 
