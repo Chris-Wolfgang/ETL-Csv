@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -24,13 +23,8 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     where TRecord : notnull
 {
     // CsvWriter.WriteRecord<T> binds the map from the static T, so writing a mixed file requires
-    // dispatching to the record's runtime type. Cache the open generic method once, and each closed
-    // generic per runtime type so high-volume loads don't re-pay MakeGenericMethod per row.
-    private static readonly MethodInfo WriteRecordMethod =
-        typeof(CsvWriter).GetMethod(nameof(CsvWriter.WriteRecord))!;
-
-    private static readonly ConcurrentDictionary<Type, MethodInfo> WriteRecordByType = new();
-
+    // dispatching to the record's runtime type; CsvWriterRuntimeTypeDispatch caches the closed generic
+    // per runtime type so high-volume loads don't re-pay MakeGenericMethod per row.
     private readonly CsvWriter _csvWriter;
     private readonly CsvDiscriminator<TRecord>? _discriminator;
     private readonly Func<int> _lineBeingWritten;
@@ -160,7 +154,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     [RequiresDynamicCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
     private static void WriteRecordByRuntimeTypeReflective(CsvWriter csvWriter, object item, Type type)
     {
-        var method = WriteRecordByType.GetOrAdd(type, static t => WriteRecordMethod.MakeGenericMethod(t));
+        var method = CsvWriterRuntimeTypeDispatch.WriteRecordFor(type);
 
         try
         {
