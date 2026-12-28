@@ -289,6 +289,7 @@ internal abstract class CsvValueConverter
 
 
     private static IFormatProvider DateTimeProvider(CultureInfo culture) =>
+        // Stryker disable once NullCoalescing : parsing with a culture looks up the same DateTimeFormatInfo the culture hands back here, so either provider parses alike
         (IFormatProvider?)culture.GetFormat(typeof(DateTimeFormatInfo)) ?? culture;
 
 
@@ -302,6 +303,7 @@ internal abstract class CsvValueConverter
 
 
 
+        // Stryker disable once Block : each converter is built once into the shared cache, so Stryker's reused test process never rebuilds one with the mutant active; every read case runs this constructor's converter
         public Parsed(Parser parse, bool failWithText = true)
         {
             _parse = parse;
@@ -336,6 +338,7 @@ internal abstract class CsvValueConverter
         // "R" unless the runtime's "R" text for double.MaxValue does not parse back (old frameworks).
         private static readonly Lazy<string> DefaultFormat = new
         (
+            // Stryker disable once String,Conditional : on net7.0+ (the TFM Stryker runs) "R" and the general format both write the shortest text that round-trips, so the fallback and its format strings only change anything on the older TFMs, where the write parity cases cover them
             static () => double.TryParse(double.MaxValue.ToString("R", CultureInfo.CurrentCulture), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out _) ? "R" : "G17"
         );
 
@@ -361,6 +364,7 @@ internal abstract class CsvValueConverter
         // "R" unless the runtime's "R" text for float.MaxValue does not parse back (old frameworks).
         private static readonly Lazy<string> DefaultFormat = new
         (
+            // Stryker disable once String,Conditional : on net7.0+ (the TFM Stryker runs) "R" and the general format both write the shortest text that round-trips, so the fallback and its format strings only change anything on the older TFMs, where the write parity cases cover them
             static () => float.TryParse(float.MaxValue.ToString("R", CultureInfo.CurrentCulture), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out _) ? "R" : "G9"
         );
 
@@ -390,6 +394,7 @@ internal abstract class CsvValueConverter
 
 
 
+        // Stryker disable once String : BigInteger has no shorter form; "R" and the empty format both write every digit
         public override string ToText(object? value, CultureInfo culture, string? format) =>
             value is BigInteger number && format is null
                 ? number.ToString("R", culture)
@@ -432,6 +437,7 @@ internal abstract class CsvValueConverter
                 return base.ToText(value, culture, format);
             }
 
+            // Stryker disable once Arithmetic : the capacity is only a size hint; the text is the same at any capacity
             var builder = new StringBuilder("0x", 2 + (bytes.Length * 2));
             foreach (var b in bytes)
             {

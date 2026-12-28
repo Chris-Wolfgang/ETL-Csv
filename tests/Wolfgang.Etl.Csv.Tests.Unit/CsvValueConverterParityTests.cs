@@ -159,6 +159,30 @@ public class CsvValueConverterParityTests
 
 
     [Fact]
+    public void A_value_with_no_text_writes_as_an_empty_field()
+    {
+        var converter = CsvValueConverter.For(typeof(object));
+
+        Assert.Equal(string.Empty, converter.ToText(new NoText(), CultureInfo.InvariantCulture, format: null));
+    }
+
+
+
+    [Fact]
+    public void A_failed_conversion_carries_the_text_and_CsvHelper_message()
+    {
+        var exception = new CsvConversionException("12a");
+
+        Assert.Equal
+        (
+            "12a|The conversion cannot be performed.",
+            $"{exception.Text}|{exception.Message}"
+        );
+    }
+
+
+
+    [Fact]
     public void Each_type_has_one_shared_converter()
     {
         Assert.Same(CsvValueConverter.For(typeof(Shade?)), CsvValueConverter.For(typeof(Shade?)));
@@ -298,5 +322,13 @@ public class CsvValueConverterParityTests
     public sealed class Payload
     {
         public override string ToString() => "payload";
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class NoText
+    {
+        public override string? ToString() => null;
     }
 }

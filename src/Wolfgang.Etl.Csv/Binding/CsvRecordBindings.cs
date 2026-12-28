@@ -38,6 +38,7 @@ internal static class CsvRecordBindings
     [RequiresUnreferencedCode("Reflects over the public properties of the record type and of the types of its properties.")]
     public static CsvRecordBinding? FromAttributes([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type)
     {
+        // Stryker disable once Block : without the fast path GetOrAdd still hands back the cached binding; the lookup only saves building one to throw away
         if (AttributeCache.TryGetValue(type, out var cached))
         {
             return cached;
