@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Wolfgang.Etl.Csv.Binding;
@@ -401,6 +402,11 @@ public class CsvBindingBuilderTests
 
 
 
+    // These types are shapes the binding builder reflects over; their members are read by the builder, not by tests.
+    // ReSharper disable NotAccessedPositionalProperty.Global, UnusedAutoPropertyAccessor.Global, UnusedAutoPropertyAccessor.Local
+
+
+
     [ExcludeFromCodeCoverage]
     public class Scalars
     {
@@ -564,6 +570,7 @@ public class CsvBindingBuilderTests
 
 
     [ExcludeFromCodeCoverage]
+    [StructLayout(LayoutKind.Auto)]
     public record struct Coord
     {
         public int X { get; set; }
@@ -607,10 +614,13 @@ public class CsvBindingBuilderTests
 
         public int PrivateSet { get; private set; }
 
+        // A write-only property is the shape under test: the builder must skip it.
+#pragma warning disable S2376
         public int WriteOnly
         {
             set => _writeOnly = value;
         }
+#pragma warning restore S2376
 
         public int Peek() => _writeOnly;
     }

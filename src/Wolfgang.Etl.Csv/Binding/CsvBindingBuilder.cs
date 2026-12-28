@@ -266,15 +266,10 @@ internal static class CsvBindingBuilder
     private static void MapMembers(CsvRecordBinding binding, bool hasHeaderRecord, LinkedList<Type> parents, int indexStart)
     {
         var recordType = binding.RecordType;
-        var properties = new List<PropertyInfo>();
-
-        foreach (var property in GetUniqueProperties(recordType))
-        {
-            if (!properties.Any(p => string.Equals(p.Name, property.Name, StringComparison.Ordinal)))
-            {
-                properties.Add(GetDeclaringProperty(recordType, property));
-            }
-        }
+        // GetUniqueProperties already keeps one property per name, most-derived first.
+        var properties = GetUniqueProperties(recordType)
+            .Select(property => GetDeclaringProperty(recordType, property))
+            .ToList();
 
         var sequence = binding.Members.Count;
 
@@ -510,13 +505,12 @@ internal static class CsvBindingBuilder
 
         for (var current = type; current is not null; current = current.BaseType)
         {
-            foreach (var property in current.GetProperties(PublicInstance | BindingFlags.DeclaredOnly))
+            foreach (var property in current
+                .GetProperties(PublicInstance | BindingFlags.DeclaredOnly)
+                .Where(property => !byName.ContainsKey(property.Name)))
             {
-                if (!byName.ContainsKey(property.Name))
-                {
-                    byName.Add(property.Name, property);
-                    order.Add(property);
-                }
+                byName.Add(property.Name, property);
+                order.Add(property);
             }
         }
 
