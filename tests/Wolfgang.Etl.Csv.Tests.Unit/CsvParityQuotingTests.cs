@@ -209,7 +209,7 @@ public sealed class CsvParityQuotingTests
     [Fact]
     public async Task The_loader_ends_the_last_record_with_a_line_ending()
     {
-        var text = await CsvParityIo.WriteAsync<TextRow>(null, new TextRow { Text = "a", Tail = "1" });
+        var text = await CsvParityIo.WriteAsync(null, new TextRow { Text = "a", Tail = "1" });
 
         Assert.EndsWith("a,1\r\n", text, StringComparison.Ordinal);
     }
