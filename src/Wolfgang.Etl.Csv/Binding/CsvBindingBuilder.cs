@@ -175,9 +175,10 @@ internal static class CsvBindingBuilder
     /// </remarks>
     public static string? FindDuplicateColumn(IReadOnlyList<CsvColumnMap> columnMaps)
     {
+        // HashSet<T> takes no capacity with a comparer on net462 or netstandard2.0, so only the dictionaries are pre-sized.
         var seenProperties = new HashSet<string>(StringComparer.Ordinal);
-        var seenIndices = new Dictionary<int, string>();
-        var seenNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        var seenIndices = new Dictionary<int, string>(columnMaps.Count);
+        var seenNames = new Dictionary<string, string>(columnMaps.Count, StringComparer.Ordinal);
 
         foreach (var col in columnMaps)
         {
