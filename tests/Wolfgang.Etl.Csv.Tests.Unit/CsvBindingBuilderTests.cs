@@ -45,6 +45,7 @@ public class CsvBindingBuilderTests
             typeof(TwoMiddles),
             typeof(Loop),
             typeof(Blob),
+            typeof(Deep),
         };
 
         foreach (var type in types)
@@ -289,6 +290,23 @@ public class CsvBindingBuilderTests
         _ = Assert.Throws<InvalidOperationException>
         (
             () => CsvBindingBuilder.GetConstructorWithMostParameters(typeof(NoPublicConstructor))
+        );
+    }
+
+
+
+    [Fact]
+    public void Members_stay_sorted_by_index_as_they_are_added()
+    {
+        var binding = new CsvRecordBinding(typeof(Address));
+
+        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.City))!) { Index = 5 });
+        binding.AddMember(new CsvMemberBinding(typeof(Address).GetProperty(nameof(Address.Street))!) { Index = 1 });
+
+        Assert.Equal
+        (
+            new[] { "Street", "City" },
+            binding.Members.Select(m => m.Name)
         );
     }
 
@@ -911,6 +929,17 @@ public class CsvBindingBuilderTests
         public int A { get; }
 
         public int B { get; }
+    }
+
+
+
+    // Middle starts after a column, so the Address inside it is re-indexed from that column too.
+    [ExcludeFromCodeCoverage]
+    public class Deep
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public Middle Inner { get; set; } = new();
     }
 
 
