@@ -223,6 +223,11 @@ public sealed class CsvParityHeaderTests
 
 
 
+    // These rows are bound by the CSV engine through reflection, so accessors no test calls are still used.
+    // ReSharper disable UnusedAutoPropertyAccessor.Global
+
+
+
     [ExcludeFromCodeCoverage]
     public sealed record Row
     {
