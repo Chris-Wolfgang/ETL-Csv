@@ -43,7 +43,7 @@ public sealed class CsvSchema
 
         // Fail where the schema is made (Build() / For<T>()), not at the first MoveNextAsync of the
         // component that uses it (#562).
-        var duplicate = CsvClassMapFactory.FindDuplicateColumn(columns);
+        var duplicate = Binding.CsvBindingBuilder.FindDuplicateColumn(columns);
 
         if (duplicate is not null)
         {
