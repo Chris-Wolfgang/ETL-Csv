@@ -107,37 +107,6 @@ internal static class CsvRecordBindings
 
 
     /// <summary>
-    /// Returns whether a layout the run may use binds a collection-typed member or constructor parameter:
-    /// the record shapes that were bound through the parser's own class maps until the library's binder
-    /// read and wrote collections. No run consults it any more; it goes with that fallback.
-    /// </summary>
-    /// <param name="recordType">The record type.</param>
-    /// <param name="recordBinding">Its layout, or <see langword="null"/> when it binds by convention.</param>
-    /// <param name="typeBindings">The discriminator types and their layouts.</param>
-    /// <param name="hasHeaderRecord">Whether the file has a header record.</param>
-    /// <returns><see langword="true"/> when a layout binds a collection.</returns>
-    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record types.")]
-    public static bool NeedsParserBinding
-    (
-        Type recordType,
-        CsvRecordBinding? recordBinding,
-        IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>> typeBindings,
-        bool hasHeaderRecord
-    )
-    {
-        if (BindsCollection(recordType, recordBinding, hasHeaderRecord))
-        {
-            return true;
-        }
-
-        // A discriminator type without a layout of its own binds by its convention or through a registered
-        // base type's layout, and every registered layout is checked here.
-        return typeBindings.Any(pair => BindsCollection(pair.Key, pair.Value, hasHeaderRecord));
-    }
-
-
-
-    /// <summary>
     /// Returns whether records of <paramref name="type"/> are written as dictionaries or dynamic objects
     /// (by their own keys) rather than through a layout.
     /// </summary>
@@ -175,41 +144,6 @@ internal static class CsvRecordBindings
             throw new ArgumentException(duplicate, nameof(columnMaps));
         }
     }
-
-
-
-    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type.")]
-    private static bool BindsCollection(Type type, CsvRecordBinding? binding, bool hasHeaderRecord)
-    {
-        if (binding is null)
-        {
-            try
-            {
-                binding = CsvBindingBuilder.Convention(type, hasHeaderRecord);
-            }
-#pragma warning disable CA1031 // a type the convention rejects fails the same way when the run binds it
-            catch (Exception)
-#pragma warning restore CA1031
-            {
-                return false;
-            }
-        }
-
-        return BindsCollection(binding);
-    }
-
-
-
-    // Stryker disable once Logical : a constructor parameter with a reference or constructor binding never has a collection type, so splitting its first condition differently gives the same result
-    private static bool BindsCollection(CsvRecordBinding binding) =>
-        binding.Members.Any(m => CsvConverterKinds.Of(m.Type) == CsvConverterKind.Collection)
-        || binding.References.Any(r => BindsCollection(r.Binding))
-        || binding.Parameters.Any
-        (
-            p => (p.ReferenceBinding is null && p.ConstructorBinding is null && CsvConverterKinds.Of(p.Parameter.ParameterType) == CsvConverterKind.Collection)
-              || (p.ReferenceBinding is not null && BindsCollection(p.ReferenceBinding))
-              || (p.ConstructorBinding is not null && BindsCollection(p.ConstructorBinding))
-        );
 
 
 
