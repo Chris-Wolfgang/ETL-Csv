@@ -569,19 +569,12 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    // Registers the run's layouts with the library's binder (#931), or, for the few record shapes it does
-    // not bind (see CsvRecordBindings.NeedsParserBinding), registers CsvHelper class maps instead.
+    // Registers the run's layouts with the library's binder (#931), which binds every record shape.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and the layouts reflect only public properties.")]
     private void RegisterLayouts(CsvHelperRecordReader recordReader, IReadOnlyList<CsvColumnMap>? columns)
     {
         var recordBinding = CsvRecordBindings.For(typeof(TRecord), columns);
         var typeBindings = Discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>();
-
-        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, HasHeaderRecord))
-        {
-            recordReader.RegisterRecordMaps(columns, Discriminator);
-            return;
-        }
 
         recordReader.RegisterBindings(recordBinding, typeBindings);
     }

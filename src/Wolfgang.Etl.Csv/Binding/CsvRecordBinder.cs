@@ -95,6 +95,7 @@ internal sealed class CsvRecordBinder
     /// <returns>The record.</returns>
     /// <exception cref="CsvReadFailure">The record could not be bound.</exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members and parameters at run time.")]
     public object? Read(Type type, bool asObject)
     {
         try
@@ -167,7 +168,7 @@ internal sealed class CsvRecordBinder
             {
                 FindMissingHeaders(parameter.ReferenceBinding, missing);
             }
-            else if (_source.GetFieldIndex(parameter.Name, isTryGet: true, isOptional: false) == -1)
+            else if (_source.GetFieldIndex(parameter.Name, 0, isTryGet: true, isOptional: false) == -1)
             {
                 missing.Add(parameter.Name);
             }
@@ -175,7 +176,7 @@ internal sealed class CsvRecordBinder
 
         foreach (var member in binding.Members)
         {
-            if (member.CanRead && (!member.IsIndexSet || member.IsNameSet) && !member.Optional && _source.GetFieldIndex(member.Name, isTryGet: true, isOptional: false) == -1)
+            if (member.CanRead && (!member.IsIndexSet || member.IsNameSet) && !member.Optional && _source.GetFieldIndex(member.Name, 0, isTryGet: true, isOptional: false) == -1)
             {
                 missing.Add(member.Name);
             }
@@ -194,6 +195,7 @@ internal sealed class CsvRecordBinder
 
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
     [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "The message must match CsvHelper's word for word (the parity suite checks it); a parameter name would append \"(Parameter 'type')\".")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members and parameters at run time.")]
     private Func<object?> CreateCreator(Type type)
     {
         if (type.IsPrimitive)
@@ -250,6 +252,7 @@ internal sealed class CsvRecordBinder
     // parameter whose column the header lacks has no argument, which fails like a constructor call with
     // too few arguments.
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the bound types.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members and parameters at run time.")]
     private Func<object?> PlanConstruction(CsvRecordBinding binding)
     {
         var arguments = PlanArguments(binding, out var argumentTypes);
@@ -274,6 +277,7 @@ internal sealed class CsvRecordBinder
 
 
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the bound types.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed parameters at run time.")]
     private List<Func<object?>> PlanArguments(CsvRecordBinding binding, out List<Type> argumentTypes)
     {
         var arguments = new List<Func<object?>>();
@@ -299,7 +303,7 @@ internal sealed class CsvRecordBinder
                 if (_source.HasHeaderRecord)
                 {
                     // Stryker disable once Boolean : the header check has already failed for a missing column, and polymorphic rows set MissingFieldFound to null, so a column the header lacks reads as -1 whatever the flags say
-                    index = _source.GetFieldIndex(parameter.Name, isTryGet: false, isOptional: false);
+                    index = _source.GetFieldIndex(parameter.Name, 0, isTryGet: false, isOptional: false);
                     if (index == -1)
                     {
                         continue;
@@ -310,9 +314,20 @@ internal sealed class CsvRecordBinder
                     index = parameter.Index;
                 }
 
-                var converter = CsvValueConverter.For(parameterType);
                 var culture = parameter.PinCulture(_source.Culture);
-                arguments.Add(() => Convert(converter, _source.GetField(index), culture, format: null, StringTypeName));
+
+                if (CsvConverterKinds.Of(parameterType) == CsvConverterKind.Collection)
+                {
+                    // The parser gave a parameter's converter no member, so it reports as String.
+                    var collection = CsvCollectionConverter.For(parameterType);
+                    var field = new CsvCollectionField(memberType: null, parameter.Name, parameter.Index, _source.HasHeaderRecord, culture, format: null, StringTypeName);
+                    arguments.Add(() => collection.Read(field, _source, _source.GetField(index)));
+                }
+                else
+                {
+                    var converter = CsvValueConverter.For(parameterType);
+                    arguments.Add(() => Convert(converter, _source.GetField(index), culture, format: null, StringTypeName));
+                }
             }
 
             argumentTypes.Add(parameterType);
@@ -324,6 +339,7 @@ internal sealed class CsvRecordBinder
 
 
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the bound types.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members and parameters at run time.")]
     private List<Action<object>> PlanAssignments(CsvRecordBinding binding, out List<PropertyInfo> indexers)
     {
         var assignments = new List<Action<object>>();
@@ -376,6 +392,8 @@ internal sealed class CsvRecordBinder
 
     // How a member is read, or null when the read leaves it alone: not settable, or matched by name to a
     // column the header lacks and with no default.
+    [RequiresUnreferencedCode("Creates the collection types of collection-typed members at run time.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members at run time.")]
     private Func<object?>? PlanValue(CsvMemberBinding member)
     {
         if (!member.CanRead)
@@ -387,21 +405,18 @@ internal sealed class CsvRecordBinder
         if (_source.HasHeaderRecord && (member.IsNameSet || !member.IsIndexSet))
         {
             // Stryker disable once Boolean : the header check has already failed for a missing column, and polymorphic rows set MissingFieldFound to null, so a column the header lacks reads as -1 whatever the flags say
-            index = _source.GetFieldIndex(member.Name, isTryGet: false, isOptional: member.Optional);
+            index = _source.GetFieldIndex(member.Name, 0, isTryGet: false, isOptional: member.Optional);
             if (index == -1 && !member.IsDefaultSet)
             {
                 return null;
             }
         }
 
-        var converter = CsvValueConverter.For(member.Type);
-        var culture = member.PinCulture(_source.Culture);
-        var format = member.Format;
-        var typeName = member.Type.Name;
+        var convert = PlanConversion(member);
 
         if (!member.IsDefaultSet)
         {
-            return () => Convert(converter, _source.GetField(index), culture, format, typeName);
+            return () => convert(_source.GetField(index));
         }
 
         // An empty field, or a column the header lacks, takes the default, converted with the member's
@@ -414,11 +429,36 @@ internal sealed class CsvRecordBinder
 
             if ((field ?? string.Empty).Length != 0)
             {
-                return Convert(converter, field, culture, format, typeName);
+                return convert(field);
             }
 
-            return Convert(converter, defaultText, culture, format, typeName);
+            return convert(defaultText);
         };
+    }
+
+
+
+    // How the member's field converts. A collection-typed member reads its own run of fields, starting
+    // from its place in the layout (not the header column its name matched), and sees the field only to
+    // report a failure.
+    [RequiresUnreferencedCode("Creates the collection types of collection-typed members at run time.")]
+    [RequiresDynamicCode("Creates the collection types of collection-typed members at run time.")]
+    private Func<string?, object?> PlanConversion(CsvMemberBinding member)
+    {
+        var culture = member.PinCulture(_source.Culture);
+        var format = member.Format;
+        var typeName = member.Type.Name;
+
+        if (CsvConverterKinds.Of(member.Type) == CsvConverterKind.Collection)
+        {
+            var collection = CsvCollectionConverter.For(member.Type);
+            var byName = member.IsNameSet || (_source.HasHeaderRecord && !member.IsIndexSet);
+            var field = new CsvCollectionField(member.Type, member.Name, member.Index, byName, culture, format, typeName);
+            return text => collection.Read(field, _source, text);
+        }
+
+        var converter = CsvValueConverter.For(member.Type);
+        return text => Convert(converter, text, culture, format, typeName);
     }
 
 
@@ -489,7 +529,7 @@ internal sealed class CsvRecordBinder
     // visibility, as the parser's object creator did.
     [RequiresUnreferencedCode("Creates the type through its parameterless constructor.")]
     [SuppressMessage("Security Hotspot", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Parity with CsvHelper's object creator, which builds records through non-public parameterless constructors.")]
-    private static object CreateInstance(Type type)
+    internal static object CreateInstance(Type type)
     {
         if (type.IsValueType)
         {

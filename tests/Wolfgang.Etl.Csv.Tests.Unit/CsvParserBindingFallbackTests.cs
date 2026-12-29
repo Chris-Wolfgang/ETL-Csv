@@ -10,8 +10,8 @@ using Xunit;
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 // Record shapes CsvHelper used to bind for the library (#931): layouts with collection-typed members,
-// which it still binds, and rows read as object (dynamic rows) and dictionary or dynamic records written,
-// which the library's binder now binds. These tests pin that those runs keep working end to end.
+// rows read as object (dynamic rows) and dictionary or dynamic records written, all of which the library's
+// binder now binds. These tests pin that those runs keep working end to end.
 public class CsvParserBindingFallbackTests
 {
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);

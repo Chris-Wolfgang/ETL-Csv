@@ -34,8 +34,8 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     private readonly CultureInfo _culture;
     private readonly CsvRecordWriterBinder _binder;
 
-    // Set when the run writes through CsvHelper's class maps instead of the library's binder (#931): only
-    // for the record shapes the binder does not cover (see CsvRecordBindings.NeedsParserBinding).
+    // Set when the run writes through CsvHelper's class maps instead of the library's binder (#931). No run
+    // does since the binder covers every record shape; the parity tests still register the maps to compare.
     private bool _parserBinding;
 
 
@@ -94,7 +94,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
     /// <summary>
     /// Registers CsvHelper class maps for the run instead, so CsvHelper writes the records: only for the
-    /// record shapes the library's binder does not cover (see <see cref="CsvRecordBindings.NeedsParserBinding"/>).
+    /// parity tests, which compare CsvHelper's output with the library's binder; no run registers them.
     /// </summary>
     /// <param name="columns">The record type's column maps, or <see langword="null"/>.</param>
     /// <param name="discriminator">The discriminator, when rows are written from different concrete types.</param>
