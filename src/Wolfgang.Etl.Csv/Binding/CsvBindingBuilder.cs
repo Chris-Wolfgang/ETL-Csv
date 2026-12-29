@@ -187,12 +187,12 @@ internal static class CsvBindingBuilder
                 return $"Duplicate column map for property '{col.PropertyName}'.";
             }
 
-            if (col.Index >= 0 && seenIndices.TryGetValue(col.Index, out var firstProperty))
+            if (col.Index != CsvColumnMap.IndexNotSet && seenIndices.TryGetValue(col.Index, out var firstProperty))
             {
                 return $"Duplicate column index {col.Index} on property '{col.PropertyName}' (already bound by '{firstProperty}').";
             }
 
-            if (col.Index >= 0)
+            if (col.Index != CsvColumnMap.IndexNotSet)
             {
                 seenIndices.Add(col.Index, col.PropertyName);
             }
@@ -386,7 +386,7 @@ internal static class CsvBindingBuilder
             return;
         }
 
-        var column = property.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+        var column = CsvColumnAttribute.Read(property);
         if (column is null)
         {
             return;
@@ -414,7 +414,7 @@ internal static class CsvBindingBuilder
         string? defaultValue
     )
     {
-        if (index >= 0)
+        if (index != CsvColumnMap.IndexNotSet)
         {
             member.Index = index;
             member.IsIndexSet = true;
@@ -456,13 +456,13 @@ internal static class CsvBindingBuilder
                 continue;
             }
 
-            var column = property.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+            var column = CsvColumnAttribute.Read(property);
             if (column is null)
             {
                 continue;
             }
 
-            if (column.Index >= 0)
+            if (column.Index != CsvColumnMap.IndexNotSet)
             {
                 if (seenIndices.TryGetValue(column.Index, out var first))
                 {

@@ -156,7 +156,7 @@ internal sealed class CsvExtractorBuilder<[DynamicallyAccessedMembers(Dynamicall
     (
         Expression<Func<T, TProperty>> selector,
         string? name = null,
-        int index = -1,
+        int index = CsvColumnMap.IndexNotSet,
         string? format = null,
         bool optional = false,
         string? @default = null
