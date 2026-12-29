@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wolfgang.Etl.Abstractions;
+using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Engine;
 
 namespace Wolfgang.Etl.Csv;
@@ -561,13 +562,28 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 #pragma warning restore CS0618
         );
 
-        recordReader.RegisterRecordMaps
-        (
-            _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null),
-            Discriminator
-        );
+        RegisterLayouts(recordReader, _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null));
 
         return recordReader;
+    }
+
+
+
+    // Registers the run's layouts with the library's binder (#931), or, for the few record shapes it does
+    // not bind (see CsvRecordBindings.NeedsParserBinding), registers CsvHelper class maps instead.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and the layouts reflect only public properties.")]
+    private void RegisterLayouts(CsvHelperRecordReader recordReader, IReadOnlyList<CsvColumnMap>? columns)
+    {
+        var recordBinding = CsvRecordBindings.For(typeof(TRecord), columns);
+        var typeBindings = Discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>();
+
+        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, HasHeaderRecord))
+        {
+            recordReader.RegisterRecordMaps(columns, Discriminator);
+            return;
+        }
+
+        recordReader.RegisterBindings(recordBinding, typeBindings);
     }
 
 
