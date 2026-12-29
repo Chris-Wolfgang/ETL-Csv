@@ -1,20 +1,16 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using CsvHelper;
-using CsvHelper.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wolfgang.Etl.Abstractions;
+using Wolfgang.Etl.Csv.Engine;
 
 namespace Wolfgang.Etl.Csv;
 
@@ -41,14 +37,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     where TRecord : notnull
 {
     private static readonly string OperationName = $"CSV loading of {typeof(TRecord).Name}";
-
-    // CsvWriter.WriteRecord<T> binds the map from the static T, so writing a mixed file requires
-    // dispatching to the record's runtime type. Cache the open generic method once, and each closed
-    // generic per runtime type so high-volume loads don't re-pay MakeGenericMethod per row.
-    private static readonly MethodInfo WriteRecordMethod =
-        typeof(CsvWriter).GetMethod(nameof(CsvWriter.WriteRecord))!;
-
-    private static readonly ConcurrentDictionary<Type, MethodInfo> WriteRecordByType = new();
 
     private readonly StreamWriter _writer;
     private readonly ILogger _logger;
@@ -412,18 +400,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    private CsvConfiguration BuildConfiguration()
+    private CsvHelperRecordWriter<TRecord> CreateRecordWriter()
     {
-        var configuration = new CsvConfiguration(_culture ?? CultureInfo.CurrentCulture)
-        {
-            Delimiter = Delimiter,
-            Escape = Escape,
-            Encoding = Encoding,
-            NewLine = NewLine,
-            Quote = Quote,
-            TrimOptions = TrimOptions.ToCsvHelper(),
-        };
-
         // ShouldQuote sees every field's final text (header names included) just before it is
         // written, so it is where the loader counts the line breaks inside fields: a quoted field
         // holding a line break makes its row span several physical lines (#814).
@@ -431,15 +409,34 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         var delimiter = Delimiter;
         var quote = Quote;
         var newLine = NewLine;
-        configuration.ShouldQuote = args =>
-        {
-            _pendingFieldLineBreaks += CountLineBreaks(args.Field);
-            return callerShouldQuote is null
-                ? ShouldQuoteByDefault(args.Field, delimiter, quote, newLine)
-                : callerShouldQuote(new CsvShouldQuoteContext(args.Field, args.FieldType));
-        };
 
-        return configuration;
+        var settings = new CsvWriteSettings
+        (
+            _culture ?? CultureInfo.CurrentCulture,
+            Delimiter,
+            Escape,
+            Encoding,
+            NewLine,
+            Quote,
+            TrimOptions,
+            (field, fieldType) =>
+            {
+                _pendingFieldLineBreaks += CountLineBreaks(field);
+                return callerShouldQuote is null
+                    ? ShouldQuoteByDefault(field, delimiter, quote, newLine)
+                    : callerShouldQuote(new CsvShouldQuoteContext(field, fieldType));
+            }
+        );
+
+        return new CsvHelperRecordWriter<TRecord>
+        (
+            _writer,
+            settings,
+            LeaveOpen,
+            _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null),
+            Discriminator,
+            () => _currentLineNumber + 1
+        );
     }
 
 
@@ -460,17 +457,15 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         // `await using var` doesn't compose with ConfigureAwait(false), so the disposal is split
         // out explicitly: the continuation never captures the caller's SynchronizationContext
         // (real deadlock risk on net462/netstandard targets with sync-over-async consumers).
-        var csvWriter = new CsvWriter(_writer, BuildConfiguration(), LeaveOpen);
+        var recordWriter = CreateRecordWriter();
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await using var csvWriterDisposal = csvWriter.ConfigureAwait(false);
-
-        RegisterRecordMap(csvWriter.Context);
+        await using var recordWriterDisposal = recordWriter.ConfigureAwait(false);
 
         // A token that is already cancelled must write no header and pull nothing (LoaderBase contract).
         token.ThrowIfCancellationRequested();
 
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await WriteHeaderIfNeededAsync(csvWriter).ConfigureAwait(false);
+        await WriteHeaderIfNeededAsync(recordWriter).ConfigureAwait(false);
 
         // Manual enumeration (not `await foreach`) so MaximumItemCount is tested BEFORE the next item
         // is pulled — a one-shot upstream must not lose an item the loader would discard.
@@ -488,7 +483,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
                 }
 
                 // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-                var written = await TryWriteRecordAsync(csvWriter, enumerator.Current).ConfigureAwait(false);
+                var written = await TryWriteRecordAsync(recordWriter, enumerator.Current).ConfigureAwait(false);
                 if (written)
                 {
                     IncrementCurrentItemCount();
@@ -501,8 +496,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             await enumerator.DisposeAsync();
         }
 
-        // Stryker disable once Statement,Boolean : disposing the CsvWriter just after this flushes it anyway; ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await csvWriter.FlushAsync().ConfigureAwait(false);
+        // Stryker disable once Statement,Boolean : disposing the record writer just after this flushes it anyway; ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await recordWriter.FlushAsync().ConfigureAwait(false);
 
         CsvLogMessages.LoadingCompleted(_logger, CurrentItemCount, CurrentSkippedItemCount, null);
     }
@@ -541,7 +536,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     // Validates, then writes a record. Returns false (the caller skips it, not counting it as loaded)
     // when validation drops it under Skip, or when a discriminator can't map its runtime type under Skip.
-    private async Task<bool> TryWriteRecordAsync(CsvWriter csvWriter, TRecord item)
+    private async Task<bool> TryWriteRecordAsync(ICsvRecordWriter<TRecord> recordWriter, TRecord item)
     {
         if (!PassesValidationGate(item))
         {
@@ -558,7 +553,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         }
 
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await WriteRecordAsync(csvWriter, item, writeAsBase).ConfigureAwait(false);
+        await WriteRecordAsync(recordWriter, item, writeAsBase).ConfigureAwait(false);
         return true;
     }
 
@@ -592,7 +587,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    private async Task WriteRecordAsync(CsvWriter csvWriter, TRecord item, bool writeAsBase)
+    private async Task WriteRecordAsync(ICsvRecordWriter<TRecord> recordWriter, TRecord item, bool writeAsBase)
     {
         // Dry run: skip the physical write; counters, progress, and logging still fire.
         if (IsDryRun)
@@ -600,25 +595,17 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return;
         }
 
-        try
+        if (writeAsBase)
         {
-            if (writeAsBase)
-            {
-                csvWriter.WriteRecord(item);
-            }
-            else
-            {
-                WriteRecordByRuntimeType(csvWriter, item);
-            }
+            recordWriter.WriteRecord(item);
+        }
+        else
+        {
+            recordWriter.WriteRecordAsRuntimeType(item);
+        }
 
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            await csvWriter.NextRecordAsync().ConfigureAwait(false);
-        }
-        catch (CsvHelperException ex)
-        {
-            // The caller sees the library's exception, never the parser's (#797).
-            throw CsvParserErrors.FromWrite(ex, _currentLineNumber + 1);
-        }
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await recordWriter.NextRecordAsync().ConfigureAwait(false);
 
         UpdateLineNumber();
     }
@@ -665,7 +652,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    private async Task WriteHeaderIfNeededAsync(CsvWriter csvWriter)
+    private async Task WriteHeaderIfNeededAsync(ICsvRecordWriter<TRecord> recordWriter)
     {
         // A dry run writes nothing to the output — not even the header. A polymorphic write has no
         // single header shared by every record type, so it is headerless as well.
@@ -674,16 +661,9 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             return;
         }
 
-        try
-        {
-            csvWriter.WriteHeader<TRecord>();
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            await csvWriter.NextRecordAsync().ConfigureAwait(false);
-        }
-        catch (CsvHelperException ex)
-        {
-            throw CsvParserErrors.FromWrite(ex, _currentLineNumber + 1);
-        }
+        recordWriter.WriteHeader();
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await recordWriter.NextRecordAsync().ConfigureAwait(false);
 
         UpdateLineNumber();
     }
@@ -749,38 +729,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
-    private void RegisterRecordMap(CsvContext context)
-    {
-        // Always register the base TRecord map (from Schema, ColumnMaps, or attributes). When a discriminator is
-        // set this backs CsvDiscriminatorAction.YieldAsBase — writing an unmapped record as TRecord then
-        // uses the intended base mapping instead of CsvHelper's default conventions. The map is null for
-        // an attribute-less type with no ColumnMaps, in which case CsvHelper auto-maps.
-        ClassMap? baseMap;
-        if (_schema is not null)
-        {
-            baseMap = CsvClassMapFactory.BuildFromColumnMaps<TRecord>(_schema.Columns);
-        }
-        else if (ColumnMaps is { Count: > 0 })
-        {
-            baseMap = CsvClassMapFactory.BuildFromColumnMaps<TRecord>(ColumnMaps);
-        }
-        else
-        {
-            baseMap = CsvClassMapFactory.GetMap<TRecord>();
-        }
-
-        if (baseMap is not null)
-        {
-            context.RegisterClassMap(baseMap);
-        }
-
-        Discriminator?.RegisterClassMaps(context);
-    }
-
-
-
     // Decides how a record is written under the active discriminator. Returns false when the
     // record's runtime type is unmapped and the policy is Skip (the caller skips it). Otherwise
     // returns true, with writeAsBase set when the plain WriteRecord<TRecord> path applies — either
@@ -815,51 +763,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
                 (
                     $"No discriminator value is mapped for record type '{item.GetType()}'."
                 );
-        }
-    }
-
-
-
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only reached for a direct-init CsvDiscriminator (no builder-captured writer); CsvLoader is already [RequiresUnreferencedCode].")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only reached for a direct-init CsvDiscriminator; the builder path uses a statically-rooted write delegate and does not hit MakeGenericMethod.")]
-    private void WriteRecordByRuntimeType(CsvWriter csvWriter, TRecord item)
-    {
-        var type = item.GetType();
-
-        // Prefer the builder-captured write delegate — CsvWriter.WriteRecord<T> rooted at a compile-time
-        // T, so this path is trim/AOT-safe. Only the direct-init discriminator (no captured writers) needs
-        // the reflective fallback below.
-        // Stryker disable once Equality : this method runs only when a Discriminator is set; with the check flipped every record takes the reflective fallback, which writes the same output (the captured writer only matters for trimming and AOT)
-        if (Discriminator is not null && Discriminator.TryGetWriter(type, out var writer))
-        {
-            writer(csvWriter, item);
-            return;
-        }
-
-        WriteRecordByRuntimeTypeReflective(csvWriter, item, type);
-    }
-
-
-
-    // The direct-init discriminator path: closes CsvWriter.WriteRecord<T> over the runtime type with
-    // MakeGenericMethod. This is the documented reflection path, so it carries the requirements itself
-    // (covering the MakeGenericMethod call inside the cache lambda); WriteRecordByRuntimeType is the seam
-    // where the builder path (captured writers) and this path meet.
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
-    [RequiresDynamicCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
-    private static void WriteRecordByRuntimeTypeReflective(CsvWriter csvWriter, object item, Type type)
-    {
-        var method = WriteRecordByType.GetOrAdd(type, static t => WriteRecordMethod.MakeGenericMethod(t));
-
-        try
-        {
-            _ = method.Invoke(csvWriter, new[] { item });
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            // Surface the CsvHelper exception, not the reflection wrapper, so WriteRecordAsync
-            // translates it like a direct WriteRecord<TRecord> failure.
-            ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
         }
     }
 
