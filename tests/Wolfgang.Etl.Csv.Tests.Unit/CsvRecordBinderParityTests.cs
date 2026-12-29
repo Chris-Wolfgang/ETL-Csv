@@ -176,6 +176,43 @@ public class CsvRecordBinderParityTests
 
 
     [Fact]
+    public async Task A_headerless_collection_of_collections_that_would_reread_itself_fails_to_convert()
+    {
+        // CsvHelper's nested converters re-read the same member forever and overflowed the stack here,
+        // so there is no CsvHelper side to compare: the binder fails the record instead.
+        var actual = await Join
+        (
+            () => Run<Holder<List<List<int>>>>(legacy: false, "1,2\n", hasHeader: false),
+            () => Run<Holder<int[][]>>(legacy: false, "1,2\n", hasHeader: false),
+            () => Run<Holder<IEnumerable<IList<int>>>>(legacy: false, "1,2\n", hasHeader: false),
+            () => Run<Holder<Dictionary<string, Dictionary<string, int>>>>(legacy: false, "1,2\n", hasHeader: false)
+        );
+
+        Assert.Equal
+        (
+            "reading exception: 1|2||2|CsvDataException Conversion 'The value '2' could not be converted to List`1. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "failure: CsvDataException Conversion 'The value '2' could not be converted to List`1. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "reading exception: 1|2||2|CsvDataException Conversion 'The value '2' could not be converted to Int32[][]. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "failure: CsvDataException Conversion 'The value '2' could not be converted to Int32[][]. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "reading exception: 1|2||2|CsvDataException Conversion 'The value '2' could not be converted to IEnumerable`1. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "failure: CsvDataException Conversion 'The value '2' could not be converted to IEnumerable`1. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "reading exception: 1|2||2|CsvDataException Conversion 'The value '2' could not be converted to Dictionary`2. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n"
+            + "failure: CsvDataException Conversion 'The value '2' could not be converted to Dictionary`2. (line 1, column 2)' line 1 column 2 '' raw '1,2\n"
+            + "' inner null\n",
+            actual
+        );
+    }
+
+
+
+    [Fact]
     public void A_record_type_of_object_is_bound_by_the_binder()
     {
         Assert.False

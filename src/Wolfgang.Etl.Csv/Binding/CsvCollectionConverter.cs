@@ -30,7 +30,10 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// format); read by position it reads from its own column to the end of the record, and a field that
 /// does not convert fails the record. A dictionary always reads from its own column to the end of the
 /// record. A constructor parameter fails as CsvHelper's did, which had no member to give the converters:
-/// only the non-generic types read.
+/// only the non-generic types read. An item that is itself a collection reads the whole collection again
+/// from its parent's column; when that repeats a read already in progress (as for
+/// <c>List&lt;List&lt;int&gt;&gt;</c> read by position), the field fails to convert, where CsvHelper's
+/// converters overflowed the stack.
 /// </para>
 /// <para>
 /// Writing: a list, array or collection writes each item's <see cref="object.ToString"/> as a field, a
@@ -145,16 +148,35 @@ internal sealed class CsvCollectionConverter
     /// <exception cref="CsvReadFailure">The type cannot be read, or a field read by position does not convert.</exception>
     [RequiresUnreferencedCode("Creates collection types and their item converters at run time.")]
     [RequiresDynamicCode("Creates collection types for the item types at run time.")]
-    public object Read(CsvCollectionField field, ICsvFieldSource source, string? text) => _kind switch
+    public object Read(CsvCollectionField field, ICsvFieldSource source, string? text) => Read(field, source, text, outer: null);
+
+
+
+    // A collection item reads the whole collection again from its parent's field. When that read is one
+    // already in progress (the same converter on the same field), it would repeat forever, as CsvHelper's
+    // nested converters did until the stack overflowed: it fails to convert instead.
+    [RequiresUnreferencedCode("Creates collection types and their item converters at run time.")]
+    [RequiresDynamicCode("Creates collection types for the item types at run time.")]
+    private object Read(CsvCollectionField field, ICsvFieldSource source, string? text, ReadChain? outer)
     {
-        Kind.Strings => ReadStrings(field, source),
-        Kind.Items => ReadList(field, source, created: false),
-        Kind.Instance => ReadList(field, source, created: true),
-        Kind.Arrays => ReadArray(field, source),
-        Kind.StringDictionary => ReadStringDictionary(field, source),
-        Kind.ValueDictionary => ReadValueDictionary(field, source),
-        _ => throw CsvReadFailure.Conversion(text, field.TypeName),
-    };
+        if (ReadChain.Contains(outer, this, field))
+        {
+            throw CsvReadFailure.Conversion(text, field.TypeName);
+        }
+
+        var chain = new ReadChain(this, field, outer);
+
+        return _kind switch
+        {
+            Kind.Strings => ReadStrings(field, source),
+            Kind.Items => ReadList(field, source, created: false, chain),
+            Kind.Instance => ReadList(field, source, created: true, chain),
+            Kind.Arrays => ReadArray(field, source, chain),
+            Kind.StringDictionary => ReadStringDictionary(field, source),
+            Kind.ValueDictionary => ReadValueDictionary(field, source, chain),
+            _ => throw CsvReadFailure.Conversion(text, field.TypeName),
+        };
+    }
 
 
 
@@ -198,7 +220,7 @@ internal sealed class CsvCollectionConverter
     // A List<T> for an interface type, else an instance of the type itself.
     [RequiresUnreferencedCode("Creates collection types and their item converters at run time.")]
     [RequiresDynamicCode("Creates collection types for the item types at run time.")]
-    private static IList ReadList(CsvCollectionField field, ICsvFieldSource source, bool created)
+    private static IList ReadList(CsvCollectionField field, ICsvFieldSource source, bool created, ReadChain chain)
     {
         var memberType = field.MemberType;
         IList list;
@@ -227,7 +249,7 @@ internal sealed class CsvCollectionConverter
 
         for (var index = field.Index; index < source.FieldCount; index++)
         {
-            list.Add(ReadItem(itemType, source.GetField(index), field, source));
+            list.Add(ReadItem(itemType, source.GetField(index), field, source, chain));
         }
 
         return list;
@@ -240,7 +262,7 @@ internal sealed class CsvCollectionConverter
     [SuppressMessage("Usage", "CA2208:Instantiate argument exceptions correctly", Justification = "Parity with CsvHelper, whose converter lookup failed on its 'type' argument for a type with no element type.")]
     [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "Parity with CsvHelper, whose converter lookup failed on its 'type' argument for a type with no element type.")]
     [SuppressMessage("Major Code Smell", "S3928:Parameter names used into ArgumentException constructors should match an existing one", Justification = "Parity with CsvHelper, whose converter lookup failed on its 'type' argument for a type with no element type.")]
-    private static Array ReadArray(CsvCollectionField field, ICsvFieldSource source)
+    private static Array ReadArray(CsvCollectionField field, ICsvFieldSource source, ReadChain chain)
     {
         var arrayType = field.MemberType;
         // ReSharper disable once NotResolvedInText -- the name of the converter lookup's argument, as CsvHelper's failure gave it
@@ -266,7 +288,7 @@ internal sealed class CsvCollectionConverter
         var array = CreateArray(arrayType, itemType, source.FieldCount - field.Index);
         for (var index = field.Index; index < source.FieldCount; index++)
         {
-            array.SetValue(ReadItem(itemType, source.GetField(index), field, source), index - field.Index);
+            array.SetValue(ReadItem(itemType, source.GetField(index), field, source, chain), index - field.Index);
         }
 
         return array;
@@ -291,7 +313,7 @@ internal sealed class CsvCollectionConverter
 
     [RequiresUnreferencedCode("Creates collection types and their item converters at run time.")]
     [RequiresDynamicCode("Creates collection types for the item types at run time.")]
-    private static IDictionary ReadValueDictionary(CsvCollectionField field, ICsvFieldSource source)
+    private static IDictionary ReadValueDictionary(CsvCollectionField field, ICsvFieldSource source, ReadChain chain)
     {
         var arguments = field.MemberType.GetGenericArguments();
         var keyType = arguments[0];
@@ -300,7 +322,7 @@ internal sealed class CsvCollectionConverter
 
         for (var index = field.Index; index < source.FieldCount; index++)
         {
-            var value = ReadItem(valueType, source.GetField(index), field, source);
+            var value = ReadItem(valueType, source.GetField(index), field, source, chain);
             dictionary.Add(HeaderName(source, index), value);
         }
 
@@ -330,7 +352,7 @@ internal sealed class CsvCollectionConverter
             // The parser converted the item with a member-less field of its own, positioned on the item's
             // column; a collection item is then read through that field, matched by its (empty) name.
             var itemField = new CsvCollectionField(memberType: null, name: null, index, byName: true, source.Culture, format: null, StringTypeName);
-            item = ReadItem(itemType, source.GetField(index), itemField, source);
+            item = ReadItem(itemType, source.GetField(index), itemField, source, outer: null);
             return true;
         }
 #pragma warning disable CA1031 // the parser's TryGetField swallowed every failure and ended the collection
@@ -347,11 +369,11 @@ internal sealed class CsvCollectionConverter
     // reads the whole collection again from the same field, as the parser's nested converters did).
     [RequiresUnreferencedCode("Creates collection types and their item converters at run time.")]
     [RequiresDynamicCode("Creates collection types for the item types at run time.")]
-    private static object? ReadItem(Type itemType, string? text, CsvCollectionField field, ICsvFieldSource source)
+    private static object? ReadItem(Type itemType, string? text, CsvCollectionField field, ICsvFieldSource source, ReadChain? outer)
     {
         if (CsvConverterKinds.Of(itemType) == CsvConverterKind.Collection)
         {
-            return For(itemType).Read(field, source, text);
+            return For(itemType).Read(field, source, text, outer);
         }
 
         try
@@ -404,5 +426,41 @@ internal sealed class CsvCollectionConverter
         }
 
         return header[index];
+    }
+
+
+
+    // The collection reads in progress, innermost first.
+    private sealed class ReadChain
+    {
+        private readonly CsvCollectionConverter _converter;
+
+        private readonly CsvCollectionField _field;
+
+        private readonly ReadChain? _outer;
+
+
+
+        public ReadChain(CsvCollectionConverter converter, CsvCollectionField field, ReadChain? outer)
+        {
+            _converter = converter;
+            _field = field;
+            _outer = outer;
+        }
+
+
+
+        public static bool Contains(ReadChain? chain, CsvCollectionConverter converter, CsvCollectionField field)
+        {
+            for (var read = chain; read is not null; read = read._outer)
+            {
+                if (ReferenceEquals(read._converter, converter) && ReferenceEquals(read._field, field))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }
