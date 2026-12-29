@@ -228,13 +228,13 @@ internal sealed class CsvCollectionConverter
 
         if (created)
         {
-            list = (IList)CsvRecordBinder.CreateInstance(memberType);
+            list = (IList)CsvRecordBinder.CreateInstance(memberType, source);
             itemType = memberType.GetGenericArguments()[0];
         }
         else
         {
             itemType = memberType.GetGenericArguments()[0];
-            list = (IList)CsvRecordBinder.CreateInstance(typeof(List<>).MakeGenericType(itemType));
+            list = (IList)CsvRecordBinder.CreateInstance(typeof(List<>).MakeGenericType(itemType), source);
         }
 
         if (field.ByName)
@@ -318,7 +318,7 @@ internal sealed class CsvCollectionConverter
         var arguments = field.MemberType.GetGenericArguments();
         var keyType = arguments[0];
         var valueType = arguments[1];
-        var dictionary = (IDictionary)CsvRecordBinder.CreateInstance(typeof(Dictionary<,>).MakeGenericType(keyType, valueType));
+        var dictionary = (IDictionary)CsvRecordBinder.CreateInstance(typeof(Dictionary<,>).MakeGenericType(keyType, valueType), source);
 
         for (var index = field.Index; index < source.FieldCount; index++)
         {

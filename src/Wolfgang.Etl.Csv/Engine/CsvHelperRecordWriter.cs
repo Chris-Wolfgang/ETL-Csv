@@ -95,6 +95,11 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <inheritdoc />
+    public bool IsTargetFailure(Exception exception) => exception is CsvHelperException;
+
+
+
+    /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties.")]
     public void WriteHeader()
     {
