@@ -9,11 +9,10 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using CsvHelper;
-using CsvHelper.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wolfgang.Etl.Abstractions;
+using Wolfgang.Etl.Csv.Engine;
 
 namespace Wolfgang.Etl.Csv;
 
@@ -59,11 +58,6 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // never passes through CsvHelper (which would wrap it and leave its parser mid-field), then
     // rethrown unwrapped from the read loop, bypassing ErrorPolicy.
     private ExceptionDispatchInfo? _badDataCallbackException;
-
-    // The parser raises one exception per failure, first to ReadingExceptionOccurred and then out of
-    // the read call; translating it once gives the callback and ErrorPolicy the same CsvDataException.
-    private CsvHelperException? _translatedSource;
-    private CsvDataException? _translated;
 
 
 
@@ -510,16 +504,37 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    private CsvConfiguration BuildConfiguration()
+    private CsvReadSettings BuildReadSettings() =>
+        new
+        (
+            _culture ?? CultureInfo.CurrentCulture,
+            AllowComments,
+            Comment,
+            Delimiter,
+            Escape,
+            Encoding,
+            HasHeaderRecord,
+            IgnoreBlankLines,
+            Quote,
+            TrimOptions,
+            Discriminator is not null
+        );
+
+
+
+    private CsvHelperRecordReader CreateRecordReader()
     {
 #pragma warning disable CS0618 // ErrorPolicy supersedes the decision; the callback is read for observation only.
         var callerBadDataFound = BadDataFound;
 #pragma warning restore CS0618
 
-        return new CsvConfiguration(_culture ?? CultureInfo.CurrentCulture)
-        {
-            AllowComments = AllowComments,
-            BadDataFound = args =>
+        var recordReader = new CsvHelperRecordReader
+        (
+            _reader,
+            BuildReadSettings(),
+            LeaveOpen,
+            _preambleLineCount,
+            info =>
             {
                 _ = Interlocked.Increment(ref _currentBadDataCount);
                 if (callerBadDataFound is null)
@@ -529,7 +544,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
                 try
                 {
-                    callerBadDataFound(ToCsvBadDataInfo(args));
+                    callerBadDataFound(info);
                 }
 #pragma warning disable CA1031 // Any exception from the caller's callback is captured and rethrown unwrapped by the read loop.
                 catch (Exception ex)
@@ -538,85 +553,21 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                     _badDataCallbackException ??= ExceptionDispatchInfo.Capture(ex);
                 }
             },
-            Comment = Comment,
-            Delimiter = Delimiter,
-            Escape = Escape,
-            Encoding = Encoding,
-            HasHeaderRecord = HasHeaderRecord,
-            // A polymorphic file's header describes the discriminator column, not the base type's members,
-            // and each row is bound per concrete type — so don't validate the header against TRecord.
-            HeaderValidated = Discriminator is not null ? null : ConfigurationFunctions.HeaderValidated,
-            IgnoreBlankLines = IgnoreBlankLines,
-            // A polymorphic file mixes row shapes of differing widths; tolerate missing trailing
-            // fields so a narrower concrete type binds without tripping CsvHelper's default throw.
-            MissingFieldFound = Discriminator is not null ? null : ConfigurationFunctions.MissingFieldFound,
-            Quote = Quote,
-            ReadingExceptionOccurred = OnReadingExceptionOccurred,
-            TrimOptions = TrimOptions.ToCsvHelper(),
-        };
-    }
-
-
-
-    private CsvBadDataInfo ToCsvBadDataInfo(BadDataFoundArgs args)
-    {
-        // CsvHelper invokes BadDataFound from its parser/reader chain, so Context.Reader
-        // and Context.Parser are guaranteed non-null here. Using `!` instead of `?.`
-        // removes defensive null branches that are unreachable through the public API.
-        var rawColumnIndex = args.Context.Reader!.CurrentIndex;
-        var columnNumber = rawColumnIndex >= 0 ? rawColumnIndex + 1 : -1;
-
-        return new CsvBadDataInfo
-        (
-            args.Context.Parser!.RawRow + _preambleLineCount,
-            columnNumber,
-            args.Field,
-            args.RawRecord
-        );
-    }
-
-
-
-    private bool OnReadingExceptionOccurred(ReadingExceptionOccurredArgs args)
-    {
-        // Fire the deprecated observation callback, then return true so CsvHelper
-        // rethrows out of GetRecord — the extract loop's try/catch routes the
-        // failure through the ErrorPolicy (which owns the skip-vs-abort decision).
+            // Fire the deprecated observation callback; the failure is then raised out of the read
+            // call, where the extract loop routes it through the ErrorPolicy (which owns the
+            // skip-vs-abort decision).
 #pragma warning disable CS0618 // observation-only; ErrorPolicy owns the decision.
-        ReadingExceptionOccurred?.Invoke(ToCsvReadingExceptionInfo(args));
+            info => ReadingExceptionOccurred?.Invoke(info)
 #pragma warning restore CS0618
-        return true;
-    }
-
-
-
-    internal CsvReadingExceptionInfo ToCsvReadingExceptionInfo(ReadingExceptionOccurredArgs args)
-    {
-        var ctx = args.Exception.Context;
-        var columnIndex = ctx?.Reader?.CurrentIndex ?? -1;
-        var headerRecord = ctx?.Reader?.HeaderRecord;
-        var currentRecord = ctx?.Parser?.Record;
-
-        // Bounds-check both index lookups. The original parsing exception is often
-        // caused by a record with the wrong number of fields, and indexing into a
-        // shorter record from the handler would itself throw IndexOutOfRangeException
-        // and mask the underlying error.
-        var columnName = headerRecord is not null && columnIndex >= 0 && columnIndex < headerRecord.Length
-            ? headerRecord[columnIndex]
-            : null;
-        var columnValue = currentRecord is not null && columnIndex >= 0 && columnIndex < currentRecord.Length
-            ? currentRecord[columnIndex]
-            : null;
-        var columnNumber = columnIndex >= 0 ? columnIndex + 1 : -1;
-
-        return new CsvReadingExceptionInfo
-        (
-            ctx?.Parser is { } parser ? parser.RawRow + _preambleLineCount : -1,
-            columnNumber,
-            columnName,
-            columnValue,
-            Translate(args.Exception)
         );
+
+        recordReader.RegisterRecordMaps
+        (
+            _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null),
+            Discriminator
+        );
+
+        return recordReader;
     }
 
 
@@ -637,13 +588,9 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
         await SkipPreambleAsync(token).ConfigureAwait(false);
 
-        var configuration = BuildConfiguration();
+        using var recordReader = CreateRecordReader();
 
-        using var csvReader = new CsvReader(_reader, configuration, LeaveOpen);
-
-        RegisterRecordMap(csvReader.Context);
-
-        await PrepareReaderAsync(csvReader, token).ConfigureAwait(false);
+        await PrepareReaderAsync(recordReader, token).ConfigureAwait(false);
 
         // Manual ReadAsync / GetRecord loop instead of GetRecordsAsync so we can check
         // MaximumItemCount BEFORE materializing the next row. With GetRecordsAsync the
@@ -662,19 +609,18 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             bool hasRow;
             try
             {
-                hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
+                hasRow = await recordReader.ReadAsync().ConfigureAwait(false);
             }
-            catch (CsvHelperException ex)
+            catch (CsvDataException error) when (recordReader.Raised(error))
             {
                 RethrowBadDataCallbackException();
 
                 // Parse-level failure while reading the raw row. Route through the
                 // ErrorPolicy so it governs the same skip-vs-abort decision as a
                 // mapping failure below. Callers see the library's exception, never the parser's.
-                var error = Translate(ex);
-                if (RouteItemError(csvReader, error) == ItemErrorAction.Abort)
+                if (RouteItemError(recordReader, error) == ItemErrorAction.Abort)
                 {
-                    throw error;
+                    throw;
                 }
 
                 continue;
@@ -687,7 +633,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 break;
             }
 
-            UpdateLineNumber(csvReader);
+            UpdateLineNumber(recordReader);
 
             TRecord? record;
             bool unknownSkip;
@@ -695,25 +641,24 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             {
                 if (Discriminator is not null)
                 {
-                    record = GetDiscriminatedRecord(csvReader, out unknownSkip);
+                    record = GetDiscriminatedRecord(recordReader, out unknownSkip);
                 }
                 else
                 {
-                    record = csvReader.GetRecord<TRecord>();
+                    record = recordReader.GetRecord<TRecord>();
                     unknownSkip = false;
                 }
             }
-            catch (CsvHelperException ex)
+            catch (CsvDataException error) when (recordReader.Raised(error))
             {
                 RethrowBadDataCallbackException();
 
                 // Type-conversion / mapping failure. The ErrorPolicy owns skip-vs-abort:
                 // Skip continues to the next row (CurrentErrorItemCount++); the default
                 // fail-fast policy aborts with the library's exception (#797).
-                var error = Translate(ex);
-                if (RouteItemError(csvReader, error) == ItemErrorAction.Abort)
+                if (RouteItemError(recordReader, error) == ItemErrorAction.Abort)
                 {
-                    throw error;
+                    throw;
                 }
 
                 continue;
@@ -777,10 +722,10 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // line number (RawRow), not a record ordinal: a CSV row can span several lines, and the line is
     // what a caller needs to find the row in the source. CsvExtractorProgress.CurrentLineNumber and
     // CsvBadDataInfo use the same numbering.
-    private ItemErrorAction RouteItemError(CsvReader csvReader, Exception exception)
+    private ItemErrorAction RouteItemError(ICsvRecordReader recordReader, Exception exception)
     {
-        var rawRow = csvReader.Parser.RawRecord;
-        return HandleItemError(new ItemErrorContext(csvReader.Parser.RawRow + _preambleLineCount, exception, () => rawRow));
+        var rawRow = recordReader.RawRecord;
+        return HandleItemError(new ItemErrorContext(recordReader.LineNumber, exception, () => rawRow));
     }
 
 
@@ -817,7 +762,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    private async Task PrepareReaderAsync(CsvReader csvReader, CancellationToken token)
+    private async Task PrepareReaderAsync(ICsvRecordReader recordReader, CancellationToken token)
     {
         try
         {
@@ -825,14 +770,14 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             if (HasHeaderRecord)
             {
                 // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-                var hasHeaderRow = await csvReader.ReadAsync().ConfigureAwait(false);
+                var hasHeaderRow = await recordReader.ReadAsync().ConfigureAwait(false);
                 if (hasHeaderRow)
                 {
-                    UpdateLineNumber(csvReader);
-                    csvReader.ReadHeader();
+                    UpdateLineNumber(recordReader);
+                    recordReader.ReadHeader();
                     RethrowBadDataCallbackException();
-                    csvReader.ValidateHeader<TRecord>();
-                    EnsureDiscriminatorColumnInHeader(csvReader);
+                    recordReader.ValidateHeader<TRecord>();
+                    EnsureDiscriminatorColumnInHeader(recordReader);
                 }
             }
 
@@ -842,23 +787,23 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 token.ThrowIfCancellationRequested();
 
                 // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-                var hasRow = await csvReader.ReadAsync().ConfigureAwait(false);
+                var hasRow = await recordReader.ReadAsync().ConfigureAwait(false);
                 if (!hasRow)
                 {
                     break;
                 }
 
-                UpdateLineNumber(csvReader);
+                UpdateLineNumber(recordReader);
                 IncrementCurrentSkippedItemCount();
                 CsvLogMessages.SkippedItem(_logger, CurrentSkippedItemCount, SkipItemCount, null);
             }
         }
-        catch (CsvHelperException ex)
+        catch (CsvDataException error) when (recordReader.Raised(error))
         {
             // A header or skipped-row failure is fatal (ErrorPolicy governs data rows only), and the
             // caller sees the library's exception, never the parser's (#797).
             RethrowBadDataCallbackException();
-            throw Translate(ex);
+            throw;
         }
     }
 
@@ -867,15 +812,14 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // A name-based Discriminator whose column is missing from the header would otherwise read null for
     // every row and treat each one as an unknown discriminator value (the whole file skipped under
     // CsvDiscriminatorAction.Skip, a misleading "value ''" error under Throw).
-    private void EnsureDiscriminatorColumnInHeader(CsvReader csvReader)
+    private void EnsureDiscriminatorColumnInHeader(ICsvRecordReader recordReader)
     {
         if (Discriminator is not { ColumnName: { } columnName })
         {
             return;
         }
 
-        // Stryker disable once Boolean : BuildConfiguration sets MissingFieldFound to null whenever a Discriminator is set, so isTryGet: false also returns -1 without raising anything
-        if (csvReader.GetFieldIndex(columnName, isTryGet: true) < 0)
+        if (!recordReader.HasColumn(columnName))
         {
             throw new InvalidOperationException
             (
@@ -888,19 +832,6 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     // Rethrows, unwrapped, an exception the caller's BadDataFound callback threw (the documented way to
     // abort extraction), so it is not routed through ErrorPolicy as an ordinary bad row.
-    private CsvDataException Translate(CsvHelperException exception)
-    {
-        if (!ReferenceEquals(exception, _translatedSource))
-        {
-            _translated = CsvParserErrors.FromRead(exception, _preambleLineCount);
-            _translatedSource = exception;
-        }
-
-        return _translated!;
-    }
-
-
-
     private void RethrowBadDataCallbackException()
     {
         var captured = _badDataCallbackException;
@@ -915,13 +846,11 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    private void UpdateLineNumber(CsvReader csvReader)
+    private void UpdateLineNumber(ICsvRecordReader recordReader)
     {
         // Use Volatile.Write so the timer thread that calls CreateProgressReport
         // (which uses Volatile.Read on this field) sees a consistent snapshot.
-        // Context.Parser is guaranteed non-null here — UpdateLineNumber is only
-        // called after a successful ReadAsync(), which sets the Parser.
-        Volatile.Write(ref _currentLineNumber, csvReader.Context.Parser!.RawRow + _preambleLineCount);
+        Volatile.Write(ref _currentLineNumber, recordReader.LineNumber);
     }
 
 
@@ -932,18 +861,18 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // record to it. Type-conversion failures surface as the parser's exception (translated and routed through ErrorPolicy
     // by the caller). An unmapped value follows Discriminator.UnknownDiscriminator: Skip returns
     // (default, true); YieldAsBase binds to TRecord; Throw raises a hard error that bypasses ErrorPolicy.
-    private TRecord? GetDiscriminatedRecord(CsvReader csvReader, out bool skip)
+    private TRecord? GetDiscriminatedRecord(ICsvRecordReader recordReader, out bool skip)
     {
         skip = false;
         var discriminator = Discriminator!;
 
         var value = discriminator.ColumnName is not null
-            ? csvReader.GetField(discriminator.ColumnName)
-            : csvReader.GetField(discriminator.ColumnIndex);
+            ? recordReader.GetField(discriminator.ColumnName)
+            : recordReader.GetField(discriminator.ColumnIndex);
 
         if (value is not null && discriminator.TryResolveType(value, out var type))
         {
-            return (TRecord?)csvReader.GetRecord(type);
+            return (TRecord?)recordReader.GetRecord(type);
         }
 
         switch (discriminator.UnknownDiscriminator)
@@ -954,7 +883,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 return default;
 
             case CsvDiscriminatorAction.YieldAsBase:
-                return csvReader.GetRecord<TRecord>();
+                return recordReader.GetRecord<TRecord>();
 
             default:
                 throw new InvalidOperationException
@@ -963,44 +892,6 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
                 );
         }
     }
-
-
-
-    // Same seam as CsvLoader.RegisterRecordMap. The requirement cannot move further out: the only caller is
-    // ExtractWorkerAsync, an override of an unannotated ExtractorBase member, where [RequiresUnreferencedCode]
-    // would be IL2046. It is surfaced instead at every public CsvExtractor constructor (and the EtlPipeline
-    // factory extensions), so no instance reaches this method without the consumer seeing the warning.
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and CsvClassMapFactory reflects only public properties of TRecord.")]
-    private void RegisterRecordMap(CsvContext context)
-    {
-        // Always register the base TRecord map (from Schema, ColumnMaps, or attributes). When a discriminator
-        // is set this backs CsvDiscriminatorAction.YieldAsBase — GetRecord<TRecord>() then binds
-        // through the intended base mapping instead of CsvHelper's default conventions. The map is
-        // null for an attribute-less type with no ColumnMaps, in which case CsvHelper auto-maps.
-        ClassMap? baseMap;
-        if (_schema is not null)
-        {
-            baseMap = CsvClassMapFactory.BuildFromColumnMaps<TRecord>(_schema.Columns);
-        }
-        else if (ColumnMaps is { Count: > 0 })
-        {
-            baseMap = CsvClassMapFactory.BuildFromColumnMaps<TRecord>(ColumnMaps);
-        }
-        else
-        {
-            baseMap = CsvClassMapFactory.GetMap<TRecord>();
-        }
-
-        if (baseMap is not null)
-        {
-            context.RegisterClassMap(baseMap);
-        }
-
-        Discriminator?.RegisterClassMaps(context);
-    }
-
-
-
     /// <summary>
     /// Zeroes the CSV-specific per-run counters so a reused instance starts every run from zero,
     /// matching the base class counters, instead of accumulating across runs.

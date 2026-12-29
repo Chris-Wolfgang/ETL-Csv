@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Abstractions;
+using Wolfgang.Etl.Csv.Engine;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Xunit;
 
@@ -103,6 +104,40 @@ public sealed class CsvExtractorMutationGapTests
         var info = Assert.Single(reported);
         Assert.Equal("Age", info.ColumnName);
         Assert.Null(info.ColumnValue);
+    }
+
+
+
+    [Fact]
+    public async Task A_failure_the_reading_exception_handler_rethrows_bypasses_a_skip_policy()
+    {
+        // Line 2 fails to convert and the handler lets it through, so the Skip policy drops it. On line 3
+        // the handler throws the exception it was handed: that throw is the caller's own, not a row the
+        // engine failed to read, so the policy must not swallow it and the run fails on line 3.
+        var skippedLines = new List<long>();
+        var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\nAnn,Lee,x\nBo,Ray,y\n"))
+        {
+            ErrorPolicy = context =>
+            {
+                skippedLines.Add(context.ItemNumber);
+                return ItemErrorAction.Skip;
+            },
+            ReadingExceptionOccurred = info =>
+            {
+                if (info.LineNumber == 3)
+                {
+                    throw info.Exception;
+                }
+            },
+        };
+
+        var ex = await Assert.ThrowsAsync<CsvDataException>(() => DrainAsync(sut));
+
+        Assert.Equal
+        (
+            (3, 2L),
+            (ex.LineNumber, Assert.Single(skippedLines))
+        );
     }
 
 
@@ -225,7 +260,6 @@ public sealed class CsvExtractorMutationGapTests
     [InlineData(2)]
     public void A_reading_exception_without_a_context_reports_no_line_and_no_column(int constructor)
     {
-        var sut = new CsvExtractor<PersonRecord>(Reader("FirstName,LastName,Age\n"));
         var exception = constructor switch
         {
             0 => new ContextlessCsvHelperException(),
@@ -233,7 +267,12 @@ public sealed class CsvExtractorMutationGapTests
             _ => new ContextlessCsvHelperException("no context", new InvalidOperationException("inner")),
         };
 
-        var info = sut.ToCsvReadingExceptionInfo(new CsvHelper.ReadingExceptionOccurredArgs(exception));
+        var info = CsvHelperRecordReader.ToCsvReadingExceptionInfo
+        (
+            new CsvHelper.ReadingExceptionOccurredArgs(exception),
+            0,
+            CsvParserErrors.FromRead(exception, 0)
+        );
 
         Assert.Equal
         (
@@ -245,7 +284,7 @@ public sealed class CsvExtractorMutationGapTests
 
 
     // CsvHelperException's message-only constructor is protected; this leaves Context null, which
-    // CsvHelper itself never does but ToCsvReadingExceptionInfo guards against.
+    // CsvHelper itself never does but CsvHelperRecordReader.ToCsvReadingExceptionInfo guards against.
     private sealed class ContextlessCsvHelperException : CsvHelper.CsvHelperException
     {
         public ContextlessCsvHelperException()
