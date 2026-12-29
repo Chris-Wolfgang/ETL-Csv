@@ -52,10 +52,9 @@ internal static class CsvClassMapFactory
     }
 
 
-    // Non-generic bridge for the polymorphic direct-init path (a CsvDiscriminator built without the
-    // builder). Reflects the runtime type into the generic GetMap<T>, so it is RUC, and closes it with
-    // MakeGenericMethod, so it is also RequiresDynamicCode — the trim/AOT-safe path is
-    // CsvDiscriminatorBuilder.Map<T>, which calls the generic method directly.
+    // Non-generic bridge for a discriminator's concrete types, which CsvRecordMaps registers by runtime type
+    // (only the parity tests register class maps). Reflects the runtime type into the generic GetMap<T>, so
+    // it is RUC, and closes it with MakeGenericMethod, so it is also RequiresDynamicCode.
     [RequiresUnreferencedCode("Reflects over the runtime type's public properties to build a CsvHelper ClassMap. Prefer CsvDiscriminatorBuilder for a trim/AOT-safe path.")]
     [RequiresDynamicCode("Reflects over the runtime type's public properties to build a CsvHelper ClassMap. Prefer CsvDiscriminatorBuilder for a trim/AOT-safe path.")]
     public static ClassMap? GetMap([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type)
@@ -127,7 +126,7 @@ internal static class CsvClassMapFactory
 
 
 
-    // Non-generic bridge for the polymorphic direct-init path — see GetMap(Type). RUC and
+    // Non-generic bridge for a discriminator's per-type column maps — see GetMap(Type). RUC and
     // RequiresDynamicCode for the same reasons (reflection over the runtime type + MakeGenericMethod).
     [RequiresUnreferencedCode("Reflects over the runtime type's public properties to build a CsvHelper ClassMap. Prefer CsvDiscriminatorBuilder for a trim/AOT-safe path.")]
     [RequiresDynamicCode("Reflects over the runtime type's public properties to build a CsvHelper ClassMap. Prefer CsvDiscriminatorBuilder for a trim/AOT-safe path.")]

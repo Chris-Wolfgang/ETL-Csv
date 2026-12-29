@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
 
@@ -24,6 +25,7 @@ internal static class CsvRecordMaps
     // overrides, unannotated base members where [RequiresUnreferencedCode] would be IL2046. It is surfaced
     // instead at every public CsvExtractor / CsvLoader constructor (and the EtlPipeline factory extensions).
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor or CsvLoader instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and CsvClassMapFactory reflects only public properties of TRecord.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Reached only by the parity tests, which compare CsvHelper's class maps with the library's binder; no extract or load registers class maps.")]
     public static void Register<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
     (
         CsvContext context,
@@ -45,6 +47,38 @@ internal static class CsvRecordMaps
             context.RegisterClassMap(baseMap);
         }
 
-        discriminator?.RegisterClassMaps(context);
+        if (discriminator is not null)
+        {
+            RegisterDiscriminatorMaps(context, discriminator);
+        }
+    }
+
+
+
+    // One class map per concrete type, built from the same layouts the library's binder registers: the
+    // discriminator holds no CsvHelper maps (#931), so each type's map is closed over its runtime type with
+    // MakeGenericMethod. GetBindings validates the mapped types and yields them in mapping order.
+    [RequiresUnreferencedCode("Reflects over each mapped type's public properties to build a CsvHelper ClassMap.")]
+    [RequiresDynamicCode("Closes CsvClassMapFactory's generic map builders over each mapped type with MakeGenericMethod.")]
+    private static void RegisterDiscriminatorMaps<TRecord>(CsvContext context, CsvDiscriminator<TRecord> discriminator)
+        where TRecord : notnull
+    {
+        var perTypeColumnMaps = discriminator.PerTypeColumnMaps;
+
+        foreach (var type in discriminator.GetBindings().Select(pair => pair.Key))
+        {
+            var columns = perTypeColumnMaps is not null && perTypeColumnMaps.TryGetValue(type, out var maps)
+                ? maps
+                : null;
+
+            var map = columns is { Count: > 0 }
+                ? CsvClassMapFactory.BuildFromColumnMaps(type, columns)
+                : CsvClassMapFactory.GetMap(type);
+
+            if (map is not null)
+            {
+                context.RegisterClassMap(map);
+            }
+        }
     }
 }
