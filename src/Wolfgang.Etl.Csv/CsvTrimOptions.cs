@@ -14,6 +14,6 @@ public enum CsvTrimOptions
     /// <summary>Trims the whitespace surrounding a field.</summary>
     Trim = 1,
 
-    /// <summary>Trims the whitespace inside of quotes around a field.</summary>
+    /// <summary>Trims the whitespace inside of quotes around a field. Applies when reading only.</summary>
     InsideQuotes = 2,
 }
