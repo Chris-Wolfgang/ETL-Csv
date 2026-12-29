@@ -20,8 +20,21 @@ internal interface ICsvFieldTarget
 
 
 
-    /// <summary>Writes a field converted from a value of <paramref name="fieldType"/>.</summary>
-    /// <param name="text">The field.</param>
+    /// <summary>
+    /// Writes a field converted from a value of <paramref name="fieldType"/>. A <see langword="null"/> field
+    /// writes nothing, but <paramref name="fieldType"/> stays the type of the next field written as text
+    /// (see <see cref="WriteField"/>).
+    /// </summary>
+    /// <param name="text">The field, or <see langword="null"/> when the value wrote its own fields.</param>
     /// <param name="fieldType">The type of the value the field was converted from.</param>
-    void WriteConvertedField(string text, Type fieldType);
+    void WriteConvertedField(string? text, Type fieldType);
+
+
+
+    /// <summary>
+    /// Writes a field of text: its type is the one left by a <see langword="null"/> converted field just
+    /// before it, else <see cref="string"/>.
+    /// </summary>
+    /// <param name="text">The field.</param>
+    void WriteField(string? text);
 }

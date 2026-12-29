@@ -108,9 +108,8 @@ internal static class CsvRecordBindings
 
     /// <summary>
     /// Returns whether a run must bind its records through the parser's own class maps rather than the
-    /// library's binder: the record type is <see cref="object"/> (rows read as dynamic objects), or a layout
-    /// the run may use binds a collection-typed member or constructor parameter (read and written across a
-    /// run of fields, which the binder does not do).
+    /// library's binder: a layout the run may use binds a collection-typed member or constructor parameter
+    /// (read and written across a run of fields, which the binder does not do).
     /// </summary>
     /// <param name="recordType">The record type.</param>
     /// <param name="recordBinding">Its layout, or <see langword="null"/> when it binds by convention.</param>
@@ -126,11 +125,6 @@ internal static class CsvRecordBindings
         bool hasHeaderRecord
     )
     {
-        if (recordType == typeof(object))
-        {
-            return true;
-        }
-
         if (BindsCollection(recordType, recordBinding, hasHeaderRecord))
         {
             return true;
@@ -206,6 +200,7 @@ internal static class CsvRecordBindings
 
 
 
+    // Stryker disable once Logical : a constructor parameter with a reference or constructor binding never has a collection type, so splitting its first condition differently gives the same result
     private static bool BindsCollection(CsvRecordBinding binding) =>
         binding.Members.Any(m => CsvConverterKinds.Of(m.Type) == CsvConverterKind.Collection)
         || binding.References.Any(r => BindsCollection(r.Binding))

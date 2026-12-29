@@ -1,9 +1,14 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Dynamic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.CSharp.RuntimeBinder;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -21,7 +26,13 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <item>the header and each record write the layout's members, nested objects' included, in column order,
 /// leaving out members with no public getter;</item>
 /// <item>a missing nested object writes its value-type members as their default and the rest as empty;</item>
-/// <item>a primitive record type is written as one field.</item>
+/// <item>a primitive record type is written as one field;</item>
+/// <item>a record of type <see cref="object"/> is written as its runtime type, and the header of
+/// <see cref="object"/> is empty;</item>
+/// <item>a dictionary record (<see cref="IDictionary{TKey,TValue}"/> of <see cref="string"/> and
+/// <see cref="object"/>) writes its values, and any other dynamic record (an
+/// <see cref="IDynamicMetaObjectProvider"/>) the values of its dynamic member names, each value converted
+/// by its runtime type; a collection value writes one field per item.</item>
 /// </list>
 /// <para>
 /// A record that cannot be written raises <see cref="CsvWriteFailure"/>, carrying the exception from the
@@ -37,7 +48,9 @@ internal sealed class CsvRecordWriterBinder
 
     private readonly CsvBindingRegistry _registry = new(hasHeaderRecord: true);
 
-    private readonly Dictionary<Type, Action<object?>> _writers = new();
+    private readonly Dictionary<WriterKey, Action<object?>> _writers = new();
+
+    private readonly Dictionary<string, CallSite<Func<CallSite, object, object?>>> _memberReaders = new(StringComparer.Ordinal);
 
 
 
@@ -64,6 +77,13 @@ internal sealed class CsvRecordWriterBinder
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type when it has no registered layout.")]
     public void WriteHeader(Type type)
     {
+        // A header of object writes nothing, without resolving a layout for object (which every type would
+        // then inherit).
+        if (type == typeof(object))
+        {
+            return;
+        }
+
         foreach (var member in _registry.Resolve(type).Flatten().Select(bound => bound.Member).Where(member => member.CanWrite))
         {
             _target.WriteHeaderField(member.Name);
@@ -74,17 +94,23 @@ internal sealed class CsvRecordWriterBinder
 
     /// <summary>Writes the fields of <paramref name="record"/> as a <paramref name="type"/>.</summary>
     /// <param name="record">The record.</param>
-    /// <param name="type">The type whose layout the record is written with.</param>
+    /// <param name="type">
+    /// The type whose layout the record is written with; <see cref="object"/> writes a record as its
+    /// runtime type.
+    /// </param>
     /// <exception cref="CsvWriteFailure">The record could not be written.</exception>
-    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
+    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties, and binds the members of dynamic records at run time.")]
+    [RequiresDynamicCode("Binds the members of dynamic records at run time.")]
     public void WriteRecord(object? record, Type type)
     {
         try
         {
-            if (!_writers.TryGetValue(type, out var writer))
+            var key = new WriterKey(type == typeof(object) && record is not null ? record.GetType() : type, type);
+
+            if (!_writers.TryGetValue(key, out var writer))
             {
-                writer = CreateWriter(type);
-                _writers[type] = writer;
+                writer = CreateWriter(key.Record, type);
+                _writers[key] = writer;
             }
 
             writer(record);
@@ -97,8 +123,9 @@ internal sealed class CsvRecordWriterBinder
 
 
 
-    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
-    private Action<object?> CreateWriter(Type type)
+    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties, and binds the members of dynamic records at run time.")]
+    [RequiresDynamicCode("Binds the members of dynamic records at run time.")]
+    private Action<object?> CreateWriter(Type type, Type declaredType)
     {
         if (type.IsPrimitive)
         {
@@ -107,6 +134,25 @@ internal sealed class CsvRecordWriterBinder
             return record => _target.WriteConvertedField(ToText(converter, record, culture, format: null), type);
         }
 
+        if (typeof(IDictionary<string, object>).IsAssignableFrom(type))
+        {
+            return WriteDictionary;
+        }
+
+        if (CsvRecordBindings.IsDynamic(type))
+        {
+            return record => WriteDynamic(record, declaredType);
+        }
+
+        return CreateLayoutWriter(type);
+    }
+
+
+
+    // Writes a record through its type's layout.
+    [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
+    private Action<object?> CreateLayoutWriter(Type type)
+    {
         var members = _registry.Resolve(type).Flatten();
 
         if (members.Count == 0)
@@ -153,6 +199,138 @@ internal sealed class CsvRecordWriterBinder
             }
         };
     }
+
+
+
+    [SuppressMessage("Usage", "CA2208:Instantiate argument exceptions correctly", Justification = "Parity with CsvHelper, whose LINQ over a null dictionary record failed on its 'source' argument.")]
+    [SuppressMessage("Usage", "MA0015:Specify the parameter name in ArgumentException", Justification = "Parity with CsvHelper, whose LINQ over a null dictionary record failed on its 'source' argument.")]
+    [SuppressMessage("Major Code Smell", "S3928:Parameter names used into ArgumentException constructors should match an existing one", Justification = "Parity with CsvHelper, whose LINQ over a null dictionary record failed on its 'source' argument.")]
+    private void WriteDictionary(object? record)
+    {
+        if (record is not IDictionary<string, object?> fields)
+        {
+            // ReSharper disable once NotResolvedInText -- the name of Enumerable.Select's argument, as CsvHelper's failure gave it
+            throw new ArgumentNullException("source");
+        }
+
+        foreach (var field in fields)
+        {
+            WriteValue(field.Value);
+        }
+    }
+
+
+
+    [SuppressMessage("Usage", "MA0012:Do not raise reserved exception type", Justification = "Parity with CsvHelper, which dereferenced a null dynamic record.")]
+    [SuppressMessage("Major Code Smell", "S112:General or reserved exceptions should never be thrown", Justification = "Parity with CsvHelper, which dereferenced a null dynamic record.")]
+    [RequiresUnreferencedCode("Binds the members of dynamic records at run time.")]
+    [RequiresDynamicCode("Binds the members of dynamic records at run time.")]
+    private void WriteDynamic(object? record, Type declaredType)
+    {
+        if (record is not IDynamicMetaObjectProvider provider)
+        {
+            throw new NullReferenceException();
+        }
+
+        // Stryker disable once String : the parameter's name only shows in a debugger view of the expression
+        var names = provider.GetMetaObject(Expression.Parameter(declaredType, "record")).GetDynamicMemberNames();
+
+        foreach (var name in names)
+        {
+            WriteValue(ReadMember(provider, name));
+        }
+    }
+
+
+
+    // Reads a dynamic member as C# does for `record.Name` on a dynamic record, through one call site per
+    // member name for the run.
+    [RequiresUnreferencedCode("Binds the members of dynamic records at run time.")]
+    [RequiresDynamicCode("Binds the members of dynamic records at run time.")]
+    private object? ReadMember(object record, string name)
+    {
+        if (!_memberReaders.TryGetValue(name, out var site))
+        {
+            var binder = Microsoft.CSharp.RuntimeBinder.Binder.GetMember
+            (
+                CSharpBinderFlags.None,
+                name,
+                typeof(CsvRecordWriterBinder),
+                new[] { CSharpArgumentInfo.Create(CSharpArgumentInfoFlags.None, name: null) }
+            );
+
+            site = CallSite<Func<CallSite, object, object?>>.Create(binder);
+            _memberReaders[name] = site;
+        }
+
+        return site.Target(site, record);
+    }
+
+
+
+    // Writes one value of a dictionary or dynamic record, converted by its runtime type (a null value as an
+    // empty string). A collection with no conversion of its own writes its items as fields: an array, List<T>
+    // or Collection<T> each item's text, a Dictionary<TKey, TValue> each value converted the same way; any
+    // other collection cannot be written.
+    private void WriteValue(object? value)
+    {
+        if (value is null)
+        {
+            _target.WriteConvertedField(string.Empty, typeof(string));
+            return;
+        }
+
+        var type = value.GetType();
+
+        if (CsvValueConverter.HasConversion(type) || value is not IEnumerable items)
+        {
+            _target.WriteConvertedField(ToText(CsvValueConverter.For(type), value, _target.Culture, format: null), type);
+            return;
+        }
+
+        if (IsGeneric(type, typeof(Dictionary<,>)))
+        {
+            foreach (DictionaryEntry entry in (IDictionary)value)
+            {
+                WriteValue(entry.Value);
+            }
+        }
+        else if (type.IsArray || IsGeneric(type, typeof(List<>)) || IsGeneric(type, typeof(Collection<>)))
+        {
+            WriteItems(items);
+        }
+        else
+        {
+            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
+            throw new CsvWriteFailure("Converting IEnumerable types is not supported for a single field.", caller: null);
+        }
+
+        // The collection wrote its own fields; its type stays the type of the next field written as text.
+        _target.WriteConvertedField(text: null, type);
+    }
+
+
+
+    [SuppressMessage("Usage", "MA0012:Do not raise reserved exception type", Justification = "Parity with CsvHelper, which called ToString() on each item.")]
+    [SuppressMessage("Major Code Smell", "S112:General or reserved exceptions should never be thrown", Justification = "Parity with CsvHelper, which called ToString() on each item.")]
+    private void WriteItems(IEnumerable items)
+    {
+        foreach (var item in items)
+        {
+            // Stryker disable once Statement,Block : without it the ToString() call below throws the same NullReferenceException
+            if (item is null)
+            {
+                throw new NullReferenceException();
+            }
+
+            _target.WriteField(item.ToString());
+        }
+    }
+
+
+
+    private static bool IsGeneric(Type type, Type definition) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == definition;
 
 
 
@@ -249,4 +427,10 @@ internal sealed class CsvRecordWriterBinder
                 : new CsvWriteFailure(UnexpectedFailure, ex.InnerException);
         }
     }
+
+
+
+    // A writer is built per record type and the type it was declared as: a record declared as object is
+    // written as its runtime type, but a dynamic record still sees the declared type (see WriteDynamic).
+    private readonly record struct WriterKey(Type Record, Type Declared);
 }
