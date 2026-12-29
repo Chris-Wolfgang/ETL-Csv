@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Reflection;
+using System.Threading;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -10,6 +12,10 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// </summary>
 internal sealed class CsvParameterBinding
 {
+    private CultureInfo? _pinnedCulture;
+
+
+
     /// <summary>
     /// Initializes a new instance of the <see cref="CsvParameterBinding"/> class.
     /// </summary>
@@ -49,6 +55,24 @@ internal sealed class CsvParameterBinding
     /// constructor parameters.
     /// </summary>
     public CsvRecordBinding? ConstructorBinding { get; internal set; }
+
+
+
+    /// <summary>
+    /// Returns the culture the member converts with: the first culture it was ever converted with.
+    /// </summary>
+    /// <param name="culture">The culture of the current run.</param>
+    /// <returns>The culture to convert with.</returns>
+    /// <remarks>
+    /// CsvHelper 33 merged the run's culture into a member's converter options the first time a run
+    /// compiled the member, and kept the merged options on the member. A layout the library caches
+    /// (attributes, <see cref="CsvColumnMap"/> lists, schemas, discriminator types) is shared by every
+    /// run, so every later run, reading or writing, converted that member with the first run's culture.
+    /// This keeps that behaviour exactly; a layout built per run (the default convention) is pinned to
+    /// its own run's culture only.
+    /// </remarks>
+    internal CultureInfo PinCulture(CultureInfo culture) =>
+        Interlocked.CompareExchange(ref _pinnedCulture, culture, comparand: null) ?? culture;
 
 
 
