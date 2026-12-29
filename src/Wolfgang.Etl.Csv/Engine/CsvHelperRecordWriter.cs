@@ -29,7 +29,6 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     // dispatching to the record's runtime type; CsvWriterRuntimeTypeDispatch caches the closed generic
     // per runtime type so high-volume loads don't re-pay MakeGenericMethod per row.
     private readonly CsvWriter _csvWriter;
-    private readonly CsvDiscriminator<TRecord>? _discriminator;
     private readonly Func<int> _lineBeingWritten;
     private readonly CultureInfo _culture;
     private readonly CsvRecordWriterBinder _binder;
@@ -46,18 +45,15 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     /// <param name="writer">The destination.</param>
     /// <param name="settings">The dialect settings.</param>
     /// <param name="leaveOpen">Whether disposing this writer leaves <paramref name="writer"/> open.</param>
-    /// <param name="discriminator">The discriminator, when records have different concrete types.</param>
     /// <param name="lineBeingWritten">Returns the physical line the row being written starts on, for error reports.</param>
     public CsvHelperRecordWriter
     (
         TextWriter writer,
         CsvWriteSettings settings,
         bool leaveOpen,
-        CsvDiscriminator<TRecord>? discriminator,
         Func<int> lineBeingWritten
     )
     {
-        _discriminator = discriminator;
         _lineBeingWritten = lineBeingWritten;
         _culture = settings.Culture;
         _csvWriter = new CsvWriter(writer, BuildConfiguration(settings), leaveOpen);
@@ -165,8 +161,8 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <inheritdoc />
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only reached for a direct-init CsvDiscriminator (no builder-captured writer); CsvLoader is already [RequiresUnreferencedCode].")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only reached for a direct-init CsvDiscriminator; the builder path uses a statically-rooted write delegate and does not hit MakeGenericMethod.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The reflective dispatch is reached only after RegisterRecordMaps, which only the parity tests call; CsvLoader is already [RequiresUnreferencedCode].")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The reflective dispatch is reached only after RegisterRecordMaps, which only the parity tests call; every load writes through the library's binder.")]
     public void WriteRecordAsRuntimeType(TRecord record)
     {
         var type = record.GetType();
@@ -179,16 +175,6 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
         try
         {
-            // Prefer the builder-captured write delegate — CsvWriter.WriteRecord<T> rooted at a compile-time
-            // T, so this path is trim/AOT-safe. Only the direct-init discriminator (no captured writers) needs
-            // the reflective fallback below.
-            // Stryker disable once Equality : this method runs only when a Discriminator is set; with the check flipped every record takes the reflective fallback, which writes the same output (the captured writer only matters for trimming and AOT)
-            if (_discriminator is not null && _discriminator.TryGetWriter(type, out var writer))
-            {
-                writer(_csvWriter, record);
-                return;
-            }
-
             WriteRecordByRuntimeTypeReflective(_csvWriter, record, type);
         }
         catch (CsvHelperException ex)
@@ -225,10 +211,9 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
 
 
-    // The direct-init discriminator path: closes CsvWriter.WriteRecord<T> over the runtime type with
-    // MakeGenericMethod. This is the documented reflection path, so it carries the requirements itself
-    // (covering the MakeGenericMethod call inside the cache lambda); WriteRecordAsRuntimeType is the seam
-    // where the builder path (captured writers) and this path meet.
+    // The class-map path's runtime-type dispatch: closes CsvWriter.WriteRecord<T> over the runtime type with
+    // MakeGenericMethod, so it carries the requirements itself (covering the MakeGenericMethod call inside
+    // the cache lambda). Only the parity tests reach it; every load writes through the library's binder.
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
     [RequiresDynamicCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
     private static void WriteRecordByRuntimeTypeReflective(CsvWriter csvWriter, object item, Type type)

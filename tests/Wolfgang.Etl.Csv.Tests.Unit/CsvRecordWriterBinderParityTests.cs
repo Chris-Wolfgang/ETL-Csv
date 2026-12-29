@@ -57,6 +57,9 @@ public class CsvRecordWriterBinderParityTests
         ["polymorphic"] = legacy => RunPolymorphic(legacy, new[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m, Name = "x" }, new Base { Id = 4 } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Map<AttributedDerived>("a").Map<Base>("b").Build()),
         ["polymorphic reflective"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m } }, new CsvDiscriminator<Base> { ColumnIndex = 0, Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived), ["a"] = typeof(AttributedDerived) } }),
         ["polymorphic through a base layout"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Build(), columns: new[] { new CsvColumnMap("Id") { Name = "ident" } }),
+        ["polymorphic per-type column maps"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d", new[] { new CsvColumnMap("Id") { Format = "000" } }).Build()),
+        ["polymorphic empty per-type column maps"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" } }, new CsvDiscriminator<Base> { ColumnIndex = 0, Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived) }, PerTypeColumnMaps = new Dictionary<Type, IReadOnlyList<CsvColumnMap>> { [typeof(Derived)] = Array.Empty<CsvColumnMap>() } }),
+        ["polymorphic throwing getter"] = legacy => RunPolymorphic(legacy, new[] { new ThrowingGetter { Id = 1 }, new ThrowingGetter { Id = 2, Fail = true } }, new CsvDiscriminatorBuilder<ThrowingGetter>(0).Map<ThrowingGetter>("t").Build()),
         ["polymorphic value types"] = legacy => RunPolymorphic(legacy, new IShape[] { new Square(3) }, new CsvDiscriminatorBuilder<IShape>(0).Map<Square>("s").Build()),
         ["expando records with a header"] = legacy => Run(legacy, new[] { Expando(("Id", 1), ("Name", "a")) }),
         ["expando records"] = legacy => Run(legacy, ExpandoRecords(), header: false),
@@ -266,7 +269,7 @@ public class CsvRecordWriterBinderParityTests
         );
 
         // ReSharper disable once AccessToModifiedClosure -- the writer reads the live line number as rows are written.
-        await using (var writer = new CsvHelperRecordWriter<T>(text, settings, leaveOpen: true, discriminator, () => line))
+        await using (var writer = new CsvHelperRecordWriter<T>(text, settings, leaveOpen: true, () => line))
         {
             try
             {
