@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using CsvHelper;
 using CsvHelper.Configuration;
+using Wolfgang.Etl.Csv.Binding;
 
 // ReSharper disable once CheckNamespace -- the public surface is one flat namespace; Mapping/ is organisational
 namespace Wolfgang.Etl.Csv;
@@ -56,6 +57,12 @@ public sealed class CsvDiscriminator<TBase>
 
     /// <summary>The comparer used to match discriminator values. Defaults to <see cref="StringComparer.OrdinalIgnoreCase"/>.</summary>
     public StringComparer Comparer { get; init; } = StringComparer.OrdinalIgnoreCase;
+
+
+    // Per-type layouts built AOT-safely by the builder, one per mapped type in mapping order; the layout is
+    // null for a type with no attributes or column maps (it binds by convention). Null for the direct
+    // init-form, in which case GetBindings builds them reflectively.
+    internal IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>>? PrebuiltBindings { get; init; }
 
 
     // Per-type CsvHelper ClassMaps built AOT-safely by the builder. Null for the direct init-form,
@@ -112,6 +119,56 @@ public sealed class CsvDiscriminator<TBase>
         }
 
         RegisterReflectiveClassMaps(context);
+    }
+
+
+    // Each mapped type with its layout (null when it binds by convention), in mapping order.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Builder path pre-builds layouts AOT-safely; the reflective fallback is only reached from the [RequiresUnreferencedCode] direct init-form.")]
+    internal IReadOnlyList<KeyValuePair<Type, CsvRecordBinding?>> GetBindings() =>
+        PrebuiltBindings ?? BuildReflectiveBindings();
+
+
+    // The direct init-form counterpart of the builder's layouts; see RegisterReflectiveClassMaps.
+    [RequiresUnreferencedCode("Reflects over the runtime type's public properties to build its layout. Prefer CsvDiscriminatorBuilder for a trim/AOT-safe path.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "The direct init-form's Mapping values cannot carry [DynamicallyAccessedMembers]; this path is [RequiresUnreferencedCode].")]
+    private List<KeyValuePair<Type, CsvRecordBinding?>> BuildReflectiveBindings()
+    {
+        var bindings = new List<KeyValuePair<Type, CsvRecordBinding?>>();
+
+        foreach (var type in Mapping.Values.Distinct())
+        {
+            // The builder path guarantees this via a generic constraint; the direct-init Mapping does not,
+            // so validate here for a clear failure instead of a later InvalidCastException while reading.
+            if (!typeof(TBase).IsAssignableFrom(type))
+            {
+                throw new InvalidOperationException
+                (
+                    $"Mapped type '{type}' is not assignable to the discriminator base type '{typeof(TBase)}'."
+                );
+            }
+
+            var columns = PerTypeColumnMaps is not null && PerTypeColumnMaps.TryGetValue(type, out var maps)
+                ? maps
+                : null;
+
+            CsvRecordBinding? binding;
+            try
+            {
+                binding = columns is { Count: > 0 }
+                    ? CsvRecordBindings.FromColumnMaps(type, columns)
+                    : CsvRecordBindings.FromAttributes(type);
+            }
+            catch (Exception ex)
+            {
+                // This path used to reach the layout through a reflective generic call, which wrapped a
+                // rejected layout in TargetInvocationException; callers see the same exception as before.
+                throw new System.Reflection.TargetInvocationException(ex);
+            }
+
+            bindings.Add(new KeyValuePair<Type, CsvRecordBinding?>(type, binding));
+        }
+
+        return bindings;
     }
 
 

@@ -54,6 +54,46 @@ internal static class CsvParserErrors
 
 
 
+    // A failure the library's own binder raised (#931), located like the parser's: the line, the current
+    // field and its header name, and the raw record. A header check names the missing columns instead.
+    internal static CsvDataException FromFailure
+    (
+        Binding.CsvReadFailure failure,
+        int lineNumber,
+        int columnIndex,
+        string[]? headerRecord,
+        string? rawRecord
+    )
+    {
+        string? columnName;
+        int columnNumber;
+        if (failure.MissingHeaders is { } missing)
+        {
+            columnName = missing.Count > 0 ? string.Join(", ", missing) : null;
+            columnNumber = -1;
+        }
+        else
+        {
+            columnName = headerRecord is not null && columnIndex >= 0 && columnIndex < headerRecord.Length
+                ? headerRecord[columnIndex]
+                : null;
+            columnNumber = columnIndex >= 0 ? columnIndex + 1 : -1;
+        }
+
+        return new CsvDataException
+        (
+            failure.Kind,
+            BuildMessage(failure.Kind, failure.Detail, lineNumber, columnNumber, columnName),
+            lineNumber,
+            columnNumber,
+            columnName,
+            rawRecord,
+            failure.Caller
+        );
+    }
+
+
+
     internal static CsvDataException FromWrite(CsvHelperException exception, int lineNumber)
     {
         var columnIndex = exception.Context?.Writer?.Index ?? -1;
