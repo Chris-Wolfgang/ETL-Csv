@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using CsvHelper;
-using CsvHelper.Configuration;
 using Wolfgang.Etl.Csv.Binding;
 
 // ReSharper disable once CheckNamespace -- the public surface is one flat namespace; Mapping/ is organisational
@@ -58,8 +56,7 @@ public sealed class CsvDiscriminatorBuilder<TBase>
     /// <param name="columnMaps">Optional per-type runtime column maps; when omitted, <typeparamref name="T"/>'s attributes apply.</param>
     /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="discriminatorValue"/> is null.</exception>
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvClassMapFactory reflects only T's public properties.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "T is annotated with PublicProperties; CsvClassMapFactory reflects only T's public properties.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvRecordBindings reflects only T's public properties.")]
     public CsvDiscriminatorBuilder<TBase> Map<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         string discriminatorValue,
@@ -76,16 +73,7 @@ public sealed class CsvDiscriminatorBuilder<TBase>
             ? CsvRecordBindings.FromColumnMaps(typeof(T), columnMaps)
             : CsvRecordBindings.FromAttributes(typeof(T));
 
-        ClassMap? map = columnMaps is { Count: > 0 }
-            ? CsvClassMapFactory.BuildFromColumnMaps<T>(columnMaps)
-            : CsvClassMapFactory.GetMap<T>();
-
-        // Capture a statically-rooted CsvWriter.WriteRecord<T> — because T is a compile-time type
-        // parameter here, the closed generic is reachable to the trimmer/AOT compiler, so the loader
-        // can write by runtime type without the non-AOT-safe MakeGenericMethod path.
-        Action<CsvWriter, object> writer = static (csvWriter, record) => csvWriter.WriteRecord((T)record);
-
-        _entries.Add(new Entry(discriminatorValue, typeof(T), binding, map, columnMaps, writer));
+        _entries.Add(new Entry(discriminatorValue, typeof(T), binding, columnMaps));
 
         return this;
     }
@@ -121,8 +109,6 @@ public sealed class CsvDiscriminatorBuilder<TBase>
     {
         var mapping = new Dictionary<string, Type>(_comparer);
         var perTypeColumnMaps = new Dictionary<Type, IReadOnlyList<CsvColumnMap>>();
-        var classMaps = new List<ClassMap>();
-        var writers = new Dictionary<Type, Action<CsvWriter, object>>();
         var seenTypes = new HashSet<Type>();
         var bindings = new List<KeyValuePair<Type, CsvRecordBinding?>>();
 
@@ -141,17 +127,11 @@ public sealed class CsvDiscriminatorBuilder<TBase>
             }
 
             mapping[entry.Value] = entry.Type;
-            writers[entry.Type] = entry.Writer;
             bindings.Add(new KeyValuePair<Type, CsvRecordBinding?>(entry.Type, entry.Binding));
 
             if (entry.Columns is { Count: > 0 })
             {
                 perTypeColumnMaps[entry.Type] = entry.Columns;
-            }
-
-            if (entry.Map is not null)
-            {
-                classMaps.Add(entry.Map);
             }
         }
 
@@ -164,11 +144,9 @@ public sealed class CsvDiscriminatorBuilder<TBase>
             Comparer = _comparer,
             PerTypeColumnMaps = perTypeColumnMaps.Count > 0 ? perTypeColumnMaps : null,
             PrebuiltBindings = bindings,
-            PrebuiltClassMaps = classMaps,
-            PrebuiltWriters = writers,
         };
     }
 
 
-    private sealed record Entry(string Value, Type Type, CsvRecordBinding? Binding, ClassMap? Map, IReadOnlyList<CsvColumnMap>? Columns, Action<CsvWriter, object> Writer);
+    private sealed record Entry(string Value, Type Type, CsvRecordBinding? Binding, IReadOnlyList<CsvColumnMap>? Columns);
 }
