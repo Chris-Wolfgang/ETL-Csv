@@ -94,7 +94,7 @@ public sealed class CsvSchema
                 continue;
             }
 
-            var attribute = property.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+            var attribute = CsvColumnAttribute.Read(property);
 
             columns.Add
             (

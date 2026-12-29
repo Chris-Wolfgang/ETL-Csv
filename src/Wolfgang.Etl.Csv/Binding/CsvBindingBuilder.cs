@@ -386,7 +386,7 @@ internal static class CsvBindingBuilder
             return;
         }
 
-        var column = property.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+        var column = CsvColumnAttribute.Read(property);
         if (column is null)
         {
             return;
@@ -456,18 +456,10 @@ internal static class CsvBindingBuilder
                 continue;
             }
 
-            var column = property.GetCustomAttribute<CsvColumnAttribute>(inherit: true);
+            var column = CsvColumnAttribute.Read(property);
             if (column is null)
             {
                 continue;
-            }
-
-            if (column.Index < CsvColumnMap.IndexNotSet)
-            {
-                throw new InvalidOperationException
-                (
-                    $"[CsvColumn] index {column.Index} on property '{property.Name}' of type '{type.FullName}' is not valid; use IndexNotSet (-1, bind by name) or a non-negative column index."
-                );
             }
 
             if (column.Index != CsvColumnMap.IndexNotSet)
