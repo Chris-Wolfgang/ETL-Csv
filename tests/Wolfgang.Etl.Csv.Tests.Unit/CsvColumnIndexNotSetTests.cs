@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Wolfgang.Etl.Csv.Binding;
 using Xunit;
 
@@ -40,8 +41,35 @@ public class CsvColumnIndexNotSetTests
 
         Assert.Equal
         (
-            ("value", (object?)index),
-            (ex.ParamName, ex.ActualValue)
+            ("value", (object?)index, true),
+            (ex.ParamName, ex.ActualValue, ex.Message.StartsWith(IndexMessage, StringComparison.Ordinal))
+        );
+    }
+
+
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void A_CsvColumn_attribute_accepts_IndexNotSet_or_a_column_index(int index)
+    {
+        Assert.Equal(index, new CsvColumnAttribute { Index = index }.Index);
+    }
+
+
+
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(int.MinValue)]
+    public void A_CsvColumn_attribute_rejects_an_index_below_IndexNotSet(int index)
+    {
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => new CsvColumnAttribute { Index = index });
+
+        Assert.Equal
+        (
+            ("value", (object?)index, true),
+            (ex.ParamName, ex.ActualValue, ex.Message.StartsWith(IndexMessage, StringComparison.Ordinal))
         );
     }
 
@@ -54,9 +82,19 @@ public class CsvColumnIndexNotSetTests
 
         Assert.Equal
         (
-            $"[CsvColumn] index -2 on property 'Id' of type '{typeof(NegativeIndex).FullName}' is not valid; use IndexNotSet (-1, bind by name) or a non-negative column index.",
-            ex.Message
+            (NegativeIndexMessage, typeof(CustomAttributeFormatException)),
+            (ex.Message, ex.InnerException?.GetType())
         );
+    }
+
+
+
+    [Fact]
+    public void A_CsvColumn_index_below_IndexNotSet_fails_when_the_schema_is_read()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvSchema.For<NegativeIndex>());
+
+        Assert.Equal(NegativeIndexMessage, ex.Message);
     }
 
 
@@ -79,11 +117,17 @@ public class CsvColumnIndexNotSetTests
 
 
 
+    private const string IndexMessage = "Index must be IndexNotSet (-1, bind by name) or a non-negative column index.";
+
+
+
+    private static string NegativeIndexMessage =>
+        $"[CsvColumn] index -2 on property 'Id' of type '{typeof(NegativeIndex).FullName}' is not valid; use IndexNotSet (-1, bind by name) or a non-negative column index.";
+
+
+
     [ExcludeFromCodeCoverage]
-    public sealed class Row
-    {
-        public int Id { get; set; }
-    }
+    public sealed record Row(int Id);
 
 
 
