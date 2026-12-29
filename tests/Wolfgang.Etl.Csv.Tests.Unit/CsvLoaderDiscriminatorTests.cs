@@ -281,7 +281,7 @@ public class CsvLoaderDiscriminatorTests
     [Fact]
     public async Task LoadAsync_when_Discriminator_is_direct_init_writes_each_record_by_its_runtime_type()
     {
-        // No builder-captured writers, so this takes the reflective WriteRecord<T> fallback.
+        // No builder, so the discriminator's layouts are built reflectively from the per-type column maps.
         var discriminator = new CsvDiscriminator<LedgerRow>
         {
             ColumnIndex = 0,

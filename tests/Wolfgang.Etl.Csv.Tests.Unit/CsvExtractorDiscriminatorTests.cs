@@ -296,8 +296,8 @@ public class CsvExtractorDiscriminatorTests
     [Fact]
     public async Task ExtractAsync_when_Discriminator_is_direct_init_with_per_type_column_maps_reflects_and_binds()
     {
-        // Exercises the reflective RegisterClassMaps fallback (no PrebuiltClassMaps) and the
-        // non-generic CsvClassMapFactory.BuildFromColumnMaps(Type, ...) bridge.
+        // Exercises the direct init-form's reflective layouts (no PrebuiltBindings) built from per-type
+        // column maps.
         var discriminator = new CsvDiscriminator<LedgerRow>
         {
             ColumnIndex = 0,
@@ -601,27 +601,15 @@ public class CsvExtractorDiscriminatorTests
 
 
     [Fact]
-    public void TryGetWriter_when_built_by_the_builder_returns_the_captured_writer()
+    public void GetBindings_when_built_by_the_builder_returns_the_layouts_the_builder_built()
     {
         var discriminator = BuildByIndex();
 
-        var found = discriminator.TryGetWriter(typeof(PaymentRow), out var writer);
-
-        Assert.True(found);
-        Assert.NotNull(writer);
-    }
-
-
-
-    [Fact]
-    public void TryGetWriter_when_direct_init_returns_false()
-    {
-        var discriminator = new CsvDiscriminator<LedgerRow>
-        {
-            Mapping = new Dictionary<string, Type> { ["PMT"] = typeof(PaymentRow) },
-        };
-
-        Assert.False(discriminator.TryGetWriter(typeof(PaymentRow), out _));
+        Assert.Same
+        (
+            discriminator.PrebuiltBindings,
+            discriminator.GetBindings()
+        );
     }
 
 
