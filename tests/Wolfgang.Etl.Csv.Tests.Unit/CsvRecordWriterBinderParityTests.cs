@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -55,6 +57,24 @@ public class CsvRecordWriterBinderParityTests
         ["polymorphic reflective"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" }, new AttributedDerived { Id = 2, Amount = 3.5m } }, new CsvDiscriminator<Base> { ColumnIndex = 0, Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived), ["a"] = typeof(AttributedDerived) } }),
         ["polymorphic through a base layout"] = legacy => RunPolymorphic(legacy, new Base[] { new Derived { Id = 1, Extra = "e" } }, new CsvDiscriminatorBuilder<Base>(0).Map<Derived>("d").Build(), columns: new[] { new CsvColumnMap("Id") { Name = "ident" } }),
         ["polymorphic value types"] = legacy => RunPolymorphic(legacy, new IShape[] { new Square(3) }, new CsvDiscriminatorBuilder<IShape>(0).Map<Square>("s").Build()),
+        ["expando records with a header"] = legacy => Run(legacy, new[] { Expando(("Id", 1), ("Name", "a")) }),
+        ["expando records"] = legacy => Run(legacy, ExpandoRecords(), header: false),
+        ["expando records in German"] = legacy => Run(legacy, ExpandoRecords(), culture: German, header: false),
+        ["expando records trimmed"] = legacy => Run(legacy, new[] { Expando(("A", " pad "), ("B", new List<string> { " x " })) }, trim: CsvTrimOptions.Trim, header: false),
+        ["expando records with changing keys"] = legacy => Run(legacy, new[] { Expando(("Id", 1), ("Name", "a")), Expando(("Name", "b"), ("Extra", null), ("Id", 2)), Expando() }, header: false),
+        ["collection values"] = legacy => Run(legacy, new[] { Expando(("L", new List<int> { 1, 2 }), ("M", new List<decimal> { 1.5m }), ("E", Array.Empty<int>()), ("A", new[] { "x,y", "z" }), ("C", new Collection<int> { 3 }), ("D", new Dictionary<string, object?> { ["k"] = 2.5m, ["n"] = null, ["l"] = new List<int> { 4 } }), ("S", "s")) }, culture: German, header: false),
+        ["unwritable collection values"] = legacy => Run(legacy, new[] { Expando(("A", 1), ("H", new HashSet<int> { 1 })), Expando(("A", 1), ("X", Expando(("B", 2)))), Expando(("A", 1), ("N", new object?[] { 1, null })), Expando(("A", 1), ("Q", new ObservableCollection<int> { 1 })) }, header: false),
+        ["null expando record"] = legacy => Run(legacy, new[] { Expando(("Id", 1)), null! }, header: false),
+        ["dictionary records with a header"] = legacy => Run(legacy, new[] { new Dictionary<string, object> { ["Id"] = 1 } }),
+        ["dictionary records"] = legacy => Run(legacy, new[] { new Dictionary<string, object> { ["b"] = 1, ["a"] = "x, y", ["c"] = 2.5 } }, culture: German, header: false),
+        ["dictionary interface records"] = legacy => Run(legacy, new IDictionary<string, object>[] { new Dictionary<string, object> { ["Id"] = 1 }, new SortedDictionary<string, object>(StringComparer.Ordinal) { ["b"] = 2, ["a"] = 3 } }, header: false),
+        ["dynamic object records"] = legacy => Run(legacy, new[] { new Members { Id = 7 }, new Members { Id = 8, Fail = true } }),
+        ["dynamic object records without a header"] = legacy => Run(legacy, new[] { new Members { Id = 7 } }, header: false),
+        ["null dynamic object record"] = legacy => Run(legacy, new[] { null!, new Members() }, header: false),
+        ["object records"] = legacy => Run(legacy, new object[] { Expando(("Id", 1)), new Dictionary<string, object> { ["Id"] = 2 }, new Members { Id = 3 }, new Address { Street = "s", Zip = 4 }, 5, 1.5m, "text", new List<int> { 6 } }),
+        ["object records without a header"] = legacy => Run(legacy, new object[] { new Address { Street = "s", Zip = 4 }, 5 }, culture: German, header: false),
+        ["null object record"] = legacy => Run(legacy, new object[] { null!, new Address { Street = "s", Zip = 4 } }, header: false),
+        ["polymorphic dynamic records"] = legacy => RunPolymorphic(legacy, new object[] { Expando(("Id", 1)), new Members { Id = 2 }, new Address { Zip = 3 } }, new CsvDiscriminatorBuilder<object>(0).Map<ExpandoObject>("e").Map<Members>("m").Map<Address>("a").Build()),
     };
 
 
@@ -112,11 +132,50 @@ public class CsvRecordWriterBinderParityTests
             (true, true, false),
             (
                 CsvRecordBindings.IsDynamic(typeof(Dictionary<string, object>)),
-                CsvRecordBindings.IsDynamic(typeof(System.Dynamic.ExpandoObject)),
+                CsvRecordBindings.IsDynamic(typeof(ExpandoObject)),
                 CsvRecordBindings.IsDynamic(typeof(Plain))
             )
         );
     }
+
+
+
+    private static ExpandoObject Expando(params (string Name, object? Value)[] members)
+    {
+        var record = new ExpandoObject();
+        var fields = (IDictionary<string, object?>)record;
+        foreach (var (name, value) in members)
+        {
+            fields[name] = value;
+        }
+
+        return record;
+    }
+
+
+
+    private static ExpandoObject[] ExpandoRecords() =>
+        new[]
+        {
+            Expando
+            (
+                ("Amount", 1234.5m),
+                ("Ratio", 0.1),
+                ("When", new DateTime(2024, 1, 2, 3, 4, 5)),
+                ("Offset", new DateTimeOffset(2024, 1, 2, 0, 0, 0, TimeSpan.FromHours(1))),
+                ("Span", TimeSpan.FromMinutes(90)),
+                ("Flag", true),
+                ("Letter", 'x'),
+                ("Colour", Colour.Blue),
+                ("Key", Guid.Empty),
+                ("Bytes", new byte[] { 1, 0xAB }),
+                ("Link", new Uri("http://example.test/")),
+                ("Missing", null),
+                ("Nested", new Address { Street = "Main", Zip = 5 }),
+                ("Kind", typeof(int)),
+                ("Quoted", "a, \"b\"")
+            ),
+        };
 
 
 
@@ -489,6 +548,32 @@ public class CsvRecordWriterBinderParityTests
 
         [CsvColumn(Name = "Name", Optional = true)]
         public string? Name { get; set; }
+    }
+
+
+
+    // A dynamic object with an ordinary property too: the header is written from its properties, each
+    // record from its dynamic member names. Fail adds a member name the object cannot read.
+    [ExcludeFromCodeCoverage]
+    public sealed class Members : DynamicObject
+    {
+        public int Id { get; set; }
+
+        public bool Fail { get; set; }
+
+        public override IEnumerable<string> GetDynamicMemberNames() =>
+            Fail ? new[] { "B", "Id", "Unknown" } : new[] { "B", "Id" };
+
+        public override bool TryGetMember(GetMemberBinder binder, out object? result)
+        {
+            if (binder is null)
+            {
+                throw new ArgumentNullException(nameof(binder));
+            }
+
+            result = 2.5m;
+            return string.Equals(binder.Name, "B", StringComparison.Ordinal);
+        }
     }
 
 

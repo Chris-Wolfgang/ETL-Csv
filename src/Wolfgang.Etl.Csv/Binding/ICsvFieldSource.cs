@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Wolfgang.Etl.Csv.Binding;
@@ -16,6 +17,16 @@ internal interface ICsvFieldSource
 
     /// <summary>Gets the culture of the run.</summary>
     CultureInfo Culture { get; }
+
+
+
+    /// <summary>Gets the names of the header record, or <see langword="null"/> when the file has none.</summary>
+    IReadOnlyList<string>? HeaderRecord { get; }
+
+
+
+    /// <summary>Gets the number of fields in the current record.</summary>
+    int FieldCount { get; }
 
 
 
@@ -38,4 +49,15 @@ internal interface ICsvFieldSource
     /// <param name="index">The 0-based index.</param>
     /// <returns>The field, or <see langword="null"/>.</returns>
     string? GetField(int index);
+
+
+
+    /// <summary>
+    /// Reads the field at <paramref name="index"/> as text, making it the current field, without reporting
+    /// a field past the end of the record.
+    /// </summary>
+    /// <param name="index">The 0-based index.</param>
+    /// <param name="field">The field, or <see langword="null"/> when it could not be read.</param>
+    /// <returns><see langword="true"/> when the field was read.</returns>
+    bool TryGetField(int index, out string? field);
 }
