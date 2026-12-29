@@ -93,6 +93,12 @@ public sealed record CsvLoaderOptions<TRecord> : LoaderOptions
     /// Gets the whitespace-trimming behaviour applied to written fields. Defaults to
     /// <see cref="CsvTrimOptions.None"/>.
     /// </summary>
+    /// <remarks>
+    /// Only <see cref="CsvTrimOptions.Trim"/> applies when writing: it trims each field's value before the
+    /// field is quoted and written. <see cref="CsvTrimOptions.InsideQuotes"/> is a reading option, for
+    /// whitespace between a field's quotes and its text in the source; the loader writes no such whitespace,
+    /// so on its own it changes nothing.
+    /// </remarks>
     public CsvTrimOptions TrimOptions { get; init; } = CsvTrimOptions.None;
 
 
