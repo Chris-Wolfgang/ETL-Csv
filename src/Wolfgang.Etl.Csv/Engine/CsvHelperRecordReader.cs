@@ -23,8 +23,8 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
     private readonly CsvReadSettings _settings;
     private readonly CsvRecordBinder _binder;
 
-    // Set when the run binds through CsvHelper's class maps instead of the library's binder (#931): only
-    // for the record shapes the binder does not cover (see CsvRecordBindings.NeedsParserBinding).
+    // Set when the run binds through CsvHelper's class maps instead of the library's binder (#931). No run
+    // does since the binder covers every record shape; the parity tests still register the maps to compare.
     private bool _parserBinding;
     private readonly int _preambleLineCount;
     private readonly Action<CsvBadDataInfo> _onBadData;
@@ -238,8 +238,8 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
-    public int GetFieldIndex(string name, bool isTryGet, bool isOptional) =>
-        _csvReader.GetFieldIndex(new[] { name }, 0, isTryGet, isOptional);
+    public int GetFieldIndex(string? name, int index, bool isTryGet, bool isOptional) =>
+        _csvReader.GetFieldIndex(new[] { name! }, index, isTryGet, isOptional);
 
 
 
@@ -402,6 +402,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
     // Binds the current record through the library's binder. A failure is reported to
     // ReadingExceptionOccurred and then raised, as the parser's GetRecord did.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor, whose public constructors carry [RequiresUnreferencedCode]; the record type is annotated with PublicProperties.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only a collection-typed member or parameter creates a collection type at run time; CsvExtractor's public constructors carry [RequiresUnreferencedCode], and the library is not NativeAOT safe for those records.")]
     private object? Bind(Type type, bool asObject)
     {
         try

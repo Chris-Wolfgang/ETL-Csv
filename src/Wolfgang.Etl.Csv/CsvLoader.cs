@@ -448,20 +448,12 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    // Registers the run's layouts with the library's binder (#931), or, for the few record shapes it does
-    // not write (see CsvRecordBindings.NeedsParserBinding), registers CsvHelper class maps instead.
+    // Registers the run's layouts with the library's binder (#931), which writes every record shape.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and the layouts reflect only public properties.")]
     private void RegisterLayouts(CsvHelperRecordWriter<TRecord> recordWriter, IReadOnlyList<CsvColumnMap>? columns)
     {
         var recordBinding = CsvRecordBindings.For(typeof(TRecord), columns);
         var typeBindings = Discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>();
-
-        // A file's written header always matches columns by name, whether or not it is written.
-        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, hasHeaderRecord: true))
-        {
-            recordWriter.RegisterRecordMaps(columns, Discriminator);
-            return;
-        }
 
         recordWriter.RegisterBindings(recordBinding, typeBindings);
     }
