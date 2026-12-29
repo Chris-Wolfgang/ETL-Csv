@@ -28,3 +28,4 @@ Wolfgang.Etl.Csv.CsvDataException.CsvDataException(Wolfgang.Etl.Csv.CsvDataError
 Wolfgang.Etl.Csv.CsvDataException.Kind.get -> Wolfgang.Etl.Csv.CsvDataErrorKind
 Wolfgang.Etl.Csv.CsvDataException.LineNumber.get -> int
 Wolfgang.Etl.Csv.CsvDataException.RawRecord.get -> string?
+const Wolfgang.Etl.Csv.CsvColumnMap.IndexNotSet = -1 -> int
