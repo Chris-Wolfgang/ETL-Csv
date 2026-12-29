@@ -458,7 +458,8 @@ public class CsvRecordBinderParityTests
         var type = value.GetType();
         if (type.IsPrimitive || type.IsEnum)
         {
-            return value.ToString()!;
+            // bool and char (the IFormattable ones returned above); string.Format is non-null on every target.
+            return string.Format(CultureInfo.InvariantCulture, "{0}", value);
         }
 
         var properties = type
