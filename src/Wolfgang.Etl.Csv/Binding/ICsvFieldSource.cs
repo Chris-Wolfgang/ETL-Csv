@@ -1,0 +1,41 @@
+using System.Globalization;
+
+namespace Wolfgang.Etl.Csv.Binding;
+
+/// <summary>
+/// The raw fields of the current record, as the binder reads them (#931). Implemented by the reader
+/// that parses the file; failures the parser raises (a missing field, malformed data) propagate as its
+/// own exceptions.
+/// </summary>
+internal interface ICsvFieldSource
+{
+    /// <summary>Gets a value indicating whether the file has a header record.</summary>
+    bool HasHeaderRecord { get; }
+
+
+
+    /// <summary>Gets the culture of the run.</summary>
+    CultureInfo Culture { get; }
+
+
+
+    /// <summary>
+    /// Returns the 0-based index of the first header column named <paramref name="name"/>, or -1.
+    /// </summary>
+    /// <param name="name">The column name.</param>
+    /// <param name="isTryGet">Whether a missing column is expected, so it is never reported.</param>
+    /// <param name="isOptional">Whether the column is optional, so a missing one is not reported.</param>
+    /// <returns>The index, or -1 when the header has no such column.</returns>
+    int GetFieldIndex(string name, bool isTryGet, bool isOptional);
+
+
+
+    /// <summary>
+    /// Returns the field at <paramref name="index"/> and makes it the current field. A field past the end
+    /// of the record is reported as missing, or read as <see langword="null"/> when missing fields are
+    /// tolerated.
+    /// </summary>
+    /// <param name="index">The 0-based index.</param>
+    /// <returns>The field, or <see langword="null"/>.</returns>
+    string? GetField(int index);
+}
