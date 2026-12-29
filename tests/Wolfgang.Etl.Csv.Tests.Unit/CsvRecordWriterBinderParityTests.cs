@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -75,6 +76,19 @@ public class CsvRecordWriterBinderParityTests
         ["object records without a header"] = legacy => Run(legacy, new object[] { new Address { Street = "s", Zip = 4 }, 5 }, culture: German, header: false),
         ["null object record"] = legacy => Run(legacy, new object[] { null!, new Address { Street = "s", Zip = 4 } }, header: false),
         ["polymorphic dynamic records"] = legacy => RunPolymorphic(legacy, new object[] { Expando(("Id", 1)), new Members { Id = 2 }, new Address { Zip = 3 } }, new CsvDiscriminatorBuilder<object>(0).Map<ExpandoObject>("e").Map<Members>("m").Map<Address>("a").Build()),
+        ["named collection members"] = legacy => Run(legacy, new[] { new Named<List<int>> { Id = 1, Values = new List<int> { 1, 2 } }, new Named<List<int>> { Id = 2 }, new Named<List<int>> { Id = 3, Values = new List<int>() } }),
+        ["named collection members without a header"] = legacy => Run(legacy, new[] { new Named<int[]> { Id = 1, Values = new[] { 4, 5 } } }, header: false),
+        ["collection items as text"] = legacy => Run(legacy, new[] { new Named<List<string?>> { Id = 1, Values = new List<string?> { "a,b", " c ", "" } }, new Named<List<string?>> { Id = 2, Values = new List<string?> { "x", null } } }, trim: CsvTrimOptions.Trim),
+        ["collection items in German"] = legacy => Run(legacy, new[] { new Named<List<decimal>> { Id = 1, Values = new List<decimal> { 1.5m, 2m } } }, culture: German),
+        ["formatted collection member"] = legacy => Run(legacy, new[] { new FormattedValues { Values = new List<DateTime> { new(2024, 1, 2) } } }),
+        ["dictionary members"] = legacy => Run(legacy, new[] { new Named<Dictionary<string, object?>> { Id = 1, Values = new Dictionary<string, object?> { ["a"] = 1.5m, ["b"] = null, ["c"] = new List<int> { 7 }, ["d"] = "x, y" } }, new Named<Dictionary<string, object?>> { Id = 2 } }, culture: German),
+        ["non-generic dictionary member"] = legacy => Run(legacy, new[] { new Named<IDictionary> { Id = 1, Values = new SortedList { ["a"] = 1, ["b"] = 2.5 } } }),
+        ["generic dictionary interface members"] = legacy => Run(legacy, new[] { new Named<IDictionary<string, int>> { Id = 1, Values = new Dictionary<string, int> { ["a"] = 1 } }, new Named<IDictionary<string, int>> { Id = 2, Values = new OnlyGenericDictionary() } }),
+        ["interface collection members"] = legacy => Join(() => Run(legacy, new[] { new Named<IEnumerable<int>> { Id = 1, Values = new HashSet<int> { 3 } } }), () => Run(legacy, new[] { new Named<IEnumerable> { Id = 1, Values = "ab" } }), () => Run(legacy, new[] { new Named<ICollection<int>> { Id = 1, Values = new Collection<int> { 5 } } })),
+        ["unwritable collection members"] = legacy => Join(() => Run(legacy, new[] { new Named<HashSet<int>> { Id = 1, Values = new HashSet<int> { 1 } }, new Named<HashSet<int>> { Id = 2 } }), () => Run(legacy, new[] { new Named<IReadOnlyList<int>> { Id = 1, Values = new List<int> { 1 } } })),
+        ["collection column maps"] = legacy => Join(() => Run(legacy, new[] { new Holder<List<int>> { Id = 1, Values = new List<int> { 2, 3 } } }, columns: new[] { new CsvColumnMap("Values") { Index = 0 }, new CsvColumnMap("Id") }), () => Run(legacy, new[] { new Holder<List<int>> { Id = 1, Values = new List<int> { 2, 3 } } }, columns: new[] { new CsvColumnMap("Id"), new CsvColumnMap("Values") { Name = "v" } })),
+        ["null class record with a collection member"] = legacy => Run(legacy, new[] { null!, new Named<List<int>> { Id = 1, Values = new List<int> { 2 } } }),
+        ["polymorphic collection members"] = legacy => RunPolymorphic(legacy, new object[] { new Named<List<int>> { Id = 1, Values = new List<int> { 2 } } }, new CsvDiscriminatorBuilder<object>(0).Map<Named<List<int>>>("n").Build()),
     };
 
 
@@ -136,6 +150,20 @@ public class CsvRecordWriterBinderParityTests
                 CsvRecordBindings.IsDynamic(typeof(Plain))
             )
         );
+    }
+
+
+
+    // Runs several scenarios one after another and joins their logs.
+    private static async Task<string> Join(params Func<Task<string>>[] runs)
+    {
+        var log = new StringBuilder();
+        foreach (var run in runs)
+        {
+            log.Append(await run());
+        }
+
+        return log.ToString();
     }
 
 
@@ -574,6 +602,84 @@ public class CsvRecordWriterBinderParityTests
             result = 2.5m;
             return string.Equals(binder.Name, "B", StringComparison.Ordinal);
         }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Named<T>
+    {
+        [CsvColumn(Name = "v")]
+        public T? Values { get; set; }
+
+        [CsvColumn(Name = "Id")]
+        public int Id { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Holder<T>
+    {
+        public int Id { get; set; }
+
+        public T? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class FormattedValues
+    {
+        [CsvColumn(Name = "v", Format = "yyyyMMdd")]
+        public List<DateTime>? Values { get; set; }
+    }
+
+
+
+    // A dictionary that implements only the generic interface: the writer writes it as its text.
+    [ExcludeFromCodeCoverage]
+    public sealed class OnlyGenericDictionary : IDictionary<string, int>
+    {
+        private readonly Dictionary<string, int> _items = new(StringComparer.Ordinal) { ["k"] = 1 };
+
+        public int Count => _items.Count;
+
+        public bool IsReadOnly => false;
+
+        public ICollection<string> Keys => _items.Keys;
+
+        public ICollection<int> Values => _items.Values;
+
+        public int this[string key]
+        {
+            get => _items[key];
+            set => _items[key] = value;
+        }
+
+        public void Add(string key, int value) => _items.Add(key, value);
+
+        public void Add(KeyValuePair<string, int> item) => _items.Add(item.Key, item.Value);
+
+        public void Clear() => _items.Clear();
+
+        public bool Contains(KeyValuePair<string, int> item) => _items.ContainsKey(item.Key);
+
+        public bool ContainsKey(string key) => _items.ContainsKey(key);
+
+        public void CopyTo(KeyValuePair<string, int>[] array, int arrayIndex) => ((ICollection<KeyValuePair<string, int>>)_items).CopyTo(array, arrayIndex);
+
+        public IEnumerator<KeyValuePair<string, int>> GetEnumerator() => _items.GetEnumerator();
+
+        public bool Remove(string key) => _items.Remove(key);
+
+        public bool Remove(KeyValuePair<string, int> item) => _items.Remove(item.Key);
+
+        public bool TryGetValue(string key, out int value) => _items.TryGetValue(key, out value);
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public override string ToString() => "only generic";
     }
 
 

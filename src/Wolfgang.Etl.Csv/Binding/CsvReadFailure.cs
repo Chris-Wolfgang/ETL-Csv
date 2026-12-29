@@ -46,10 +46,10 @@ internal sealed class CsvReadFailure : Exception
 
 
     /// <summary>A field's text is not a valid value of the type it binds to.</summary>
-    /// <param name="text">The text.</param>
+    /// <param name="text">The text, or <see langword="null"/>, which reads as empty.</param>
     /// <param name="typeName">The name of the type reported in the message.</param>
     /// <returns>The failure.</returns>
-    public static CsvReadFailure Conversion(string text, string typeName) =>
+    public static CsvReadFailure Conversion(string? text, string typeName) =>
         new
         (
             CsvDataErrorKind.Conversion,

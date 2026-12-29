@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -77,6 +79,39 @@ public class CsvRecordBinderParityTests
         ["dynamic rows polymorphic"] = legacy => Run(legacy, "kind,Id,Extra\no,1,e\no\nd,2,x\n", new CsvDiscriminatorBuilder<object>(0).Map<object>("o").Map<Derived>("d").Build()),
         ["dynamic rows polymorphic headerless"] = legacy => Run(legacy, "o,1\no\n", new CsvDiscriminatorBuilder<object>(0).Map<object>("o").Build(), hasHeader: false),
         ["polymorphic reflective"] = legacy => Run(legacy, "kind,Id,Extra,Amount,Name\nd,1,e,,\na,2,,3.5,x\n", new CsvDiscriminator<Base> { ColumnName = "kind", Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived), ["a"] = typeof(AttributedDerived) } }),
+        ["list member headerless"] = legacy => Run<Holder<List<int>>>(legacy, "1,2,3\n4\n5,,6\n7,x\n8,9\n", hasHeader: false),
+        ["array member headerless"] = legacy => Run<Holder<int[]>>(legacy, "1,2,3\n4\n5,,6\n7,x\n8,9\n", hasHeader: false),
+        ["nullable item member headerless"] = legacy => Run<Holder<List<int?>>>(legacy, "1,,3\n", hasHeader: false),
+        ["string item member headerless"] = legacy => Run<Holder<List<string>>>(legacy, "1,a,,b\n", hasHeader: false),
+        ["generic interface members headerless"] = legacy => Join(() => Run<Holder<IEnumerable<int>>>(legacy, "1,2,3\n", hasHeader: false), () => Run<Holder<IList<int>>>(legacy, "1,2,x\n", hasHeader: false), () => Run<Holder<ICollection<int>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<Collection<int>>>(legacy, "1,2,3\n", hasHeader: false)),
+        ["non-generic collection members headerless"] = legacy => Join(() => Run<Holder<IEnumerable>>(legacy, "1,a,b\n", hasHeader: false), () => Run<Holder<IList>>(legacy, "1,a\n", hasHeader: false), () => Run<Holder<ICollection>>(legacy, "1,,c\n", hasHeader: false)),
+        ["dictionary members headerless"] = legacy => Join(() => Run<Holder<IDictionary>>(legacy, "1,a\n", hasHeader: false), () => Run<Holder<Dictionary<string, int>>>(legacy, "1,2\n1,x\n", hasHeader: false), () => Run<Holder<IDictionary<string, string>>>(legacy, "1,a\n", hasHeader: false)),
+        ["unconvertible collection members headerless"] = legacy => Join(() => Run<Holder<HashSet<int>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<IReadOnlyList<int>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<ReadOnlyCollection<int>>>(legacy, "1,2\n", hasHeader: false)),
+        ["collection member followed by a scalar headerless"] = legacy => Run<Trailing<List<int>>>(legacy, "1,2,3\n1,2,x\n", hasHeader: false),
+        ["collection member in German"] = legacy => Run<Holder<List<decimal>>>(legacy, "1,\"1,5\",2\n", hasHeader: false, culture: German),
+        ["collections of collections headerless"] = legacy => Join(() => Run<Holder<List<int[]>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<List<IEnumerable>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<IEnumerable<IDictionary>>>(legacy, "1,2\n", hasHeader: false)),
+        ["collection of objects headerless"] = legacy => Join(() => Run<Holder<List<Address>>>(legacy, "1,2\n", hasHeader: false), () => Run<Holder<List<object>>>(legacy, "1,2\n", hasHeader: false)),
+        ["collection members polymorphic headerless"] = legacy => Run(legacy, "l,1,2\nl\na,1\na\nb\nb,x\nb,x,1\n", new CsvDiscriminatorBuilder<object>(0).Map<Tagged<List<int>>>("l").Map<Tagged<int[]>>("a").Map<TaggedTrailing<int[]>>("b").Build(), hasHeader: false),
+        ["more collection members polymorphic headerless"] = legacy => Run(legacy, "s\nt\nd\ne\n", new CsvDiscriminatorBuilder<object>(0).Map<TaggedTrailing<List<string>>>("s").Map<TaggedTrailing<IEnumerable>>("t").Map<TaggedTrailing<Dictionary<string, int>>>("d").Map<TaggedTrailing<IEnumerable<int?>>>("e").Build(), hasHeader: false),
+        ["named collection members"] = legacy => Run<Named<List<int>>>(legacy, "Id,v,x,v,v\n1,2,9,3,\n1,2\n1,x,2,3,4\n"),
+        ["named array and interface members"] = legacy => Join(() => Run<Named<int[]>>(legacy, "Id,v,x,v\n1,2,9,3\n"), () => Run<Named<IEnumerable>>(legacy, "Id,v,x,v\n1,2,9,\n1,2\n"), () => Run<Named<IEnumerable<int?>>>(legacy, "Id,v,v\n1,,2\n1\n"), () => Run<Named<Collection<string>>>(legacy, "Id,v,v\n1,,2\n1\n")),
+        ["named dictionary members"] = legacy => Join(() => Run<Named<Dictionary<string, int>>>(legacy, "Id,v,x\n1,2,3\n1,2,y\n"), () => Run<Named<IDictionary>>(legacy, "Id,v,x\n1,2,3\n1,2\n"), () => Run<Named<Dictionary<string, int>>>(legacy, "Id,v,v\n1,2,3\n"), () => Run<Named<Dictionary<int, int>>>(legacy, "Id,v\n1,2\n"), () => Run<Named<IDictionary<string, decimal?>>>(legacy, "Id,v,v2\n1,,2.5\n")),
+        ["named unconvertible collection member"] = legacy => Run<Named<HashSet<int>>>(legacy, "Id,v\n1,2\n"),
+        ["named collection member missing"] = legacy => Run<Named<List<int>>>(legacy, "Id\n1\n"),
+        ["optional defaulted collection member"] = legacy => Join(() => Run<OptionalValues>(legacy, "Id\n1\n"), () => Run<OptionalValues>(legacy, "Id,v\n1,\n1,4\n")),
+        ["indexed collection member with a header"] = legacy => Run<Indexed<List<int>>>(legacy, "Id,a,b\n1,2,3\n1\n"),
+        ["formatted collection members"] = legacy => Join(() => Run<FormattedValues>(legacy, "Id,v,v\n1,20240102,2024-01-03\n"), () => Run<IndexedFormattedValues>(legacy, "1,20240102,2024-01-03\n", hasHeader: false)),
+        ["collection column maps"] = legacy => Join(() => Run<Holder<List<int>>>(legacy, "Id,v,v\n1,2,3\n", columns: new[] { new CsvColumnMap("Id"), new CsvColumnMap("Values") { Name = "v" } }), () => Run<Holder<List<int>>>(legacy, "a,b,c\n1,2,3\n", columns: new[] { new CsvColumnMap("Id") { Index = 0 }, new CsvColumnMap("Values") { Index = 1 } }), () => Run<Holder<List<int>>>(legacy, "Id,Values,Values\n1,2,3\n", columns: new[] { new CsvColumnMap("Values"), new CsvColumnMap("Id") }), () => Run<Holder<List<int>>>(legacy, "1,2,3\n", hasHeader: false, columns: new[] { new CsvColumnMap("Values"), new CsvColumnMap("Id") })),
+        ["collection constructor parameters"] = legacy => Join(() => Run<CollectionParameter>(legacy, "Id,Values,Values\n1,2,3\n"), () => Run<CollectionParameter>(legacy, "1,2,3\n", hasHeader: false)),
+        ["non-generic collection constructor parameters"] = legacy => Join(() => Run<EnumerableParameter>(legacy, "Id,Values,x,Values\n1,a,b,c\n1,a\n"), () => Run<EnumerableParameter>(legacy, "1,a,b\n", hasHeader: false), () => Run<DictionaryParameter>(legacy, "Id,Values,x\n1,a,b\n"), () => Run<DictionaryParameter>(legacy, "1,a\n", hasHeader: false)),
+        ["other collection constructor parameters"] = legacy => Join(() => Run<SetParameter>(legacy, "Id,Values\n1,2\n"), () => Run<ListParameter>(legacy, "Id,Values\n1,2\n"), () => Run<CollectionInNestedParameter>(legacy, "Id,Values\n1,2\n")),
+        ["collection constructor parameter missing a column"] = legacy => Run<EnumerableParameter>(legacy, "Id\n1\n"),
+        ["collection in a nested object headerless"] = legacy => Run<CollectionInReference>(legacy, "1,2,3,4\n", hasHeader: false),
+        ["named collection members polymorphic"] = legacy => Run(legacy, "kind,v,v\nn,1,2\nn,1\ns,1\nn\n", new CsvDiscriminatorBuilder<object>("kind").Map<NamedTagged<List<int>>>("n").Map<NamedTagged<List<string>>>("s").Build()),
+        ["named collection member headerless"] = legacy => Run<Named<List<int>>>(legacy, "1,2\n", hasHeader: false),
+        ["named dictionary members past the header"] = legacy => Join(() => Run<Named<Dictionary<string, int>>>(legacy, "Id,v\n1,2,3\n"), () => Run<Named<IDictionary>>(legacy, "Id,v\n1,2,3\n"), () => Run<Named<Dictionary<string, string>>>(legacy, "x,Id,v\na,1,b\n")),
+        ["multidimensional array members"] = legacy => Join(() => Run<Holder<int[,]>>(legacy, "1,2\n", hasHeader: false), () => Run<Named<int[,]>>(legacy, "Id,v\n1,2\n")),
+        ["named collections of collections"] = legacy => Join(() => Run<Named<List<IEnumerable>>>(legacy, "Id,v,v\n1,a,b\n"), () => Run<Named<List<IDictionary>>>(legacy, "Id,v,v\n1,a,b\n"), () => Run<Named<List<int[]>>>(legacy, "Id,v,v\n1,a,b\n"), () => Run<Named<List<IEnumerable>>>(legacy, "Id,,v\n1,a,b\n"), () => Run<Named<IDictionary<string, List<int>>>>(legacy, "Id,v\n1,2\n")),
     };
 
 
@@ -339,6 +374,20 @@ public class CsvRecordBinderParityTests
 
 
 
+    // Runs several scenarios one after another and joins their logs.
+    private static async Task<string> Join(params Func<Task<string>>[] runs)
+    {
+        var log = new StringBuilder();
+        foreach (var run in runs)
+        {
+            log.Append(await run());
+        }
+
+        return log.ToString();
+    }
+
+
+
     private static CsvDiscriminator<Base> Discriminator() =>
         new CsvDiscriminatorBuilder<Base>(0)
             .Map<Derived>("d")
@@ -470,6 +519,8 @@ public class CsvRecordBinderParityTests
                 return "'" + text + "'";
             case IDictionary<string, object?> fields:
                 return value.GetType().Name + "{" + string.Join(", ", fields.Select(field => field.Key + "=" + Describe(field.Value))) + "}";
+            case IEnumerable items:
+                return value.GetType().Name + "[" + string.Join(", ", items.Cast<object?>().Select(Describe)) + "]";
             case IFormattable formattable:
                 return formattable.ToString(null, CultureInfo.InvariantCulture);
         }
@@ -502,7 +553,7 @@ public class CsvRecordBinderParityTests
 
         public int FieldCount => 0;
 
-        public int GetFieldIndex(string name, bool isTryGet, bool isOptional) => -1;
+        public int GetFieldIndex(string? name, int index, bool isTryGet, bool isOptional) => -1;
 
         public string? GetField(int index) => null;
 
@@ -882,4 +933,138 @@ public class CsvRecordBinderParityTests
 
     [ExcludeFromCodeCoverage]
     public sealed record CollectionInNestedParameter(int Id, CollectionParameter Inner);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Holder<T>
+    {
+        public int Id { get; set; }
+
+        public T? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Trailing<T>
+    {
+        public int Id { get; set; }
+
+        public T? Values { get; set; }
+
+        public string? Name { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Tagged<T>
+    {
+        public string? Kind { get; set; }
+
+        public T? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class TaggedTrailing<T>
+    {
+        public string? Kind { get; set; }
+
+        public string? Name { get; set; }
+
+        public T? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Named<T>
+    {
+        [CsvColumn(Name = "v")]
+        public T? Values { get; set; }
+
+        [CsvColumn(Name = "Id")]
+        public int Id { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class Indexed<T>
+    {
+        [CsvColumn(Index = 1)]
+        public T? Values { get; set; }
+
+        [CsvColumn(Index = 0)]
+        public int Id { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class OptionalValues
+    {
+        public int Id { get; set; }
+
+        [CsvColumn(Name = "v", Optional = true, Default = "7")]
+        public List<int>? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class FormattedValues
+    {
+        public int Id { get; set; }
+
+        [CsvColumn(Name = "v", Format = "yyyyMMdd")]
+        public List<DateTime>? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class IndexedFormattedValues
+    {
+        [CsvColumn(Index = 0)]
+        public int Id { get; set; }
+
+        [CsvColumn(Index = 1, Format = "yyyyMMdd")]
+        public List<DateTime>? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class NamedTagged<T>
+    {
+        [CsvColumn(Name = "kind")]
+        public string? Kind { get; set; }
+
+        [CsvColumn(Name = "v")]
+        public T? Values { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record EnumerableParameter(int Id, IEnumerable Values);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record DictionaryParameter(int Id, IDictionary Values);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record SetParameter(int Id, HashSet<int> Values);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed record ListParameter(int Id, List<int> Values);
 }
