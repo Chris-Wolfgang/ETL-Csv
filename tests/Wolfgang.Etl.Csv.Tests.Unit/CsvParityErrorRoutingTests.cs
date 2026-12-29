@@ -136,10 +136,10 @@ public sealed class CsvParityErrorRoutingTests
     [InlineData("Name,Count\r\na,1\r\nb,2", 3)]
     [InlineData("Name,Count\r\n\"a\r\nx\",1\r\nb,2\r\n", 4)]
     [InlineData("Name,Count\r\na,1\r\n\r\n\r\nb,2\r\n", 5)]
-    [InlineData("Name,Count\r\na,1\r\nb,2\r\n\r\n\r\n", 3)]
+    [InlineData("Name,Count\r\na,1\r\nb,2\r\n\r\n\r\n", 5)]
     [InlineData("Name,Count\r\n", 1)]
     [InlineData("", 0)]
-    public async Task The_extractor_reports_the_physical_line_of_the_last_record_read(string text, int expected)
+    public async Task The_extractor_reports_the_last_physical_line_it_read_trailing_blank_lines_included(string text, int expected)
     {
         using var reader = CsvParityIo.Reader(text);
         var sut = new CsvExtractor<Row>(reader);
