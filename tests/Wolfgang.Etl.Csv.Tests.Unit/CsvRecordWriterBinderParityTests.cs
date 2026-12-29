@@ -197,7 +197,7 @@ public class CsvRecordWriterBinderParityTests
                 ("Colour", Colour.Blue),
                 ("Key", Guid.Empty),
                 ("Bytes", new byte[] { 1, 0xAB }),
-                ("Link", new Uri("http://example.test/")),
+                ("Link", new Uri("https://example.test/")),
                 ("Missing", null),
                 ("Nested", new Address { Street = "Main", Zip = 5 }),
                 ("Kind", typeof(int)),
