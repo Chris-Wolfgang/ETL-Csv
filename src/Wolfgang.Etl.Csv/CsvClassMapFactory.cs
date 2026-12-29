@@ -273,7 +273,12 @@ internal static class CsvClassMapFactory
 
         if (defaultValue is not null)
         {
-            memberMap.Default(defaultValue);
+            // MemberMap.Default(object) requires the value's type to match the member's, so it rejects a
+            // string default on any other type. Set the data directly instead: the engine then converts the
+            // text with the member's type converter (honouring Format and the culture) when the column is
+            // missing or empty, as CsvColumnAttribute.Default documents (#946).
+            memberMap.Data.Default = defaultValue;
+            memberMap.Data.IsDefaultSet = true;
         }
     }
 
