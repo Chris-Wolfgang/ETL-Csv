@@ -38,7 +38,7 @@ internal sealed class CsvParameterBinding
 
 
     /// <summary>Gets the 0-based column the parameter reads when the file has no header.</summary>
-    public int Index { get; internal set; } = -1;
+    public int Index { get; internal set; } = CsvColumnMap.IndexNotSet;
 
 
 

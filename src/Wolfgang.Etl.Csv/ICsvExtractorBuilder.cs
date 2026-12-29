@@ -169,7 +169,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <typeparam name="TProperty">The selected property's type.</typeparam>
     /// <param name="selector">A direct access of a public property of <typeparamref name="T"/>, e.g. <c>x =&gt; x.Name</c>.</param>
     /// <param name="name">The CSV column name; <c>null</c> binds by the property's own name. Not combined with a non-negative <paramref name="index"/>.</param>
-    /// <param name="index">The 0-based column index; <c>-1</c> (default) binds by name only.</param>
+    /// <param name="index">The 0-based column index; <see cref="CsvColumnMap.IndexNotSet"/> (default) binds by name only.</param>
     /// <param name="format">Parse/format string (e.g. <c>"yyyy-MM-dd"</c>).</param>
     /// <param name="optional">When <c>true</c>, a missing column does not fail the read.</param>
     /// <param name="default">Default value used when the column is absent or empty during reading.</param>
@@ -179,7 +179,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     /// <paramref name="selector"/> is not a public property of <typeparamref name="T"/>; <paramref name="name"/>
     /// is empty or whitespace; or both <paramref name="name"/> and a non-negative <paramref name="index"/> were supplied.
     /// </exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than <c>-1</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than <see cref="CsvColumnMap.IndexNotSet"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// <see cref="Schema(CsvSchema)"/> or <see cref="ColumnMaps"/> was already called, or the builder
     /// wraps a caller-supplied extractor (its mapping is fixed at construction). Duplicate properties,
@@ -189,7 +189,7 @@ public interface ICsvExtractorBuilder<T> : IEtlPipeline<T>
     (
         Expression<Func<T, TProperty>> selector,
         string? name = null,
-        int index = -1,
+        int index = CsvColumnMap.IndexNotSet,
         string? format = null,
         bool optional = false,
         string? @default = null

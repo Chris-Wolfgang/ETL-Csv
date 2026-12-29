@@ -54,7 +54,7 @@ public sealed class CsvSchemaBuilder<T>
     /// non-negative <paramref name="index"/> (a column binds by name or by index, not both).
     /// Leave it <c>null</c> to bind by the property's own name.
     /// </param>
-    /// <param name="index">The 0-based column index; <c>-1</c> (default) binds by name only.</param>
+    /// <param name="index">The 0-based column index; <see cref="CsvColumnMap.IndexNotSet"/> (default) binds by name only.</param>
     /// <param name="format">Parse/format string (e.g. <c>"yyyy-MM-dd"</c>).</param>
     /// <param name="optional">When <c>true</c>, a missing column does not fail the read.</param>
     /// <param name="default">Default value used when the column is absent or empty during reading.</param>
@@ -65,12 +65,12 @@ public sealed class CsvSchemaBuilder<T>
     /// <paramref name="name"/> is not <c>null</c> but is empty or whitespace; or both
     /// <paramref name="name"/> and a non-negative <paramref name="index"/> were supplied.
     /// </exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than <c>-1</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than <see cref="CsvColumnMap.IndexNotSet"/>.</exception>
     public CsvSchemaBuilder<T> Column<TProperty>
     (
         Expression<Func<T, TProperty>> selector,
         string? name = null,
-        int index = -1,
+        int index = CsvColumnMap.IndexNotSet,
         string? format = null,
         bool optional = false,
         string? @default = null
@@ -78,7 +78,7 @@ public sealed class CsvSchemaBuilder<T>
     {
         var propertyName = PropertySelector.Resolve(selector).Name;
 
-        if (index < -1)
+        if (index < CsvColumnMap.IndexNotSet)
         {
             throw new ArgumentOutOfRangeException
             (
@@ -97,7 +97,7 @@ public sealed class CsvSchemaBuilder<T>
             );
         }
 
-        if (name is not null && index >= 0)
+        if (name is not null && index != CsvColumnMap.IndexNotSet)
         {
             throw new ArgumentException
             (
