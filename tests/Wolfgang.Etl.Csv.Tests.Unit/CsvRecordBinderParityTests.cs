@@ -70,6 +70,12 @@ public class CsvRecordBinderParityTests
         ["polymorphic value types"] = legacy => Run(legacy, "kind,Side,Name,Count,Price\ns,3,,,\np,,x,2,1.5\nq,,x,2,\n", new CsvDiscriminatorBuilder<IShape>("kind").Map<Square>("s").Map<ShapeRecord>("p").Map<ShapeRecordWithDefault>("q").Build()),
         ["polymorphic constructor parameters missing a column"] = legacy => Run(legacy, "kind,Name\np,x\n", new CsvDiscriminatorBuilder<IShape>("kind").Map<ShapeRecord>("p").Build()),
         ["polymorphic derived from a base with constructor parameters"] = legacy => Run(legacy, "kind,Name,Count\nd,x,1\n", new CsvDiscriminatorBuilder<PositionalBase>("kind").Map<PositionalDerived>("d").Build()),
+        ["dynamic rows"] = legacy => Run<object>(legacy, "Id,Amount,When\n1,2.5,2024-01-02\n2,,\n"),
+        ["dynamic rows headerless"] = legacy => Run<object>(legacy, "1,2.5\n3\n4,5,6\n", hasHeader: false),
+        ["dynamic rows with duplicate and empty names"] = legacy => Run<object>(legacy, "A,,B,A,\n1,2,3,4,5\n"),
+        ["dynamic rows shorter and longer than the header"] = legacy => Run<object>(legacy, "A,B,C\n1\n1,2,3,4\n"),
+        ["dynamic rows polymorphic"] = legacy => Run(legacy, "kind,Id,Extra\no,1,e\no\nd,2,x\n", new CsvDiscriminatorBuilder<object>(0).Map<object>("o").Map<Derived>("d").Build()),
+        ["dynamic rows polymorphic headerless"] = legacy => Run(legacy, "o,1\no\n", new CsvDiscriminatorBuilder<object>(0).Map<object>("o").Build(), hasHeader: false),
         ["polymorphic reflective"] = legacy => Run(legacy, "kind,Id,Extra,Amount,Name\nd,1,e,,\na,2,,3.5,x\n", new CsvDiscriminator<Base> { ColumnName = "kind", Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["d"] = typeof(Derived), ["a"] = typeof(AttributedDerived) } }),
     };
 
@@ -135,9 +141,9 @@ public class CsvRecordBinderParityTests
 
 
     [Fact]
-    public void A_record_type_of_object_is_bound_by_the_parser()
+    public void A_record_type_of_object_is_bound_by_the_binder()
     {
-        Assert.True
+        Assert.False
         (
             CsvRecordBindings.NeedsParserBinding(typeof(object), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
         );
@@ -220,6 +226,17 @@ public class CsvRecordBinderParityTests
 
 
     [Fact]
+    public void A_layout_with_only_scalar_constructor_parameters_is_bound_by_the_binder()
+    {
+        Assert.False
+        (
+            CsvRecordBindings.NeedsParserBinding(typeof(Positional), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
+        );
+    }
+
+
+
+    [Fact]
     public void Collections_inside_references_and_constructor_parameters_are_found()
     {
         Assert.Equal
@@ -259,6 +276,34 @@ public class CsvRecordBinderParityTests
         (
             new[] { "Id", "Amount", "When", "Colour", "Flag", "Name", "Key" },
             binder.FindMissingHeaders(typeof(Plain))
+        );
+    }
+
+
+
+    [Fact]
+    public void A_row_read_as_object_with_no_header_and_no_fields_has_no_members()
+    {
+        var binder = new CsvRecordBinder(new NoFields());
+
+        var record = (IDictionary<string, object?>)binder.Read(typeof(object), asObject: true)!;
+
+        Assert.Empty(record);
+    }
+
+
+
+    [Fact]
+    public void A_row_read_as_object_reads_header_columns_past_the_end_of_the_record_as_null()
+    {
+        var binder = new CsvRecordBinder(new NoFields(new[] { "A", "B" }));
+
+        var record = (IDictionary<string, object?>)binder.Read(typeof(object), asObject: true)!;
+
+        Assert.Equal
+        (
+            new[] { new KeyValuePair<string, object?>("A", null), new KeyValuePair<string, object?>("B", null) },
+            record
         );
     }
 
@@ -451,6 +496,8 @@ public class CsvRecordBinderParityTests
                 return $"{ex.GetType().FullName} '{ex.Message}' inner {Describe(ex.InnerException)}";
             case string text:
                 return "'" + text + "'";
+            case IDictionary<string, object?> fields:
+                return value.GetType().Name + "{" + string.Join(", ", fields.Select(field => field.Key + "=" + Describe(field.Value))) + "}";
             case IFormattable formattable:
                 return formattable.ToString(null, CultureInfo.InvariantCulture);
         }
@@ -475,13 +522,30 @@ public class CsvRecordBinderParityTests
 
     private sealed class NoFields : ICsvFieldSource
     {
+        public NoFields(IReadOnlyList<string>? headerRecord = null)
+        {
+            HeaderRecord = headerRecord;
+        }
+
+
+
         public bool HasHeaderRecord => true;
 
         public CultureInfo Culture => CultureInfo.InvariantCulture;
 
+        public IReadOnlyList<string>? HeaderRecord { get; }
+
+        public int FieldCount => 0;
+
         public int GetFieldIndex(string name, bool isTryGet, bool isOptional) => -1;
 
         public string? GetField(int index) => null;
+
+        public bool TryGetField(int index, out string? field)
+        {
+            field = null;
+            return false;
+        }
     }
 
 

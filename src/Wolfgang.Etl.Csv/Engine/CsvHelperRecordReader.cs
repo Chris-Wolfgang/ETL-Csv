@@ -97,6 +97,16 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
 
+    /// <inheritdoc />
+    public IReadOnlyList<string>? HeaderRecord => _csvReader.HeaderRecord;
+
+
+
+    /// <inheritdoc />
+    public int FieldCount => _csvReader.Parser.Count;
+
+
+
     /// <summary>
     /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
     /// binds by convention) and each discriminator type's.
@@ -219,6 +229,11 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
     /// <inheritdoc cref="ICsvRecordReader.GetField(int)" />
     public string? GetField(int index) => _csvReader.GetField(index);
+
+
+
+    /// <inheritdoc />
+    public bool TryGetField(int index, out string? field) => _csvReader.TryGetField(index, out field);
 
 
 
