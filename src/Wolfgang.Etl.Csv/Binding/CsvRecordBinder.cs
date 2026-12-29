@@ -124,6 +124,37 @@ internal sealed class CsvRecordBinder
 
 
 
+    // A row read as object: each field keyed by its header name (a later duplicate name overwrites the
+    // field but keeps the first one's place), or by Field1, Field2, ... when the file has no header. With a
+    // header, a field past the end of the record reads as null and one past the end of the header is left
+    // out; without one, every field of the record is kept. Each field stays text.
+    private object CreateDynamicRecord()
+    {
+        var record = new FastDynamicObject();
+        IDictionary<string, object?> fields = record;
+        var header = _source.HeaderRecord;
+
+        if (header is not null)
+        {
+            for (var i = 0; i < header.Count; i++)
+            {
+                _ = _source.TryGetField(i, out var field);
+                fields[header[i]] = field;
+            }
+
+            return record;
+        }
+
+        for (var i = 0; i < _source.FieldCount; i++)
+        {
+            fields["Field" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)] = _source.GetField(i);
+        }
+
+        return record;
+    }
+
+
+
     private void FindMissingHeaders(CsvRecordBinding binding, List<string> missing)
     {
         foreach (var parameter in binding.Parameters)
@@ -170,6 +201,11 @@ internal sealed class CsvRecordBinder
             var converter = CsvValueConverter.For(type);
             var culture = _source.Culture;
             return () => Convert(converter, _source.GetField(0), culture, format: null, StringTypeName);
+        }
+
+        if (type == typeof(object))
+        {
+            return CreateDynamicRecord;
         }
 
         var binding = _registry.Resolve(type);
