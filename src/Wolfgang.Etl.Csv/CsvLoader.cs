@@ -282,6 +282,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private CultureInfo? _culture;
 
     /// <summary>Gets or sets the trimming options applied while writing.</summary>
+    /// <remarks>Only <see cref="CsvTrimOptions.Trim"/> applies when writing; see <see cref="CsvLoaderOptions{TRecord}.TrimOptions"/>.</remarks>
     public CsvTrimOptions TrimOptions { get => _trimOptions; [Obsolete("Configure TrimOptions through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _trimOptions = value; }
 
 
