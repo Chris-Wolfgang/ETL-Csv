@@ -437,7 +437,6 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             _writer,
             settings,
             LeaveOpen,
-            Discriminator,
             () => _currentLineNumber + 1
         );
 
