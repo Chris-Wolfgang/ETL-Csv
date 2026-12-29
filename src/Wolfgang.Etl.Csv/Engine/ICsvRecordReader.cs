@@ -15,7 +15,8 @@ internal interface ICsvRecordReader : IDisposable
 {
     /// <summary>
     /// Gets the physical line, in the source, on which the current record ends, counting the
-    /// preamble lines skipped before the engine started reading.
+    /// preamble lines skipped before the engine started reading. Once a read has found the end of
+    /// input, gets the number of physical lines in the source, trailing blank lines included.
     /// </summary>
     int LineNumber { get; }
 

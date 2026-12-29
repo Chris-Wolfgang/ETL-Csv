@@ -628,12 +628,14 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
             RethrowBadDataCallbackException();
 
+            // Update on end of input too: the parser consumes trailing blank lines while looking for a
+            // record, and CurrentLineNumber counts every physical line (#947).
+            UpdateLineNumber(recordReader);
+
             if (!hasRow)
             {
                 break;
             }
-
-            UpdateLineNumber(recordReader);
 
             TRecord? record;
             bool unknownSkip;
