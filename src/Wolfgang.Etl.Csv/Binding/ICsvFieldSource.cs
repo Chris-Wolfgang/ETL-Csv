@@ -31,13 +31,16 @@ internal interface ICsvFieldSource
 
 
     /// <summary>
-    /// Returns the 0-based index of the first header column named <paramref name="name"/>, or -1.
+    /// Returns the 0-based index of the header column named <paramref name="name"/>, or -1: the first such
+    /// column when <paramref name="index"/> is 0, the second when it is 1, and so on.
     /// </summary>
-    /// <param name="name">The column name.</param>
+    /// <param name="name">The column name; <see langword="null"/> is looked up as the parser looks it up.</param>
+    /// <param name="index">Which of the columns of that name, 0 for the first.</param>
     /// <param name="isTryGet">Whether a missing column is expected, so it is never reported.</param>
     /// <param name="isOptional">Whether the column is optional, so a missing one is not reported.</param>
     /// <returns>The index, or -1 when the header has no such column.</returns>
-    int GetFieldIndex(string name, bool isTryGet, bool isOptional);
+    /// <remarks>A file with no header record fails as the parser does.</remarks>
+    int GetFieldIndex(string? name, int index, bool isTryGet, bool isOptional);
 
 
 

@@ -107,15 +107,15 @@ internal static class CsvRecordBindings
 
 
     /// <summary>
-    /// Returns whether a run must bind its records through the parser's own class maps rather than the
-    /// library's binder: a layout the run may use binds a collection-typed member or constructor parameter
-    /// (read and written across a run of fields, which the binder does not do).
+    /// Returns whether a layout the run may use binds a collection-typed member or constructor parameter:
+    /// the record shapes that were bound through the parser's own class maps until the library's binder
+    /// read and wrote collections. No run consults it any more; it goes with that fallback.
     /// </summary>
     /// <param name="recordType">The record type.</param>
     /// <param name="recordBinding">Its layout, or <see langword="null"/> when it binds by convention.</param>
     /// <param name="typeBindings">The discriminator types and their layouts.</param>
     /// <param name="hasHeaderRecord">Whether the file has a header record.</param>
-    /// <returns><see langword="true"/> when the parser must bind the records.</returns>
+    /// <returns><see langword="true"/> when a layout binds a collection.</returns>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record types.")]
     public static bool NeedsParserBinding
     (

@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Linq;
@@ -26,6 +25,8 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <item>the header and each record write the layout's members, nested objects' included, in column order,
 /// leaving out members with no public getter;</item>
 /// <item>a missing nested object writes its value-type members as their default and the rest as empty;</item>
+/// <item>a collection-typed member writes one field per item, or per value for a dictionary (see
+/// <see cref="CsvCollectionConverter"/>), and a <see langword="null"/> collection one empty field;</item>
 /// <item>a primitive record type is written as one field;</item>
 /// <item>a record of type <see cref="object"/> is written as its runtime type, and the header of
 /// <see cref="object"/> is empty;</item>
@@ -177,14 +178,26 @@ internal sealed class CsvRecordWriterBinder
             var culture = member.PinCulture(_target.Culture);
             var format = member.Format;
             var fieldType = member.Type;
+            var collection = CsvConverterKinds.Of(fieldType) == CsvConverterKind.Collection
+                ? CsvCollectionConverter.For(fieldType)
+                : null;
 
             fields.Add
             (
                 record =>
                 {
-                    var text = recordIsClass && record is null
-                        ? string.Empty
-                        : ToText(converter, getValue(record), culture, format);
+                    string? text;
+                    if (recordIsClass && record is null)
+                    {
+                        text = string.Empty;
+                    }
+                    else
+                    {
+                        var value = getValue(record);
+                        text = collection is null
+                            ? ToText(converter, value, culture, format)
+                            : WriteCollection(collection, value, converter, culture, format);
+                    }
 
                     _target.WriteConvertedField(text, fieldType);
                 }
@@ -268,10 +281,10 @@ internal sealed class CsvRecordWriterBinder
 
 
 
-    // Writes one value of a dictionary or dynamic record, converted by its runtime type (a null value as an
-    // empty string). A collection with no conversion of its own writes its items as fields: an array, List<T>
-    // or Collection<T> each item's text, a Dictionary<TKey, TValue> each value converted the same way; any
-    // other collection cannot be written.
+    // Writes one value of a dictionary or dynamic record, or of a dictionary member, converted by its runtime
+    // type (a null value as an empty string). A collection with no conversion of its own writes its items as
+    // fields (see WriteCollection): an array, List<T> or Collection<T> each item's text, a
+    // Dictionary<TKey, TValue> each value converted the same way; any other collection cannot be written.
     private void WriteValue(object? value)
     {
         if (value is null)
@@ -281,32 +294,52 @@ internal sealed class CsvRecordWriterBinder
         }
 
         var type = value.GetType();
+        var converter = CsvValueConverter.For(type);
 
-        if (CsvValueConverter.HasConversion(type) || value is not IEnumerable items)
-        {
-            _target.WriteConvertedField(ToText(CsvValueConverter.For(type), value, _target.Culture, format: null), type);
-            return;
-        }
+        var text = CsvValueConverter.HasConversion(type) || value is not IEnumerable
+            ? ToText(converter, value, _target.Culture, format: null)
+            : WriteCollection(CsvCollectionConverter.For(type), value, converter, _target.Culture, format: null);
 
-        if (IsGeneric(type, typeof(Dictionary<,>)))
-        {
-            foreach (DictionaryEntry entry in (IDictionary)value)
-            {
-                WriteValue(entry.Value);
-            }
-        }
-        else if (type.IsArray || IsGeneric(type, typeof(List<>)) || IsGeneric(type, typeof(Collection<>)))
-        {
-            WriteItems(items);
-        }
-        else
+        _target.WriteConvertedField(text, type);
+    }
+
+
+
+    // Writes a collection as CsvHelper's collection converters did: a null collection as one empty field; a
+    // dictionary each value converted by its runtime type (a value that is not a dictionary, of a type that
+    // only declares the generic interface, as its text); any other each item's text. A collection that wrote
+    // its own fields returns null, so its type stays the type of the next field written as text. A
+    // collection type with no converter cannot be written, null or not.
+    private string? WriteCollection(CsvCollectionConverter collection, object? value, CsvValueConverter converter, System.Globalization.CultureInfo culture, string? format)
+    {
+        if (!collection.CanWrite)
         {
             // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("Converting IEnumerable types is not supported for a single field.", caller: null);
         }
 
-        // The collection wrote its own fields; its type stays the type of the next field written as text.
-        _target.WriteConvertedField(text: null, type);
+        if (value is null)
+        {
+            return string.Empty;
+        }
+
+        if (!collection.WritesValues)
+        {
+            WriteItems((IEnumerable)value);
+            return null;
+        }
+
+        if (value is not IDictionary entries)
+        {
+            return ToText(converter, value, culture, format);
+        }
+
+        foreach (DictionaryEntry entry in entries)
+        {
+            WriteValue(entry.Value);
+        }
+
+        return null;
     }
 
 
@@ -326,11 +359,6 @@ internal sealed class CsvRecordWriterBinder
             _target.WriteField(item.ToString());
         }
     }
-
-
-
-    private static bool IsGeneric(Type type, Type definition) =>
-        type.IsGenericType && type.GetGenericTypeDefinition() == definition;
 
 
 
