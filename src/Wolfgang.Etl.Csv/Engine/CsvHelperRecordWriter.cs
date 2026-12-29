@@ -112,7 +112,12 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <inheritdoc />
-    public void WriteConvertedField(string text, Type fieldType) => _csvWriter.WriteConvertedField(text, fieldType);
+    public void WriteConvertedField(string? text, Type fieldType) => _csvWriter.WriteConvertedField(text, fieldType);
+
+
+
+    /// <inheritdoc />
+    public void WriteField(string? text) => _csvWriter.WriteField(text);
 
 
 
@@ -265,6 +270,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     // Writes a record through the library's binder. A failure is reported as CsvHelper's WriterException
     // was, located at the field being written.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader, whose public constructors carry [RequiresUnreferencedCode]; the record types are annotated with PublicProperties.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only a dictionary or dynamic record binds members at run time; CsvLoader's public constructors carry [RequiresUnreferencedCode], and the library is not NativeAOT safe for those records.")]
     private void Write(object record, Type type)
     {
         try

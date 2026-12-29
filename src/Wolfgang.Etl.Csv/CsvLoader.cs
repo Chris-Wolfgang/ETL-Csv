@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -457,11 +456,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         var recordBinding = CsvRecordBindings.For(typeof(TRecord), columns);
         var typeBindings = Discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>();
 
-        // A file's written header always matches columns by name, whether or not it is written. Records
-        // that are dictionaries or dynamic objects are written by their own keys, which only CsvHelper does.
-        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, hasHeaderRecord: true)
-            || CsvRecordBindings.IsDynamic(typeof(TRecord))
-            || typeBindings.Any(pair => CsvRecordBindings.IsDynamic(pair.Key)))
+        // A file's written header always matches columns by name, whether or not it is written.
+        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, hasHeaderRecord: true))
         {
             recordWriter.RegisterRecordMaps(columns, Discriminator);
             return;
