@@ -4,12 +4,14 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wolfgang.Etl.Abstractions;
+using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Engine;
 
 namespace Wolfgang.Etl.Csv;
@@ -429,15 +431,43 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             }
         );
 
-        return new CsvHelperRecordWriter<TRecord>
+        var columns = _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null);
+
+        var recordWriter = new CsvHelperRecordWriter<TRecord>
         (
             _writer,
             settings,
             LeaveOpen,
-            _schema?.Columns ?? (ColumnMaps is { Count: > 0 } ? ColumnMaps : null),
             Discriminator,
             () => _currentLineNumber + 1
         );
+
+        RegisterLayouts(recordWriter, columns);
+
+        return recordWriter;
+    }
+
+
+
+    // Registers the run's layouts with the library's binder (#931), or, for the few record shapes it does
+    // not write (see CsvRecordBindings.NeedsParserBinding), registers CsvHelper class maps instead.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader instance, whose public constructors carry [RequiresUnreferencedCode]; TRecord is annotated with PublicProperties and the layouts reflect only public properties.")]
+    private void RegisterLayouts(CsvHelperRecordWriter<TRecord> recordWriter, IReadOnlyList<CsvColumnMap>? columns)
+    {
+        var recordBinding = CsvRecordBindings.For(typeof(TRecord), columns);
+        var typeBindings = Discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>();
+
+        // A file's written header always matches columns by name, whether or not it is written. Records
+        // that are dictionaries or dynamic objects are written by their own keys, which only CsvHelper does.
+        if (CsvRecordBindings.NeedsParserBinding(typeof(TRecord), recordBinding, typeBindings, hasHeaderRecord: true)
+            || CsvRecordBindings.IsDynamic(typeof(TRecord))
+            || typeBindings.Any(pair => CsvRecordBindings.IsDynamic(pair.Key)))
+        {
+            recordWriter.RegisterRecordMaps(columns, Discriminator);
+            return;
+        }
+
+        recordWriter.RegisterBindings(recordBinding, typeBindings);
     }
 
 
