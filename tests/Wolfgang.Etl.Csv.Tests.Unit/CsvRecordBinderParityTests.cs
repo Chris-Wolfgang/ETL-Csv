@@ -282,6 +282,34 @@ public class CsvRecordBinderParityTests
 
 
     [Fact]
+    public void A_row_read_as_object_with_no_header_and_no_fields_has_no_members()
+    {
+        var binder = new CsvRecordBinder(new NoFields());
+
+        var record = (IDictionary<string, object?>)binder.Read(typeof(object), asObject: true)!;
+
+        Assert.Empty(record);
+    }
+
+
+
+    [Fact]
+    public void A_row_read_as_object_reads_header_columns_past_the_end_of_the_record_as_null()
+    {
+        var binder = new CsvRecordBinder(new NoFields(new[] { "A", "B" }));
+
+        var record = (IDictionary<string, object?>)binder.Read(typeof(object), asObject: true)!;
+
+        Assert.Equal
+        (
+            new[] { new KeyValuePair<string, object?>("A", null), new KeyValuePair<string, object?>("B", null) },
+            record
+        );
+    }
+
+
+
+    [Fact]
     public void A_primitive_record_with_no_field_fails_to_convert()
     {
         var binder = new CsvRecordBinder(new NoFields());
@@ -494,11 +522,18 @@ public class CsvRecordBinderParityTests
 
     private sealed class NoFields : ICsvFieldSource
     {
+        public NoFields(IReadOnlyList<string>? headerRecord = null)
+        {
+            HeaderRecord = headerRecord;
+        }
+
+
+
         public bool HasHeaderRecord => true;
 
         public CultureInfo Culture => CultureInfo.InvariantCulture;
 
-        public IReadOnlyList<string>? HeaderRecord => null;
+        public IReadOnlyList<string>? HeaderRecord { get; }
 
         public int FieldCount => 0;
 
