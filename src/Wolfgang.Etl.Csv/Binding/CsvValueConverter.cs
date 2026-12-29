@@ -131,6 +131,7 @@ internal abstract class CsvValueConverter
     {
         null => string.Empty,
         IFormattable formattable => formattable.ToString(format, culture),
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract -- an override of ToString() can still return null; it writes as an empty field
         _ => value.ToString() ?? string.Empty,
     };
 
@@ -154,10 +155,6 @@ internal abstract class CsvValueConverter
             ? new NullableConverter(For(underlying))
             : NoConversion;
     }
-
-
-
-    private static string[]? Formats(string? format) => format is null ? null : new[] { format };
 
 
 
@@ -322,6 +319,10 @@ internal abstract class CsvValueConverter
 
             throw new CsvConversionException(_failWithText ? text : null);
         }
+
+
+
+        private static string[]? Formats(string? format) => format is null ? null : new[] { format };
     }
 
 
@@ -397,6 +398,7 @@ internal abstract class CsvValueConverter
         // Stryker disable once String : BigInteger has no shorter form; "R" and the empty format both write every digit
         public override string ToText(object? value, CultureInfo culture, string? format) =>
             value is BigInteger number && format is null
+                // ReSharper disable once AssignNullToNotNullAttribute -- BigInteger.ToString is not null-annotated on the older targets; it never returns null
                 ? number.ToString("R", culture)
                 : base.ToText(value, culture, format);
     }
@@ -484,14 +486,8 @@ internal abstract class CsvValueConverter
 
 
 
-        public override object? FromText(string? text, CultureInfo culture, string? format)
+        public override object FromText(string? text, CultureInfo culture, string? format)
         {
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP
-            if (Enum.TryParse(_type, text, ignoreCase: false, out var value))
-            {
-                return value;
-            }
-#else
             try
             {
                 if (text is not null)
@@ -507,7 +503,6 @@ internal abstract class CsvValueConverter
             {
                 // A number outside the underlying type's range: rejected below.
             }
-#endif
             throw new CsvConversionException(text);
         }
     }
@@ -553,7 +548,7 @@ internal abstract class CsvValueConverter
             var provider = DateTimeProvider(culture);
             return format is null
                 ? DateOnly.Parse(text, provider, DateTimeStyles.None)
-                : DateOnly.ParseExact(text, Formats(format)!, provider);
+                : DateOnly.ParseExact(text, new[] { format }, provider);
         }
     }
 
@@ -572,7 +567,7 @@ internal abstract class CsvValueConverter
             var provider = DateTimeProvider(culture);
             return format is null
                 ? TimeOnly.Parse(text, provider, DateTimeStyles.None)
-                : TimeOnly.ParseExact(text, Formats(format)!, provider);
+                : TimeOnly.ParseExact(text, new[] { format }, provider);
         }
     }
 #endif
