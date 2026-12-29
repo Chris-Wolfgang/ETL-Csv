@@ -144,6 +144,18 @@ internal static class CsvRecordBindings
 
 
     /// <summary>
+    /// Returns whether records of <paramref name="type"/> are written as dictionaries or dynamic objects
+    /// (by their own keys) rather than through a layout.
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    /// <returns><see langword="true"/> when the type is a dictionary of objects or a dynamic object.</returns>
+    public static bool IsDynamic(Type type) =>
+        typeof(IDictionary<string, object>).IsAssignableFrom(type)
+        || typeof(System.Dynamic.IDynamicMetaObjectProvider).IsAssignableFrom(type);
+
+
+
+    /// <summary>
     /// Throws when <paramref name="columnMaps"/> is <see langword="null"/>, empty, or maps a property,
     /// index or column name twice.
     /// </summary>
