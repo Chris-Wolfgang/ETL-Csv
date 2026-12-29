@@ -75,6 +75,17 @@ internal static class Program
             );
             return 0;
         }
+        // The library's own writer (#931) runs under AOT, so the load succeeds; the read then fails
+        // inside the library's binder, which reports the trimmed-away constructor as a read error.
+        catch (CsvDataException ex) when (ex.InnerException is MissingMethodException or NotSupportedException)
+        {
+            Console.WriteLine
+            (
+                "OK: extract is unavailable under Native AOT exactly as documented " +
+                $"([RequiresUnreferencedCode]) — {ex.InnerException.GetType().Name}: {ex.InnerException.Message}"
+            );
+            return 0;
+        }
     }
 
 
