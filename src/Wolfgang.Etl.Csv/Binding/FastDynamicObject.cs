@@ -20,8 +20,8 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <item>every dictionary member is implemented explicitly, so a <see langword="dynamic"/> member access
 /// always reads a field, whatever its name (<c>row.Count</c> reads the column <c>Count</c>);</item>
 /// <item>getting a member, or invoking one as a method, returns the field; setting a member sets it;</item>
-/// <item>a field that does not exist throws <see cref="CsvHelper.CsvHelperException"/>, from the indexer
-/// and from member access alike;</item>
+/// <item>a field that does not exist throws <see cref="KeyNotFoundException"/>, from the indexer and from
+/// member access alike (CsvHelper's row threw its own <c>CsvHelperException</c>, with the same message);</item>
 /// <item>removing an entry removes its key whatever the value given.</item>
 /// </list>
 /// </remarks>
@@ -29,12 +29,6 @@ namespace Wolfgang.Etl.Csv.Binding;
 [SuppressMessage("Design", "MA0016:Prefer using collection abstraction instead of implementation", Justification = "The field is private; the abstraction is what the type implements.")]
 internal sealed class FastDynamicObject : IDynamicMetaObjectProvider, IDictionary<string, object?>
 {
-    // CsvHelperException's constructor that takes a message alone is not public; the rows always threw
-    // through it, so the exception is built the same way.
-    [SuppressMessage("Major Code Smell", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Builds the exception rows read as object have always thrown, through the constructor CsvHelper used.")]
-    private static readonly ConstructorInfo NoSuchFieldConstructor =
-        typeof(CsvHelper.CsvHelperException).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, binder: null, new[] { typeof(string) }, modifiers: null)!;
-
     private readonly Dictionary<string, object?> _fields = new(StringComparer.Ordinal);
 
 
@@ -61,7 +55,7 @@ internal sealed class FastDynamicObject : IDynamicMetaObjectProvider, IDictionar
         {
             if (!_fields.ContainsKey(key))
             {
-                throw (Exception)NoSuchFieldConstructor.Invoke(new object[] { "FastDynamicObject does not contain a definition for '" + key + "'." });
+                throw new KeyNotFoundException("FastDynamicObject does not contain a definition for '" + key + "'.");
             }
 
             return _fields[key];

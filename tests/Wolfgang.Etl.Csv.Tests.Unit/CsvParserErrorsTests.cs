@@ -1,8 +1,11 @@
 using System;
 using System.Globalization;
+using System.IO;
 using CsvHelper;
 using CsvHelper.Configuration;
 using CsvHelper.TypeConversion;
+using Wolfgang.Etl.Csv.Binding;
+using Wolfgang.Etl.Csv.Engine;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
@@ -107,6 +110,61 @@ public sealed class CsvParserErrorsTests
         (
             (CsvDataErrorKind.Write, 3, (Exception?)null, "A record could not be written. (line 3)"),
             (ex.Kind, ex.LineNumber, ex.InnerException, ex.Message)
+        );
+    }
+
+
+
+    [Fact]
+    public void A_read_failure_counts_the_preamble_lines_into_its_line_number()
+    {
+        using var parser = new CsvParser(new StringReader("a,b\n"), new CsvConfiguration(CultureInfo.InvariantCulture));
+        _ = parser.Read();
+
+        var ex = CsvParserErrors.FromRead(new ReaderException(parser.Context), preambleLineCount: 2);
+
+        Assert.Equal(3, ex.LineNumber);
+    }
+
+
+
+    [Fact]
+    public void A_missing_field_reads_as_missing()
+    {
+        var ex = CsvParserErrors.FromRead(new CsvHelper.MissingFieldException(Context), preambleLineCount: 0);
+
+        Assert.Equal("The record has no field for a mapped property.", ex.Message);
+    }
+
+
+
+    [Fact]
+    public void A_binder_write_failure_is_located_at_its_field_and_names_the_callers_exception()
+    {
+        var callers = new InvalidOperationException("getter failed");
+
+        var ex = CsvParserErrors.FromWriteFailure(new CsvWriteFailure("binder text", callers), lineNumber: 0, columnIndex: 0);
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Write, 0, 1, (Exception?)callers, "A record could not be written: getter failed (line 0, column 1)"),
+            (ex.Kind, ex.LineNumber, ex.ColumnNumber, ex.InnerException, ex.Message)
+        );
+    }
+
+
+
+    [Fact]
+    public void A_binder_write_failure_finds_the_callers_exception_past_a_parser_exception()
+    {
+        var callers = new FormatException("bad");
+
+        var ex = CsvParserErrors.FromWriteFailure(new CsvWriteFailure("binder text", new ReaderException(Context, "parser", callers)), lineNumber: 2, columnIndex: -1);
+
+        Assert.Equal
+        (
+            (-1, (Exception?)callers),
+            (ex.ColumnNumber, ex.InnerException)
         );
     }
 

@@ -91,13 +91,17 @@ public class CsvBindingBuilderTests
 
 
     [Fact]
-    public void A_collection_record_type_is_rejected_as_CsvHelper_rejected_it()
+    public void A_collection_record_type_is_rejected_as_CsvHelper_rejected_it_but_with_an_InvalidOperationException_of_its_own()
     {
-        var expected = Assert.Throws<ConfigurationException>(() => AutoMap(typeof(Rows), hasHeaderRecord: true));
+        _ = Assert.Throws<ConfigurationException>(() => AutoMap(typeof(Rows), hasHeaderRecord: true));
 
-        var actual = Assert.Throws<ConfigurationException>(() => CsvBindingBuilder.Convention(typeof(Rows), hasHeaderRecord: true));
+        var actual = Assert.Throws<InvalidOperationException>(() => CsvBindingBuilder.Convention(typeof(Rows), hasHeaderRecord: true));
 
-        Assert.Equal(expected.Message, actual.Message);
+        Assert.Equal
+        (
+            "The type Rows cannot be mapped to columns because it implements IEnumerable.",
+            actual.Message
+        );
     }
 
 
