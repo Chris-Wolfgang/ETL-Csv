@@ -267,8 +267,9 @@ but only to observe. `ErrorPolicy` decides whether a row is skipped or aborts th
 because reading a property or converting a field threw). Each record is formatted into a row
 buffer first, so `ItemErrorAction.Skip` drops the record without leaving a half-written row,
 counts it in `CurrentErrorItemCount` on the loader and its progress report, and keeps loading.
-The default policy aborts, as before. A failure writing the header or in the destination writer
-itself always aborts. To drop records before they are written, use `Validators` with
+The default policy aborts, as before. A record type with no column layout (one that implements
+`IEnumerable`, which throws `InvalidOperationException`) and a failure in the destination writer
+itself always abort. To drop records before they are written, use `Validators` with
 `OnValidationFailure = CsvValidationFailureAction.Skip`.
 
 ### Example: Comment and blank lines and the item counts

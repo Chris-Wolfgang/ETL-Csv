@@ -24,10 +24,10 @@ namespace Wolfgang.Etl.Csv;
 /// <c>OnValidationFailure</c> is <see cref="CsvValidationFailureAction.Stop"/> (the default);
 /// <see cref="InvalidOperationException"/> for a record whose runtime type is not mapped when the
 /// discriminator's <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>, or when the header or a
-/// record needs the column layout of a type that implements <see cref="System.Collections.IEnumerable"/>;
-/// and <see cref="CsvDataException"/> (<see cref="CsvDataErrorKind.Write"/>) when the header cannot be written,
-/// or a record cannot be written and the inherited <c>ErrorPolicy</c> aborts (the default). See
-/// <see cref="CsvLoaderOptions{TRecord}"/> for how the policy applies.
+/// record needs the column layout of a type that implements <see cref="System.Collections.IEnumerable"/> (a
+/// setup error the inherited <c>ErrorPolicy</c> never sees); and <see cref="CsvDataException"/>
+/// (<see cref="CsvDataErrorKind.Write"/>) when a record cannot be written and the <c>ErrorPolicy</c> aborts
+/// (the default). See <see cref="CsvLoaderOptions{TRecord}"/> for how the policy applies.
 /// </remarks>
 /// <example>
 /// <code>

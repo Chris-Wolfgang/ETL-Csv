@@ -31,10 +31,12 @@ namespace Wolfgang.Etl.Csv;
 /// later records follow the rows actually written. The default policy aborts: the exception propagates
 /// out of <c>LoadAsync</c>. The policy sees the exception and the record's 1-based position in the input
 /// sequence as <see cref="ItemErrorContext.ItemNumber"/>; it gets no raw content.
-/// A failure writing the header, a failure of the destination writer itself (for example an
+/// A record type with no column layout (one that implements <see cref="System.Collections.IEnumerable"/>,
+/// written through a layout: an <see cref="InvalidOperationException"/> raised at the header or before the
+/// first field of its first record), a failure of the destination writer itself (for example an
 /// <see cref="System.IO.IOException"/>) and a validator or discriminator outcome are not routed through
-/// the policy: the header and the destination abort the load, and records are dropped before the writer
-/// with <see cref="Validators"/> and <see cref="OnValidationFailure"/>.
+/// the policy: the first two abort the load, and records are dropped before the writer with
+/// <see cref="Validators"/> and <see cref="OnValidationFailure"/>.
 /// </para>
 /// </remarks>
 /// <typeparam name="TRecord">The record type the loader writes.</typeparam>

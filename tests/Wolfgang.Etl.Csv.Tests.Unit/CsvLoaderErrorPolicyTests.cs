@@ -18,7 +18,8 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 /// <summary>
 /// Pins how <see cref="CsvLoader{TRecord}"/> applies the inherited <c>ErrorPolicy</c> to a record that
 /// cannot be written (#938): each row is formatted into a buffer first, so a skipped record leaves
-/// nothing in the output, while the default policy, header failures and destination failures abort.
+/// nothing in the output, while the default policy, a record type without a column layout and destination
+/// failures abort.
 /// </summary>
 public class CsvLoaderErrorPolicyTests
 {
@@ -338,32 +339,14 @@ public class CsvLoaderErrorPolicyTests
 
 
 
-    [Fact]
-    public async Task A_header_failure_still_aborts_without_consulting_the_policy()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_record_type_without_a_column_layout_aborts_without_consulting_the_policy(bool hasHeaderRecord)
     {
+        // A setup error (#932), not a record that cannot be written: raised at the header, or at the first
+        // record before any of its fields, so nothing is written and nothing is counted.
         var seen = new List<ItemErrorContext>();
-        using var stream = new MemoryStream();
-        using var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true);
-        var sut = new CsvLoader<Cells>
-        (
-            writer,
-            new CsvLoaderOptions<Cells> { ErrorPolicy = RecordAndSkip(seen) }
-        );
-
-        var error = await Assert.ThrowsAsync<CsvDataException>(() => sut.LoadAsync(new[] { new Cells { "a" } }.ToAsyncEnumerable()));
-
-        Assert.Equal
-        (
-            (CsvDataErrorKind.Write, 1, 0, 0),
-            (error.Kind, error.LineNumber, seen.Count, sut.CurrentErrorItemCount)
-        );
-    }
-
-
-
-    [Fact]
-    public async Task Without_a_header_a_record_type_that_cannot_be_written_fails_each_record_through_the_policy()
-    {
         using var stream = new MemoryStream();
         using (var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true))
         {
@@ -372,17 +355,20 @@ public class CsvLoaderErrorPolicyTests
                 writer,
                 new CsvLoaderOptions<Cells>
                 {
-                    HasHeaderRecord = false,
-                    ErrorPolicy = _ => ItemErrorAction.Skip,
+                    HasHeaderRecord = hasHeaderRecord,
+                    ErrorPolicy = RecordAndSkip(seen),
                 }
             );
 
-            await sut.LoadAsync(new[] { new Cells { "a" }, new Cells { "b" } }.ToAsyncEnumerable());
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>
+            (
+                () => sut.LoadAsync(new[] { new Cells { "a" }, new Cells { "b" } }.ToAsyncEnumerable())
+            );
 
             Assert.Equal
             (
-                (0, 2),
-                (sut.CurrentItemCount, sut.CurrentErrorItemCount)
+                ("The type Cells cannot be mapped to columns because it implements IEnumerable.", 0, 0, 0),
+                (exception.Message, seen.Count, sut.CurrentItemCount, sut.CurrentErrorItemCount)
             );
         }
 
