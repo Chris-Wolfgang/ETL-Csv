@@ -3,12 +3,15 @@ using System.Globalization;
 using System.Linq;
 using CsvHelper;
 using CsvHelper.TypeConversion;
+using Wolfgang.Etl.Csv.Binding;
 
-namespace Wolfgang.Etl.Csv;
+namespace Wolfgang.Etl.Csv.Engine;
 
 /// <summary>
-/// Turns the parser's exceptions into <see cref="CsvDataException"/> (#797), so no CsvHelper type
-/// reaches a caller. The parser's exception is not kept: its details are copied, and
+/// Turns the parser's exceptions, and the binder's <see cref="CsvReadFailure"/> and
+/// <see cref="CsvWriteFailure"/>, into <see cref="CsvDataException"/> (#797, #932), so no CsvHelper type
+/// reaches a caller. Only the engine's reader and writer use it: they raise the library's exception where
+/// the failure happens. The parser's exception is not kept: its details are copied, and
 /// <see cref="Exception.InnerException"/> is set only to an exception from the caller's own code
 /// that the parser wrapped.
 /// </summary>
@@ -58,7 +61,7 @@ internal static class CsvParserErrors
     // field and its header name, and the raw record. A header check names the missing columns instead.
     internal static CsvDataException FromFailure
     (
-        Binding.CsvReadFailure failure,
+        CsvReadFailure failure,
         int lineNumber,
         int columnIndex,
         string[]? headerRecord,
@@ -94,11 +97,40 @@ internal static class CsvParserErrors
 
 
 
-    internal static CsvDataException FromWrite(CsvHelperException exception, int lineNumber)
+    internal static CsvDataException FromWrite(CsvHelperException exception, int lineNumber) =>
+        Write(lineNumber, exception.Context?.Writer?.Index ?? -1, CallerException(exception));
+
+
+
+    // A failure the library's own binder raised while writing (#931), located at the field being written.
+    // Its message is not shown: the caller sees the same text as for the parser's write failures.
+    internal static CsvDataException FromWriteFailure(CsvWriteFailure failure, int lineNumber, int columnIndex) =>
+        Write(lineNumber, columnIndex, FirstCallerException(failure.InnerException));
+
+
+
+    internal static CsvDataErrorKind Classify(CsvHelperException exception) => exception switch
     {
-        var columnIndex = exception.Context?.Writer?.Index ?? -1;
+        TypeConverterException => CsvDataErrorKind.Conversion,
+        HeaderValidationException => CsvDataErrorKind.MissingHeader,
+        CsvHelper.MissingFieldException => CsvDataErrorKind.MissingField,
+        BadDataException or ParserException => CsvDataErrorKind.MalformedRecord,
+        WriterException => CsvDataErrorKind.Write,
+        _ => CsvDataErrorKind.Other,
+    };
+
+
+
+    // The first exception in the chain that did not come from the parser: one thrown by the caller's
+    // own code (a property getter, a constructor, a converter it registered) that the parser wrapped.
+    internal static Exception? CallerException(Exception exception) => FirstCallerException(exception.InnerException);
+
+
+
+    // A write failure at the given line and field, carrying the caller's exception that caused it, if any.
+    private static CsvDataException Write(int lineNumber, int columnIndex, Exception? inner)
+    {
         var columnNumber = columnIndex >= 0 ? columnIndex + 1 : -1;
-        var inner = CallerException(exception);
         var detail = inner is not null
             ? "A record could not be written: " + inner.Message
             : "A record could not be written.";
@@ -117,23 +149,10 @@ internal static class CsvParserErrors
 
 
 
-    internal static CsvDataErrorKind Classify(CsvHelperException exception) => exception switch
+    // The first exception from start down its chain that did not come from the parser.
+    private static Exception? FirstCallerException(Exception? start)
     {
-        TypeConverterException => CsvDataErrorKind.Conversion,
-        HeaderValidationException => CsvDataErrorKind.MissingHeader,
-        CsvHelper.MissingFieldException => CsvDataErrorKind.MissingField,
-        BadDataException or ParserException => CsvDataErrorKind.MalformedRecord,
-        WriterException => CsvDataErrorKind.Write,
-        _ => CsvDataErrorKind.Other,
-    };
-
-
-
-    // The first exception in the chain that did not come from the parser: one thrown by the caller's
-    // own code (a property getter, a constructor, a converter it registered) that the parser wrapped.
-    internal static Exception? CallerException(Exception exception)
-    {
-        for (var current = exception.InnerException; current is not null; current = current.InnerException)
+        for (var current = start; current is not null; current = current.InnerException)
         {
             if (current.GetType().Assembly != typeof(CsvHelperException).Assembly)
             {
