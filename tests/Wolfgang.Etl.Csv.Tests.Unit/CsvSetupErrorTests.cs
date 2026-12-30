@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -37,7 +36,7 @@ public sealed class CsvSetupErrorTests
     {
         var error = await Assert.ThrowsAsync<CsvDataException>
         (
-            () => ReadAsync(new CsvExtractorOptions<Rows> { HasHeaderRecord = hasHeaderRecord })
+            () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<Rows> { HasHeaderRecord = hasHeaderRecord })
         );
 
         Assert.Equal
@@ -76,7 +75,7 @@ public sealed class CsvSetupErrorTests
     {
         var exception = await Assert.ThrowsAsync<InvalidOperationException>
         (
-            () => ReadAsync(new CsvExtractorOptions<AttributedRows>())
+            () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<AttributedRows>())
         );
 
         Assert.Equal(AttributedRowsMessage, exception.Message);
@@ -91,7 +90,7 @@ public sealed class CsvSetupErrorTests
     {
         var error = await Assert.ThrowsAsync<CsvDataException>
         (
-            () => WriteAsync(new CsvLoaderOptions<Rows> { HasHeaderRecord = hasHeaderRecord }, new Rows { "a" })
+            () => CsvParityIo.WriteAsync(new CsvLoaderOptions<Rows> { HasHeaderRecord = hasHeaderRecord }, new Rows { "a" })
         );
 
         Assert.Equal
@@ -108,7 +107,7 @@ public sealed class CsvSetupErrorTests
     {
         var exception = await Assert.ThrowsAsync<InvalidOperationException>
         (
-            () => WriteAsync(new CsvLoaderOptions<AttributedRows>(), new AttributedRows { "a" })
+            () => CsvParityIo.WriteAsync(new CsvLoaderOptions<AttributedRows>(), new AttributedRows { "a" })
         );
 
         Assert.Equal(AttributedRowsMessage, exception.Message);
@@ -137,7 +136,7 @@ public sealed class CsvSetupErrorTests
 
         var error = await Assert.ThrowsAsync<CsvDataException>
         (
-            () => ReadAsync(new CsvExtractorOptions<IRow> { Discriminator = discriminator })
+            () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<IRow> { Discriminator = discriminator })
         );
 
         Assert.Equal
@@ -158,7 +157,7 @@ public sealed class CsvSetupErrorTests
 
         var error = await Assert.ThrowsAsync<CsvDataException>
         (
-            () => WriteAsync<IRow>(new CsvLoaderOptions<IRow> { Discriminator = discriminator }, new Rows { "a" })
+            () => CsvParityIo.WriteAsync<IRow>(new CsvLoaderOptions<IRow> { Discriminator = discriminator }, new Rows { "a" })
         );
 
         Assert.Equal
@@ -181,7 +180,7 @@ public sealed class CsvSetupErrorTests
 
         var exception = await Assert.ThrowsAsync<TargetInvocationException>
         (
-            () => ReadAsync(new CsvExtractorOptions<IRow> { Discriminator = discriminator })
+            () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<IRow> { Discriminator = discriminator })
         );
 
         Assert.Equal
@@ -213,28 +212,6 @@ public sealed class CsvSetupErrorTests
         var exception = Assert.Throws<KeyNotFoundException>(() => (object?)row.Other);
 
         Assert.Equal("FastDynamicObject does not contain a definition for 'Other'.", exception.Message);
-    }
-
-
-
-    private static async Task ReadAsync<T>(CsvExtractorOptions<T> options)
-        where T : notnull
-    {
-        using var reader = CsvParityIo.Reader(Csv);
-        var sut = new CsvExtractor<T>(reader, options);
-
-        _ = await sut.ExtractAsync().ToListAsync();
-    }
-
-
-
-    private static async Task WriteAsync<T>(CsvLoaderOptions<T> options, T item)
-        where T : notnull
-    {
-        using var writer = new StreamWriter(new MemoryStream());
-        var sut = new CsvLoader<T>(writer, options);
-
-        await sut.LoadAsync(new[] { item }.ToAsyncEnumerable());
     }
 
 

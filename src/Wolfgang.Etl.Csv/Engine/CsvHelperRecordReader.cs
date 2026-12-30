@@ -173,6 +173,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
                 throw Raise(Locate(CsvReadFailure.MissingHeader(missing)));
             }
         }
+        // Stryker disable once Statement,Block : the header check runs after ReadHeader, so the parser's field lookups it makes raise nothing (a collection record type's failure is the guard below), and no test can reach this guard
         catch (CsvHelperException ex)
         {
             throw Raise(ex);

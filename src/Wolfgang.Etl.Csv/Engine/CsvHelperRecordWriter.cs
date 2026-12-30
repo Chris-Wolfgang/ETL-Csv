@@ -108,6 +108,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         {
             _binder.WriteHeader(typeof(TRecord));
         }
+        // Stryker disable once Statement,Block : writing a header name raises no CsvHelperException of its own (a collection record type's failure is the guard below), so no test can reach this guard
         catch (CsvHelperException ex)
         {
             throw Translate(ex);
