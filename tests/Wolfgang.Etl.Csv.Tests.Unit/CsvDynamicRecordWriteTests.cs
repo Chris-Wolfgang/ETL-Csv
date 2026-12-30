@@ -14,15 +14,16 @@ public class CsvDynamicRecordWriteTests
     [Fact]
     public async Task A_dynamic_record_type_cannot_write_a_header()
     {
-        var error = await Assert.ThrowsAsync<CsvDataException>
+        // A setup mistake (#932): the header needs a layout, and a dynamic type has none.
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>
         (
             () => CsvParityIo.WriteAsync(new CsvLoaderOptions<ExpandoObject>(), new ExpandoObject())
         );
 
         Assert.Equal
         (
-            (CsvDataErrorKind.Write, 1, -1, (Exception?)null),
-            (error.Kind, error.LineNumber, error.ColumnNumber, error.InnerException)
+            "The type ExpandoObject cannot be mapped to columns because it implements IEnumerable.",
+            exception.Message
         );
     }
 

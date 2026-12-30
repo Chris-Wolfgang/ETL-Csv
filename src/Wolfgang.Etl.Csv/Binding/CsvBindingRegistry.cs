@@ -47,11 +47,48 @@ internal sealed class CsvBindingRegistry
 
 
 
+    /// <summary>
+    /// Throws the <see cref="InvalidOperationException"/> <see cref="Resolve"/> would throw for a type that
+    /// implements <see cref="System.Collections.IEnumerable"/> and has no registered layout, so a binder can
+    /// raise it before it binds a record (#932).
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="type"/> implements <see cref="System.Collections.IEnumerable"/> and has no registered layout.
+    /// </exception>
+    public void RejectCollection(Type type)
+    {
+        if (Find(type) is null)
+        {
+            CsvBindingBuilder.RejectCollection(type);
+        }
+    }
+
+
+
     /// <summary>Returns the layout <paramref name="type"/> binds with.</summary>
     /// <param name="type">The record type.</param>
     /// <returns>The layout.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="type"/> has no registered layout and no convention layout (see <see cref="CsvBindingBuilder.Convention"/>).
+    /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type when it has no registered layout.")]
     public CsvRecordBinding Resolve(Type type)
+    {
+        if (Find(type) is { } binding)
+        {
+            return binding;
+        }
+
+        var convention = CsvBindingBuilder.Convention(type, _hasHeaderRecord);
+        _registered[type] = convention;
+        return convention;
+    }
+
+
+
+    // The layout registered for the type or, failing that, for its nearest base type.
+    private CsvRecordBinding? Find(Type type)
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
@@ -61,8 +98,6 @@ internal sealed class CsvBindingRegistry
             }
         }
 
-        var convention = CsvBindingBuilder.Convention(type, _hasHeaderRecord);
-        _registered[type] = convention;
-        return convention;
+        return null;
     }
 }

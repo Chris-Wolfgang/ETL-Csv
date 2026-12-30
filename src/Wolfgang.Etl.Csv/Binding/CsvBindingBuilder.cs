@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
-using CsvHelper.Configuration;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -30,6 +29,23 @@ internal static class CsvBindingBuilder
 {
     private const BindingFlags PublicInstance = BindingFlags.Public | BindingFlags.Instance;
 
+    /// <summary>
+    /// Throws when <paramref name="type"/> implements <see cref="IEnumerable"/>, which has no convention
+    /// layout: a setup mistake, not bad data, so it reaches the caller on every path (#932).
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="type"/> implements <see cref="IEnumerable"/>.</exception>
+    public static void RejectCollection(Type type)
+    {
+        if (typeof(IEnumerable).IsAssignableFrom(type))
+        {
+            throw new InvalidOperationException
+            (
+                "The type " + type.Name + " cannot be mapped to columns because it implements IEnumerable."
+            );
+        }
+    }
+
 
 
     /// <summary>
@@ -38,19 +54,13 @@ internal static class CsvBindingBuilder
     /// <param name="type">The record type.</param>
     /// <param name="hasHeaderRecord">Whether columns are matched by header, which leaves collection-typed properties out.</param>
     /// <returns>The layout.</returns>
-    /// <exception cref="ConfigurationException"><paramref name="type"/> is a collection.</exception>
-    /// <exception cref="InvalidOperationException">A constructor parameter refers back to a type that contains it.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="type"/> implements <see cref="IEnumerable"/>, or a constructor parameter refers back to a type that contains it.
+    /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and of the types of its properties.")]
     public static CsvRecordBinding Convention(Type type, bool hasHeaderRecord)
     {
-        if (typeof(IEnumerable).IsAssignableFrom(type))
-        {
-            // The parser's exception and text, so a collection record type fails as it always has.
-            throw new ConfigurationException
-            (
-                "Types that inherit IEnumerable cannot be auto mapped. Did you accidentally call GetRecord or WriteRecord which acts on a single record instead of calling GetRecords or WriteRecords which acts on a list of records?"
-            );
-        }
+        RejectCollection(type);
 
         var binding = new CsvRecordBinding(type);
         var parents = new LinkedList<Type>();

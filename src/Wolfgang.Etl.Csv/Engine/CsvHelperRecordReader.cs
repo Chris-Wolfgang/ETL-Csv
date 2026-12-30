@@ -15,7 +15,9 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// The CsvHelper implementation of <see cref="ICsvRecordReader"/> (#930): the only place on the read
 /// side that names a CsvHelper type. It builds the engine configuration from
 /// <see cref="CsvReadSettings"/>, hands each record to the library's <see cref="CsvRecordBinder"/>, and
-/// turns every <see cref="CsvHelperException"/> into the library's <see cref="CsvDataException"/>.
+/// raises the library's <see cref="CsvDataException"/> where a <see cref="CsvHelperException"/> or a
+/// <see cref="CsvReadFailure"/> from the binder happens, so nothing outside the engine handles a CsvHelper
+/// exception (#932).
 /// </summary>
 internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 {
@@ -171,6 +173,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
                 throw Raise(Locate(CsvReadFailure.MissingHeader(missing)));
             }
         }
+        // Stryker disable once Statement,Block : the header check runs after ReadHeader, so the parser's field lookups it makes raise nothing, and no test can reach this guard
         catch (CsvHelperException ex)
         {
             throw Raise(ex);
