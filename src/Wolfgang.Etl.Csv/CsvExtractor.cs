@@ -866,8 +866,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
 
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "TRecord is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of TRecord.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TRecord is annotated with PublicProperties; the binder reflects only public properties of TRecord and of the discriminator's mapped types.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "TRecord is annotated with PublicProperties; the binder reflects only public properties of TRecord and of the discriminator's mapped types.")]
     // Reads the discriminator field for the current row, resolves the concrete type, and binds the
     // record to it. Type-conversion failures surface as the parser's exception (translated and routed through ErrorPolicy
     // by the caller). An unmapped value follows Discriminator.UnknownDiscriminator: Skip returns

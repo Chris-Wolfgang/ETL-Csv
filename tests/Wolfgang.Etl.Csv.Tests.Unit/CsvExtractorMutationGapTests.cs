@@ -269,7 +269,7 @@ public sealed class CsvExtractorMutationGapTests
 
         var info = CsvHelperRecordReader.ToCsvReadingExceptionInfo
         (
-            new CsvHelper.ReadingExceptionOccurredArgs(exception),
+            exception.Context,
             0,
             CsvParserErrors.FromRead(exception, 0)
         );

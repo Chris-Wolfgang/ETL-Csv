@@ -14,18 +14,14 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// <summary>
 /// The CsvHelper implementation of <see cref="ICsvRecordReader"/> (#930): the only place on the read
 /// side that names a CsvHelper type. It builds the engine configuration from
-/// <see cref="CsvReadSettings"/>, registers the record maps, and turns every
-/// <see cref="CsvHelperException"/> into the library's <see cref="CsvDataException"/>.
+/// <see cref="CsvReadSettings"/>, hands each record to the library's <see cref="CsvRecordBinder"/>, and
+/// turns every <see cref="CsvHelperException"/> into the library's <see cref="CsvDataException"/>.
 /// </summary>
 internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 {
     private readonly CsvReader _csvReader;
     private readonly CsvReadSettings _settings;
     private readonly CsvRecordBinder _binder;
-
-    // Set when the run binds through CsvHelper's class maps instead of the library's binder (#931). No run
-    // does since the binder covers every record shape; the parity tests still register the maps to compare.
-    private bool _parserBinding;
     private readonly int _preambleLineCount;
     private readonly Action<CsvBadDataInfo> _onBadData;
     private readonly Action<CsvReadingExceptionInfo> _onReadingException;
@@ -34,11 +30,6 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
     // RawRow runs one past the last line on the read that finds the end of input (and one more on each
     // read after it), so the line count is taken from that first read (#947).
     private int _endLineNumber = -1;
-
-    // The parser raises one exception per failure, first to ReadingExceptionOccurred and then out of
-    // the read call; translating it once gives the callback and ErrorPolicy the same CsvDataException.
-    private CsvHelperException? _translatedSource;
-    private CsvDataException? _translated;
 
     // The failure this reader last threw across the seam. A caller's ReadingExceptionOccurred handler
     // can throw the CsvDataException it was handed; that one must not be mistaken for the engine's.
@@ -128,28 +119,6 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
 
-    /// <summary>
-    /// Registers the base record map and, for a polymorphic file, one map per concrete type.
-    /// </summary>
-    /// <typeparam name="TRecord">The base record type.</typeparam>
-    /// <param name="columns">
-    /// The explicit column mapping, or <see langword="null"/> to map from <typeparamref name="TRecord"/>'s
-    /// attributes (or by convention when it has none).
-    /// </param>
-    /// <param name="discriminator">The discriminator, when rows bind to different concrete types.</param>
-    public void RegisterRecordMaps<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
-    (
-        IReadOnlyList<CsvColumnMap>? columns,
-        CsvDiscriminator<TRecord>? discriminator
-    )
-        where TRecord : notnull
-    {
-        _parserBinding = true;
-        CsvRecordMaps.Register(_csvReader.Context, columns, discriminator);
-    }
-
-
-
     /// <inheritdoc />
     public async Task<bool> ReadAsync()
     {
@@ -188,17 +157,11 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; the header check reads only the map registered for T.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; the header check reads only T's layout.")]
     public void ValidateHeader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
     {
         try
         {
-            if (_parserBinding)
-            {
-                _csvReader.ValidateHeader<T>();
-                return;
-            }
-
             var missing = _binder.FindMissingHeaders(typeof(T));
 
             // A polymorphic file's header describes the discriminator column, not the base type's members,
@@ -244,44 +207,13 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvClassMapFactory reflects only public properties of T.")]
-    public T? GetRecord<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
-    {
-        if (_parserBinding)
-        {
-            try
-            {
-                return _csvReader.GetRecord<T>();
-            }
-            catch (CsvHelperException ex)
-            {
-                throw Raise(ex);
-            }
-        }
-
-        return (T?)Bind(typeof(T), asObject: false);
-    }
+    public T? GetRecord<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>() =>
+        (T?)Bind(typeof(T), asObject: false);
 
 
 
     /// <inheritdoc />
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The type comes from a discriminator mapping, whose maps were registered (pre-built by the builder, or reflectively under the [RequiresUnreferencedCode] direct init-form) before any record is read.")]
-    public object? GetRecord(Type type)
-    {
-        if (_parserBinding)
-        {
-            try
-            {
-                return _csvReader.GetRecord(type);
-            }
-            catch (CsvHelperException ex)
-            {
-                throw Raise(ex);
-            }
-        }
-
-        return Bind(type, asObject: true);
-    }
+    public object? GetRecord(Type type) => Bind(type, asObject: true);
 
 
 
@@ -296,19 +228,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     // Static so it can be checked against an exception CsvHelper itself never raises (one with no context).
-    internal static CsvReadingExceptionInfo ToCsvReadingExceptionInfo
-    (
-        ReadingExceptionOccurredArgs args,
-        int preambleLineCount,
-        CsvDataException error
-    )
-    {
-        return ToCsvReadingExceptionInfo(args.Exception.Context, preambleLineCount, error);
-    }
-
-
-
-    private static CsvReadingExceptionInfo ToCsvReadingExceptionInfo(CsvContext? ctx, int preambleLineCount, CsvDataException error)
+    internal static CsvReadingExceptionInfo ToCsvReadingExceptionInfo(CsvContext? ctx, int preambleLineCount, CsvDataException error)
     {
         var columnIndex = ctx?.Reader?.CurrentIndex ?? -1;
         var headerRecord = ctx?.Reader?.HeaderRecord;
@@ -356,7 +276,6 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             // fields so a narrower concrete type binds without tripping CsvHelper's default throw.
             MissingFieldFound = settings.IsPolymorphic ? null : ConfigurationFunctions.MissingFieldFound,
             Quote = settings.Quote,
-            ReadingExceptionOccurred = OnReadingExceptionOccurred,
             TrimOptions = settings.TrimOptions.ToCsvHelper(),
         };
 
@@ -381,17 +300,9 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
 
-    private bool OnReadingExceptionOccurred(ReadingExceptionOccurredArgs args)
-    {
-        // Report the failure, then return true so CsvHelper rethrows out of the read call, where it
-        // is translated (to the same CsvDataException) and raised across the seam.
-        _onReadingException(ToCsvReadingExceptionInfo(args, _preambleLineCount, Translate(args.Exception)));
-        return true;
-    }
-
-
-
-    private CsvDataException Raise(CsvHelperException exception) => _raised = Translate(exception);
+    // The caller sees the library's exception, never the engine's (#797).
+    private CsvDataException Raise(CsvHelperException exception) =>
+        Raise(CsvParserErrors.FromRead(exception, _preambleLineCount));
 
 
 
@@ -400,7 +311,8 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     // Binds the current record through the library's binder. A failure is reported to
-    // ReadingExceptionOccurred and then raised, as the parser's GetRecord did.
+    // ReadingExceptionOccurred and then raised, as CsvHelper's GetRecord did: the callback and the
+    // ErrorPolicy see the same CsvDataException.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvExtractor, whose public constructors carry [RequiresUnreferencedCode]; the record type is annotated with PublicProperties.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only a collection-typed member or parameter creates a collection type at run time; CsvExtractor's public constructors carry [RequiresUnreferencedCode], and the library is not NativeAOT safe for those records.")]
     private object? Bind(Type type, bool asObject)
@@ -411,8 +323,9 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
         }
         catch (CsvHelperException ex)
         {
-            _onReadingException(ToCsvReadingExceptionInfo(ex.Context, _preambleLineCount, Translate(ex)));
-            throw Raise(ex);
+            var error = CsvParserErrors.FromRead(ex, _preambleLineCount);
+            _onReadingException(ToCsvReadingExceptionInfo(ex.Context, _preambleLineCount, error));
+            throw Raise(error);
         }
         catch (CsvReadFailure failure)
         {
@@ -434,17 +347,4 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             _csvReader.HeaderRecord,
             _csvReader.Parser.RawRecord
         );
-
-
-
-    private CsvDataException Translate(CsvHelperException exception)
-    {
-        if (!ReferenceEquals(exception, _translatedSource))
-        {
-            _translated = CsvParserErrors.FromRead(exception, _preambleLineCount);
-            _translatedSource = exception;
-        }
-
-        return _translated!;
-    }
 }

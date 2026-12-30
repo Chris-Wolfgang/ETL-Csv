@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using Wolfgang.Etl.Csv.Binding;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
@@ -44,13 +45,13 @@ public class CsvRuntimeMapCacheTests
 
 
     [Fact]
-    public void BuildFromColumnMaps_when_list_is_repopulated_returns_a_new_map()
+    public void FromColumnMaps_when_list_is_repopulated_returns_a_new_binding()
     {
         var maps = new List<CsvColumnMap> { new("Name") { Index = 0 } };
 
-        var first = CsvClassMapFactory.BuildFromColumnMaps<Pair>(maps);
+        var first = CsvRecordBindings.FromColumnMaps(typeof(Pair), maps);
         maps[0] = new CsvColumnMap("Name") { Index = 1 };
-        var second = CsvClassMapFactory.BuildFromColumnMaps<Pair>(maps);
+        var second = CsvRecordBindings.FromColumnMaps(typeof(Pair), maps);
 
         Assert.NotSame(first, second);
     }
@@ -58,7 +59,7 @@ public class CsvRuntimeMapCacheTests
 
 
     [Fact]
-    public void BuildFromColumnMaps_when_list_is_unreachable_the_cache_does_not_keep_it_alive()
+    public void FromColumnMaps_when_list_is_unreachable_the_cache_does_not_keep_it_alive()
     {
         var weak = BuildAndForget();
 
@@ -75,7 +76,7 @@ public class CsvRuntimeMapCacheTests
     private static WeakReference<List<CsvColumnMap>> BuildAndForget()
     {
         var maps = new List<CsvColumnMap> { new("Name") { Index = 0 } };
-        CsvClassMapFactory.BuildFromColumnMaps<Pair>(maps);
+        _ = CsvRecordBindings.FromColumnMaps(typeof(Pair), maps);
         return new WeakReference<List<CsvColumnMap>>(maps);
     }
 

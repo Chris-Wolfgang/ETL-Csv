@@ -11,13 +11,15 @@ using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Engine;
+using Wolfgang.Etl.Csv.Tests.Unit.Legacy;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 // The library's write binder (#931) must write records exactly as CsvHelper 33's class maps did. Each
-// scenario writes the same records twice through the writer seam, once with CsvHelper writing them and
-// once with the binder, and compares everything a caller can observe: the text, every failure (kind,
+// scenario writes the same records twice through the writer seam, once through CsvHelper's class maps
+// (Legacy/LegacyRecordWriter, the binding the library used before) and once through the library's writer
+// and binder, and compares everything a caller can observe: the text, every failure (kind,
 // message, line, column, inner exception) and every field offered to ShouldQuote, with its type.
 public class CsvRecordWriterBinderParityTests
 {
@@ -268,18 +270,22 @@ public class CsvRecordWriterBinderParityTests
             }
         );
 
-        // ReSharper disable once AccessToModifiedClosure -- the writer reads the live line number as rows are written.
-        await using (var writer = new CsvHelperRecordWriter<T>(text, settings, leaveOpen: true, () => line))
+        // The writer reads the live line number as rows are written.
+        // ReSharper disable AccessToModifiedClosure
+        await using (var writer = legacy
+            ? (ICsvRecordWriter<T>)new LegacyRecordWriter<T>(text, settings, () => line)
+            : new CsvHelperRecordWriter<T>(text, settings, leaveOpen: true, () => line))
+        // ReSharper restore AccessToModifiedClosure
         {
             try
             {
-                if (legacy)
+                if (writer is LegacyRecordWriter<T> legacyWriter)
                 {
-                    writer.RegisterRecordMaps(columns, discriminator);
+                    legacyWriter.RegisterRecordMaps(columns, discriminator);
                 }
                 else
                 {
-                    writer.RegisterBindings
+                    ((CsvHelperRecordWriter<T>)writer).RegisterBindings
                     (
                         CsvRecordBindings.For(typeof(T), columns),
                         discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>()

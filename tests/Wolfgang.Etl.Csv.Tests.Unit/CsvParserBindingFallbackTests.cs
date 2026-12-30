@@ -104,16 +104,6 @@ public class CsvParserBindingFallbackTests
 
 
 
-    [Fact]
-    public void A_runtime_type_column_layout_still_builds_a_class_map_for_the_parser()
-    {
-        var map = CsvClassMapFactory.BuildFromColumnMaps(typeof(WithValues), new[] { new CsvColumnMap("Id") });
-
-        Assert.Equal(typeof(WithValues), map.ClassType);
-    }
-
-
-
     [ExcludeFromCodeCoverage]
     public sealed class WithValues
     {
