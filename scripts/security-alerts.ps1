@@ -15,7 +15,10 @@
     hand stays closed. Secret-scanning alerts whose push
     protection was bypassed get a second, separate issue so the bypass itself is reviewed.
 
-    -WeeklySummary opens (or comments on) one summary issue listing alerts open longer than -StaleDays.
+    -WeeklySummary keeps one summary issue listing alerts open longer than -StaleDays: it opens the issue
+    when there are such alerts and none is open, rewrites the open issue's body with the current list
+    (no comment, so the body is never stale), and closes it when there are none. With nothing stale and
+    no summary issue open, nothing is created.
     -RequestAutofix asks GitHub for a Copilot Autofix on the listed code-scanning alerts (needs
     security-events: write) and records the outcome on the alert's issue.
 
@@ -27,7 +30,7 @@
     Dependabot listings, which use SECURITY_ALERTS_TOKEN when set (fine-grained PAT: Secret scanning alerts
     read + Dependabot alerts read + Metadata read). GITHUB_TOKEN cannot read secret-scanning alerts even with
     security-events: read; Dependabot readability varies by account, so both are routed through the PAT.
-    Exit code is 1 if any issue create/close/comment failed, so a broken run is visible.
+    Exit code is 1 if any issue create/close/edit/comment failed, so a broken run is visible.
 .PARAMETER Repository
     owner/name. Defaults to GITHUB_REPOSITORY.
 .PARAMETER WeeklySummary
@@ -471,11 +474,14 @@ _Updated weekly by the security-alerts workflow._
 "@
         if ($summaryIssue -and $summaryIssue.state -eq 'OPEN')
         {
-            if ($DryRun) { Write-Host "DRY-RUN comment on summary #$($summaryIssue.number)" }
+            # Rewrite the body rather than add a comment: the body is what a reader (and the issue
+            # list) sees first, and a comment per week left it showing the count from the day the
+            # issue was opened.
+            if ($DryRun) { Write-Host "DRY-RUN update summary #$($summaryIssue.number) body" }
             else
             {
-                $out = Invoke-GhWrite -GhArgs @('issue', 'comment', "$($summaryIssue.number)", '-R', $Repository, '--body', $text)
-                if ($LASTEXITCODE -ne 0) { Write-Warning "summary comment failed: $out"; $script:failures++ } else { Write-Host "updated summary #$($summaryIssue.number)" }
+                $out = Invoke-GhWrite -GhArgs @('issue', 'edit', "$($summaryIssue.number)", '-R', $Repository, '--body', $text)
+                if ($LASTEXITCODE -ne 0) { Write-Warning "summary update failed: $out"; $script:failures++ } else { Write-Host "updated summary #$($summaryIssue.number)" }
             }
         }
         else
