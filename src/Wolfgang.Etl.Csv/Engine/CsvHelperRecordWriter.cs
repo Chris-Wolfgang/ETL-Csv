@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using CsvHelper;
 using CsvHelper.Configuration;
@@ -19,15 +20,27 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// <see cref="CsvDataException"/> where a <see cref="CsvHelperException"/> or a <see cref="CsvWriteFailure"/>
 /// from the binder happens, so nothing outside the engine handles a CsvHelper exception (#932).
 /// </summary>
+/// <remarks>
+/// Each row is formatted into a reused row buffer and copied to the destination only when
+/// <see cref="NextRecordAsync"/> ends it, so a record that fails partway through can be withdrawn with
+/// <see cref="DiscardRecordAsync"/> and leaves nothing in the output (#938). Text still in the buffer when
+/// the writer is flushed or disposed reaches the destination as well, as it did when the engine wrote
+/// to the destination directly.
+/// </remarks>
 /// <typeparam name="TRecord">The base record type the loader writes.</typeparam>
 internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
     : ICsvRecordWriter<TRecord>, ICsvFieldTarget
     where TRecord : notnull
 {
+    private readonly TextWriter _destination;
+    private readonly bool _leaveOpen;
+    private readonly StringBuilder _row = new();
     private readonly CsvWriter _csvWriter;
     private readonly Func<int> _lineBeingWritten;
     private readonly CultureInfo _culture;
     private readonly CsvRecordWriterBinder _binder;
+
+    private char[] _copyBuffer = new char[256];
 
 
 
@@ -46,9 +59,11 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         Func<int> lineBeingWritten
     )
     {
+        _destination = writer;
+        _leaveOpen = leaveOpen;
         _lineBeingWritten = lineBeingWritten;
         _culture = settings.Culture;
-        _csvWriter = new CsvWriter(writer, BuildConfiguration(settings), leaveOpen);
+        _csvWriter = new CsvWriter(new StringWriter(_row, CultureInfo.InvariantCulture), BuildConfiguration(settings));
         _binder = new CsvRecordWriterBinder(this);
     }
 
@@ -135,22 +150,88 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
             // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
             await _csvWriter.NextRecordAsync().ConfigureAwait(false);
         }
-        // Stryker disable once Statement,Block : CsvWriter.NextRecordAsync raises no CsvHelperException of its own (a failing destination surfaces its own IOException untranslated), so no test can reach this guard
+        // Stryker disable once Statement,Block : CsvWriter.NextRecordAsync raises no CsvHelperException of its own (it writes only to the row buffer; a failing destination surfaces its own exception, untranslated, from the copy below), so no test can reach this guard
         catch (CsvHelperException ex)
         {
             throw Translate(ex);
         }
+
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await CopyRowAsync().ConfigureAwait(false);
+    }
+
+
+
+    /// <summary>
+    /// Withdraws the row being written: the fields written since the last row ended never reach the
+    /// destination, and the next record starts a fresh row.
+    /// </summary>
+    /// <returns>A task that completes when the row is withdrawn.</returns>
+    public async Task DiscardRecordAsync()
+    {
+        // Ending the row resets the engine's field position and moves the row's text into the buffer,
+        // where it is dropped.
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await _csvWriter.NextRecordAsync().ConfigureAwait(false);
+        _ = _row.Clear();
     }
 
 
 
     /// <inheritdoc />
-    public Task FlushAsync() => _csvWriter.FlushAsync();
+    public async Task FlushAsync()
+    {
+        // Fields of an unfinished row reach the destination too, as the engine's own flush puts them there.
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await _csvWriter.FlushAsync().ConfigureAwait(false);
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await CopyRowAsync().ConfigureAwait(false);
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await _destination.FlushAsync().ConfigureAwait(false);
+    }
 
 
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => _csvWriter.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        // Disposing the engine moves the text it still holds into the row buffer; that text then reaches
+        // the destination, which is flushed and, unless it is left open, disposed.
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await _csvWriter.DisposeAsync().ConfigureAwait(false);
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await CopyRowAsync().ConfigureAwait(false);
+        // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+        await _destination.FlushAsync().ConfigureAwait(false);
+
+        if (!_leaveOpen)
+        {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await _destination.DisposeAsync().ConfigureAwait(false);
+#else
+            _destination.Dispose();
+#endif
+        }
+    }
+
+
+
+    // Copies the row buffer to the destination through a reused array (the one copy per row) and empties it.
+    private Task CopyRowAsync()
+    {
+        var length = _row.Length;
+        // Stryker disable once Equality : growing an array that is already exactly long enough only allocates once more; the bytes written are identical
+        if (_copyBuffer.Length < length)
+        {
+            _copyBuffer = new char[length];
+        }
+
+        _row.CopyTo(0, _copyBuffer, 0, length);
+        _ = _row.Clear();
+
+        return _destination.WriteAsync(_copyBuffer, 0, length);
+    }
 
 
 
