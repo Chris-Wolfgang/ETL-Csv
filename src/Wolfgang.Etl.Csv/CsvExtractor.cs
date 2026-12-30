@@ -25,8 +25,10 @@ namespace Wolfgang.Etl.Csv;
 /// Enumerating <c>ExtractAsync</c> can throw: <see cref="CsvValidationException"/> when a record fails a
 /// validator and <c>OnValidationFailure</c> is <see cref="CsvValidationFailureAction.Stop"/> (the default);
 /// <see cref="InvalidOperationException"/> for an unmapped discriminator value when the discriminator's
-/// <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and <see cref="CsvDataException"/>
-/// when the header or a row cannot be read, or a row fails under the default fail-fast <c>ErrorPolicy</c>.
+/// <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>, or for a record type that implements
+/// <see cref="System.Collections.IEnumerable"/> (it has no column layout; the <c>ErrorPolicy</c> never sees
+/// it); and <see cref="CsvDataException"/> when the header or a row cannot be read, or a row fails under the
+/// default fail-fast <c>ErrorPolicy</c>.
 /// </remarks>
 /// <example>
 /// <code>

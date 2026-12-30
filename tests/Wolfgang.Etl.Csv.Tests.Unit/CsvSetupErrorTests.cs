@@ -1,25 +1,31 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Wolfgang.Etl.Abstractions;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 /// <summary>
 /// The setup mistakes that reach the caller as standard .NET exceptions rather than as CsvHelper's (#932):
-/// a collection record type throws <see cref="InvalidOperationException"/> where it threw CsvHelper's
-/// <c>ConfigurationException</c> (its attributes, a discriminator's <c>Map</c>), and still reports the
-/// <see cref="CsvDataException"/> it always did where a record is read or written by convention; a missing
-/// field of a row read as object throws <see cref="KeyNotFoundException"/>.
+/// a record type that implements <see cref="System.Collections.IEnumerable"/> throws
+/// <see cref="InvalidOperationException"/> on every path (by convention, through its attributes, in a
+/// discriminator), before the record that needs its layout and without reaching
+/// <c>ReadingExceptionOccurred</c> or the <c>ErrorPolicy</c>; a missing field of a row read as object
+/// throws <see cref="KeyNotFoundException"/>.
 /// </summary>
 public sealed class CsvSetupErrorTests
 {
     private const string Csv = "X\r\na\r\n";
 
-    private const string AttributedRowsMessage = "The record type AttributedRows is a collection; a record type must have properties that map to columns.";
+    private const string RowsMessage = "The type Rows cannot be mapped to columns because it implements IEnumerable.";
+
+    private const string AttributedRowsMessage = "The type AttributedRows cannot be mapped to columns because it implements IEnumerable.";
 
 
 
@@ -32,40 +38,33 @@ public sealed class CsvSetupErrorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Reading_a_collection_record_type_by_convention_still_reports_the_CsvDataException_it_always_did(bool hasHeaderRecord)
+    public async Task Reading_a_collection_record_type_by_convention_throws_InvalidOperationException(bool hasHeaderRecord)
     {
-        var error = await Assert.ThrowsAsync<CsvDataException>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>
         (
             () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<Rows> { HasHeaderRecord = hasHeaderRecord })
         );
 
-        Assert.Equal
-        (
-            (CsvDataErrorKind.Other, "The record could not be read.", -1, -1, (string?)null, (string?)null, (Exception?)null),
-            (error.Kind, error.Message, error.LineNumber, error.ColumnNumber, error.ColumnName, error.RawRecord, error.InnerException)
-        );
+        Assert.Equal(RowsMessage, exception.Message);
     }
 
 
 
     [Fact]
-    public async Task Reading_a_collection_record_type_by_convention_still_hands_the_same_error_to_ReadingExceptionOccurred_without_a_location()
+    public async Task Reading_a_collection_record_type_by_convention_reaches_neither_ReadingExceptionOccurred_nor_the_ErrorPolicy()
     {
+        // A policy that skips every bad record: the run still aborts, so the policy was not consulted.
         var seen = new List<CsvReadingExceptionInfo>();
         using var reader = CsvParityIo.Reader(Csv);
-        var sut = new CsvExtractor<Rows>(reader, new CsvExtractorOptions<Rows> { HasHeaderRecord = false });
-#pragma warning disable CS0618 // The deprecated observation callback still sees the failure, as it always did.
+        var options = new CsvExtractorOptions<Rows> { HasHeaderRecord = false };
+        var sut = new CsvExtractor<Rows>(reader, options) { ErrorPolicy = _ => ItemErrorAction.Skip };
+#pragma warning disable CS0618 // The deprecated observation callback sees only bad records, and this is a setup mistake.
         sut.ReadingExceptionOccurred = seen.Add;
 #pragma warning restore CS0618
 
-        var error = await Assert.ThrowsAsync<CsvDataException>(async () => await sut.ExtractAsync().ToListAsync());
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(async () => await sut.ExtractAsync().ToListAsync());
 
-        var info = Assert.Single(seen);
-        Assert.Equal
-        (
-            (-1, -1, (string?)null, (string?)null, (Exception)error),
-            (info.LineNumber, info.ColumnNumber, info.ColumnName, info.ColumnValue, info.Exception)
-        );
+        Assert.Empty(seen);
     }
 
 
@@ -86,17 +85,14 @@ public sealed class CsvSetupErrorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Writing_a_collection_record_type_by_convention_still_reports_the_CsvDataException_it_always_did(bool hasHeaderRecord)
+    public async Task Writing_a_collection_record_type_by_convention_throws_InvalidOperationException_before_anything_is_written(bool hasHeaderRecord)
     {
-        var error = await Assert.ThrowsAsync<CsvDataException>
-        (
-            () => CsvParityIo.WriteAsync(new CsvLoaderOptions<Rows> { HasHeaderRecord = hasHeaderRecord }, new Rows { "a" })
-        );
+        var (exception, written) = await WriteFailureAsync(new CsvLoaderOptions<Rows> { HasHeaderRecord = hasHeaderRecord }, new Rows { "a" });
 
         Assert.Equal
         (
-            (CsvDataErrorKind.Write, "A record could not be written. (line 1)", 1, -1, (string?)null, (string?)null, (Exception?)null),
-            (error.Kind, error.Message, error.LineNumber, error.ColumnNumber, error.ColumnName, error.RawRecord, error.InnerException)
+            (RowsMessage, string.Empty),
+            (exception.Message, written)
         );
     }
 
@@ -128,43 +124,80 @@ public sealed class CsvSetupErrorTests
 
 
     [Fact]
-    public async Task Reading_a_discriminated_row_of_a_collection_type_still_reports_the_CsvDataException_it_always_did()
+    public async Task Reading_a_discriminated_row_of_a_collection_type_throws_InvalidOperationException()
     {
         var discriminator = new CsvDiscriminatorBuilder<IRow>("X")
             .Map<Rows>("a")
             .Build();
 
-        var error = await Assert.ThrowsAsync<CsvDataException>
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>
         (
             () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<IRow> { Discriminator = discriminator })
         );
 
+        Assert.Equal(RowsMessage, exception.Message);
+    }
+
+
+
+    [Fact]
+    public async Task Writing_a_discriminated_record_of_a_collection_type_throws_InvalidOperationException_after_the_records_before_it()
+    {
+        var discriminator = new CsvDiscriminatorBuilder<IRow>("X")
+            .Map<Cell>("c")
+            .Map<Rows>("a")
+            .Build();
+
+        var (exception, written) = await WriteFailureAsync
+        (
+            new CsvLoaderOptions<IRow> { Discriminator = discriminator },
+            new Cell { X = "c" },
+            new Rows { "a" }
+        );
+
         Assert.Equal
         (
-            (CsvDataErrorKind.Other, "The record could not be read.", -1, (Exception?)null),
-            (error.Kind, error.Message, error.LineNumber, error.InnerException)
+            (RowsMessage, "c\r\n"),
+            (exception.Message, written)
         );
     }
 
 
 
     [Fact]
-    public async Task Writing_a_discriminated_record_of_a_collection_type_still_reports_the_CsvDataException_it_always_did()
+    public async Task Writing_a_record_declared_as_object_whose_runtime_type_is_a_collection_throws_InvalidOperationException()
     {
-        var discriminator = new CsvDiscriminatorBuilder<IRow>("X")
-            .Map<Rows>("a")
-            .Build();
-
-        var error = await Assert.ThrowsAsync<CsvDataException>
+        var (exception, written) = await WriteFailureAsync
         (
-            () => CsvParityIo.WriteAsync(new CsvLoaderOptions<IRow> { Discriminator = discriminator }, new Rows { "a" })
+            new CsvLoaderOptions<object> { HasHeaderRecord = false },
+            new Cell { X = "c" },
+            new List<int> { 1 }
         );
 
         Assert.Equal
         (
-            (CsvDataErrorKind.Write, "A record could not be written. (line 1)", (Exception?)null),
-            (error.Kind, error.Message, error.InnerException)
+            ("The type List`1 cannot be mapped to columns because it implements IEnumerable.", "c\r\n"),
+            (exception.Message, written)
         );
+    }
+
+
+
+    [Fact]
+    public async Task A_collection_type_whose_base_type_has_column_maps_is_still_written_through_the_base_layout()
+    {
+        var options = new CsvLoaderOptions<Cell>
+        {
+            HasHeaderRecord = false,
+            ColumnMaps = new[] { new CsvColumnMap("X") },
+            Discriminator = new CsvDiscriminatorBuilder<Cell>("X")
+                .Map<CellRows>("r")
+                .Build(),
+        };
+
+        var written = await CsvParityIo.WriteAsync(options, new CellRows { X = "r" });
+
+        Assert.Equal("r\r\n", written);
     }
 
 
@@ -212,6 +245,42 @@ public sealed class CsvSetupErrorTests
         var exception = Assert.Throws<KeyNotFoundException>(() => (object?)row.Other);
 
         Assert.Equal("FastDynamicObject does not contain a definition for 'Other'.", exception.Message);
+    }
+
+
+
+    private static async Task<(InvalidOperationException Exception, string Written)> WriteFailureAsync<T>(CsvLoaderOptions<T> options, params T[] items)
+        where T : notnull
+    {
+        using var stream = new MemoryStream();
+        InvalidOperationException exception;
+        using (var writer = new StreamWriter(stream, CsvParityIo.Utf8NoBom, 1024, leaveOpen: true))
+        {
+            var sut = new CsvLoader<T>(writer, options);
+            exception = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.LoadAsync(items.ToAsyncEnumerable()));
+        }
+
+        return (exception, CsvParityIo.Utf8NoBom.GetString(stream.ToArray()));
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public class Cell : IRow
+    {
+        public string? X { get; set; }
+    }
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class CellRows : Cell, IEnumerable<string>
+    {
+        public IEnumerator<string> GetEnumerator() => Enumerable.Empty<string>().GetEnumerator();
+
+
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
 

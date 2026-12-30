@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -30,19 +29,22 @@ internal static class CsvBindingBuilder
 {
     private const BindingFlags PublicInstance = BindingFlags.Public | BindingFlags.Instance;
 
-    // The collection record type failures Convention raised (#932). The binders let them through
-    // unwrapped, so the engine decides how each path reports them.
-    private static readonly ConditionalWeakTable<Exception, Type> RecordTypeFailures = new();
-
-
-
     /// <summary>
-    /// Returns whether <paramref name="exception"/> is the failure <see cref="Convention"/> raised for a
-    /// collection record type, which the binders let through unwrapped.
+    /// Throws when <paramref name="type"/> implements <see cref="IEnumerable"/>, which has no convention
+    /// layout: a setup mistake, not bad data, so it reaches the caller on every path (#932).
     /// </summary>
-    /// <param name="exception">The exception.</param>
-    /// <returns><see langword="true"/> when the exception rejected a collection record type.</returns>
-    public static bool IsRecordTypeFailure(Exception exception) => RecordTypeFailures.TryGetValue(exception, out _);
+    /// <param name="type">The record type.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="type"/> implements <see cref="IEnumerable"/>.</exception>
+    public static void RejectCollection(Type type)
+    {
+        if (typeof(IEnumerable).IsAssignableFrom(type))
+        {
+            throw new InvalidOperationException
+            (
+                "The type " + type.Name + " cannot be mapped to columns because it implements IEnumerable."
+            );
+        }
+    }
 
 
 
@@ -53,23 +55,12 @@ internal static class CsvBindingBuilder
     /// <param name="hasHeaderRecord">Whether columns are matched by header, which leaves collection-typed properties out.</param>
     /// <returns>The layout.</returns>
     /// <exception cref="InvalidOperationException">
-    /// <paramref name="type"/> is a collection, or a constructor parameter refers back to a type that contains it.
+    /// <paramref name="type"/> implements <see cref="IEnumerable"/>, or a constructor parameter refers back to a type that contains it.
     /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and of the types of its properties.")]
     public static CsvRecordBinding Convention(Type type, bool hasHeaderRecord)
     {
-        if (typeof(IEnumerable).IsAssignableFrom(type))
-        {
-            // A setup mistake, not bad data (#932). Where the attributes or a discriminator's Map build the
-            // layout, it reaches the caller as it is; the engine reports it as before when a record is read
-            // or written.
-            var failure = new InvalidOperationException
-            (
-                "The record type " + type.Name + " is a collection; a record type must have properties that map to columns."
-            );
-            RecordTypeFailures.Add(failure, type);
-            throw failure;
-        }
+        RejectCollection(type);
 
         var binding = new CsvRecordBinding(type);
         var parents = new LinkedList<Type>();

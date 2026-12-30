@@ -99,7 +99,7 @@ public class CsvBindingBuilderTests
 
         Assert.Equal
         (
-            "The record type Rows is a collection; a record type must have properties that map to columns.",
+            "The type Rows cannot be mapped to columns because it implements IEnumerable.",
             actual.Message
         );
     }

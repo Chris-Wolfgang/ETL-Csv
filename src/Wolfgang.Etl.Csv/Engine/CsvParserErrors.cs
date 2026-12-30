@@ -109,28 +109,6 @@ internal static class CsvParserErrors
 
 
 
-    // A collection record type's failure (#932) where the read path reports it as the record's: exactly
-    // as it reported CsvHelper's ConfigurationException, which carried no location and no caller exception.
-    internal static CsvDataException FromRecordTypeRead() =>
-        new
-        (
-            CsvDataErrorKind.Other,
-            "The record could not be read.",
-            lineNumber: -1,
-            columnNumber: -1,
-            columnName: null,
-            rawRecord: null,
-            innerException: null
-        );
-
-
-
-    // The same on the write path: located at the line being written, as the parser's write failures are.
-    internal static CsvDataException FromRecordTypeWrite(int lineNumber) =>
-        Write(lineNumber, columnIndex: -1, inner: null);
-
-
-
     internal static CsvDataErrorKind Classify(CsvHelperException exception) => exception switch
     {
         TypeConverterException => CsvDataErrorKind.Conversion,

@@ -58,8 +58,8 @@ public sealed class CsvDiscriminatorBuilder<TBase>
     /// <exception cref="ArgumentNullException"><paramref name="discriminatorValue"/> is null.</exception>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="columnMaps"/> is empty or omitted and <typeparamref name="T"/> carries
-    /// <see cref="CsvColumnAttribute"/> or <see cref="CsvIgnoreAttribute"/> attributes but is a collection,
-    /// or two of its properties bind the same index or column name.
+    /// <see cref="CsvColumnAttribute"/> or <see cref="CsvIgnoreAttribute"/> attributes but implements
+    /// <see cref="System.Collections.IEnumerable"/>, or two of its properties bind the same index or column name.
     /// </exception>
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "T is annotated with PublicProperties; CsvRecordBindings reflects only T's public properties.")]
     public CsvDiscriminatorBuilder<TBase> Map<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
