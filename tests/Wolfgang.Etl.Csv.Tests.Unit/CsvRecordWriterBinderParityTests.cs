@@ -98,6 +98,33 @@ public class CsvRecordWriterBinderParityTests
 
 
 
+    // The intended differences (#932): a record type that implements IEnumerable has no layout, a setup
+    // mistake the library throws as InvalidOperationException where CsvHelper's ConfigurationException was
+    // reported as the record's CsvDataException. Everything else the scenario logs must still match.
+    private static readonly Dictionary<string, (string Legacy, string Library)[]> IntendedDifferences = new(StringComparer.Ordinal)
+    {
+        ["string records"] = new[]
+        {
+            ("header failure: " + LegacyWriteFailure(1), "header failure: " + Rejected("String")),
+            ("failure: " + LegacyWriteFailure(2), "failure: " + Rejected("String")),
+        },
+        ["object records"] = new[]
+        {
+            ("failure: " + LegacyWriteFailure(8), "failure: " + Rejected("String")),
+            ("failure: " + LegacyWriteFailure(9), "failure: " + Rejected("List`1")),
+        },
+        ["expando records with a header"] = new[]
+        {
+            ("header failure: " + LegacyWriteFailure(1), "header failure: " + Rejected("ExpandoObject")),
+        },
+        ["dictionary records with a header"] = new[]
+        {
+            ("header failure: " + LegacyWriteFailure(1), "header failure: " + Rejected("Dictionary`2")),
+        },
+    };
+
+
+
     public static IEnumerable<object[]> ScenarioNames()
     {
         foreach (var key in Scenarios.Keys)
@@ -112,7 +139,7 @@ public class CsvRecordWriterBinderParityTests
     [MemberData(nameof(ScenarioNames))]
     public async Task The_binder_writes_every_scenario_as_CsvHelper_did(string scenario)
     {
-        var expected = await Scenarios[scenario](true);
+        var expected = WithIntendedDifferences(scenario, await Scenarios[scenario](true));
         var actual = await Scenarios[scenario](false);
 
         Assert.Equal
@@ -156,6 +183,37 @@ public class CsvRecordWriterBinderParityTests
             )
         );
     }
+
+
+
+    // Replaces the lines of CsvHelper's log that an intended difference changes; each line must be there.
+    private static string WithIntendedDifferences(string scenario, string legacy)
+    {
+        if (!IntendedDifferences.TryGetValue(scenario, out var differences))
+        {
+            return legacy;
+        }
+
+        foreach (var (before, after) in differences)
+        {
+            Assert.Contains(before, legacy, StringComparison.Ordinal);
+            legacy = legacy.Replace(before, after);
+        }
+
+        return legacy;
+    }
+
+
+
+    // How the library reports a record type that implements IEnumerable (#932).
+    private static string Rejected(string typeName) =>
+        $"System.InvalidOperationException 'The type {typeName} cannot be mapped to columns because it implements IEnumerable.' inner null";
+
+
+
+    // How CsvHelper's writer reported a record type that implements IEnumerable.
+    private static string LegacyWriteFailure(int line) =>
+        $"Write 'A record could not be written. (line {line})' line {line} column -1 '' inner null";
 
 
 

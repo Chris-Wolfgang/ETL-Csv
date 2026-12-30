@@ -69,7 +69,13 @@ public class CsvDynamicRowParityTests
     [MemberData(nameof(OperationNames))]
     public async Task A_row_read_as_object_behaves_as_CsvHelper_s(string operation)
     {
-        var expected = Apply(operation, await ReadRowAsync(legacy: true));
+        // The one difference (#932): a missing field throws KeyNotFoundException where CsvHelper's row threw
+        // its own exception, with the same message.
+        const string LegacyMissingField = "threw CsvHelper.CsvHelperException: ";
+        var legacy = Apply(operation, await ReadRowAsync(legacy: true));
+        var expected = legacy.StartsWith(LegacyMissingField, StringComparison.Ordinal)
+            ? "threw " + typeof(KeyNotFoundException).FullName + ": " + legacy.Substring(LegacyMissingField.Length)
+            : legacy;
         var actual = Apply(operation, await ReadRowAsync(legacy: false));
 
         Assert.Equal

@@ -32,7 +32,10 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// A field that does not convert raises <see cref="CsvReadFailure"/> of kind
 /// <see cref="CsvDataErrorKind.Conversion"/>; an exception from the record type's own code (a
 /// constructor or setter) raises one of kind <see cref="CsvDataErrorKind.Other"/>. Failures the parser
-/// raises while fields are read propagate unchanged (see <see cref="ICsvFieldSource.IsSourceFailure"/>).
+/// raises while fields are read propagate unchanged (see <see cref="ICsvFieldSource.IsSourceFailure"/>). A
+/// record type that implements <see cref="System.Collections.IEnumerable"/> and has no registered layout
+/// throws <see cref="InvalidOperationException"/> before a record is bound (see
+/// <see cref="CsvBindingRegistry.RejectCollection"/>).
 /// </para>
 /// </remarks>
 internal sealed class CsvRecordBinder
@@ -93,10 +96,19 @@ internal sealed class CsvRecordBinder
     /// </param>
     /// <returns>The record.</returns>
     /// <exception cref="CsvReadFailure">The record could not be bound.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="type"/> implements <see cref="System.Collections.IEnumerable"/> and has no registered layout.
+    /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties.")]
     [RequiresDynamicCode("Creates the collection types of collection-typed members and parameters at run time.")]
     public object? Read(Type type, bool asObject)
     {
+        // A setup mistake, not a bad record (#932): raised before the try, so it reaches the caller as it is.
+        if (!_creators.ContainsKey(type))
+        {
+            _registry.RejectCollection(type);
+        }
+
         try
         {
             if (!_creators.TryGetValue(type, out var creator))
