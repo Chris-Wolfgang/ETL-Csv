@@ -68,7 +68,7 @@ internal sealed class CsvRecordWriterBinder
 
     /// <summary>Registers the layout of its record type for this run, replacing any earlier one.</summary>
     /// <param name="binding">The layout.</param>
-    /// <exception cref="CsvHelper.Configuration.ConfigurationException">The layout binds nothing.</exception>
+    /// <exception cref="InvalidOperationException">The layout binds nothing.</exception>
     public void Register(CsvRecordBinding binding) => _registry.Register(binding);
 
 
@@ -116,7 +116,7 @@ internal sealed class CsvRecordWriterBinder
 
             writer(record);
         }
-        catch (Exception ex) when (ex is not CsvHelper.CsvHelperException and not CsvWriteFailure)
+        catch (Exception ex) when (ex is not CsvWriteFailure && !_target.IsTargetFailure(ex))
         {
             throw new CsvWriteFailure(UnexpectedFailure, ex);
         }
@@ -364,7 +364,7 @@ internal sealed class CsvRecordWriterBinder
 
     // Reads a member through the nested objects on its path. A missing nested object (a null reference of
     // a class type) gives the member's default: a value type's zero value, or null.
-    private static Func<object?, object?> PlanGetValue(CsvBoundMember bound)
+    private Func<object?, object?> PlanGetValue(CsvBoundMember bound)
     {
         var member = bound.Member;
         var getMember = CreateGetter(member.Property);
@@ -395,7 +395,7 @@ internal sealed class CsvRecordWriterBinder
     // The parser read each member through a compiled member access, which an indexer cannot be. The same
     // access fails as it did, with the framework's own exception: building it throws on some frameworks;
     // on others it builds and the compiled access fails when the field is written.
-    private static Func<object?, object?> CreateGetter(PropertyInfo property)
+    private Func<object?, object?> CreateGetter(PropertyInfo property)
     {
         if (property.GetIndexParameters().Length == 0)
         {
@@ -434,7 +434,7 @@ internal sealed class CsvRecordWriterBinder
 
     [SuppressMessage("Usage", "MA0012:Do not raise reserved exception type", Justification = "Parity with CsvHelper, whose compiled access dereferenced a null record.")]
     [SuppressMessage("Major Code Smell", "S112:General or reserved exceptions should never be thrown", Justification = "Parity with CsvHelper, whose compiled access dereferenced a null record.")]
-    private static object? GetValue(PropertyInfo property, object? instance)
+    private object? GetValue(PropertyInfo property, object? instance)
     {
         if (instance is null)
         {
@@ -450,8 +450,8 @@ internal sealed class CsvRecordWriterBinder
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
             // The parser called the getter directly, so its exception reached the parser unwrapped.
-            throw ex.InnerException is CsvHelper.CsvHelperException helper
-                ? helper
+            throw _target.IsTargetFailure(ex.InnerException)
+                ? ex.InnerException
                 : new CsvWriteFailure(UnexpectedFailure, ex.InnerException);
         }
     }

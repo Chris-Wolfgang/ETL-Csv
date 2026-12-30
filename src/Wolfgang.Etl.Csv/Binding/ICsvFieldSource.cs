@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -63,4 +64,15 @@ internal interface ICsvFieldSource
     /// <param name="field">The field, or <see langword="null"/> when it could not be read.</param>
     /// <returns><see langword="true"/> when the field was read.</returns>
     bool TryGetField(int index, out string? field);
+
+
+
+    /// <summary>
+    /// Returns whether <paramref name="exception"/> is of a type the parser itself raises. The binder lets
+    /// such an exception propagate unchanged, even from the record type's own code, so the reader reports
+    /// it as the parser's; any other exception becomes a <see cref="CsvReadFailure"/>.
+    /// </summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns><see langword="true"/> when the reader reports the exception as the parser's.</returns>
+    bool IsSourceFailure(Exception exception);
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using CsvHelper.Configuration;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -35,12 +34,12 @@ internal sealed class CsvBindingRegistry
 
     /// <summary>Registers the layout of its record type for this run, replacing any earlier one.</summary>
     /// <param name="binding">The layout.</param>
-    /// <exception cref="ConfigurationException">The layout binds nothing.</exception>
+    /// <exception cref="InvalidOperationException">The layout binds nothing.</exception>
     public void Register(CsvRecordBinding binding)
     {
         if (binding.Members.Count == 0 && binding.References.Count == 0 && binding.Parameters.Count == 0)
         {
-            throw new ConfigurationException("No mappings were specified in the CsvClassMap.");
+            throw new InvalidOperationException("The layout of " + binding.RecordType.FullName + " binds no columns.");
         }
 
         _registered[binding.RecordType] = binding;
