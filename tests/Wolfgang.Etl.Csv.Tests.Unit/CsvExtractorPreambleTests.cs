@@ -81,6 +81,35 @@ public class CsvExtractorPreambleTests
 
 
     [Fact]
+    public async Task A_field_that_does_not_convert_after_a_preamble_reports_its_physical_source_line()
+    {
+        var csv = "banner one\nbanner two\nFirstName,LastName,Age\nAnn,Lee,1\nBob,Ray,x\n";
+        var sut = new CsvExtractor<PersonRecord>
+        (
+            new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8),
+            new CsvExtractorOptions<PersonRecord> { InitialRecordIndex = 3 }
+        );
+
+        var ex = await Assert.ThrowsAsync<CsvDataException>
+        (
+            async () =>
+            {
+                await foreach (var _ in sut.ExtractAsync())
+                {
+                }
+            }
+        );
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Conversion, 5),
+            (ex.Kind, ex.LineNumber)
+        );
+    }
+
+
+
+    [Fact]
     public async Task ExtractAsync_when_preamble_and_data_have_comment_and_blank_lines_they_do_not_count_as_items()
     {
         var csv = "banner\n\n#note\nFirstName,LastName,Age\n#c1\nAnn,Lee,1\n\n#c2\nBob,Ray,2\n\nCy,Fox,3\nDee,Kim,4\n";

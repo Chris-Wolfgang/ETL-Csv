@@ -201,6 +201,11 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
+    public bool IsSourceFailure(Exception exception) => exception is CsvHelperException;
+
+
+
+    /// <inheritdoc />
     public int GetFieldIndex(string? name, int index, bool isTryGet, bool isOptional) =>
         _csvReader.GetFieldIndex(new[] { name! }, index, isTryGet, isOptional);
 
@@ -270,6 +275,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             HasHeaderRecord = settings.HasHeaderRecord,
             // A polymorphic file's header describes the discriminator column, not the base type's members,
             // and each row is bound per concrete type — so don't validate the header against TRecord.
+            // Stryker disable once Conditional : CsvHelper calls HeaderValidated only from its own ValidateHeader and GetRecord, which this reader no longer calls (the library's binder checks the header and binds each record, #931), so either value is never invoked
             HeaderValidated = settings.IsPolymorphic ? null : ConfigurationFunctions.HeaderValidated,
             IgnoreBlankLines = settings.IgnoreBlankLines,
             // A polymorphic file mixes row shapes of differing widths; tolerate missing trailing
