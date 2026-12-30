@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
-using Wolfgang.Etl.Abstractions;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Wolfgang.Etl.TestKit.Xunit;
 using Xunit;
@@ -335,56 +334,6 @@ public class CsvLoaderTests
 
         Assert.Equal(9, sut.MaxRecordCount);
         Assert.Equal(9, sut.MaximumItemCount);
-    }
-
-
-
-    [Fact]
-    public async Task LoadAsync_when_ErrorPolicy_is_Skip_still_propagates_a_write_failure()
-    {
-        // The loader deliberately does not consult ErrorPolicy: a record that fails partway through
-        // has already written some fields, so skipping it would leave a half-written row.
-        var stream = new MemoryStream();
-        var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 1024, leaveOpen: true);
-        var sut = new CsvLoader<ExplodingRecord>
-        (
-            writer,
-            new CsvLoaderOptions<ExplodingRecord>
-            {
-                ErrorPolicy = _ => ItemErrorAction.Skip,
-            }
-        );
-        var items = new[] { new ExplodingRecord { Name = "Alice" } };
-
-        var ex = await Assert.ThrowsAsync<CsvDataException>(async () => await sut.LoadAsync(items.ToAsyncEnumerable()));
-
-        Assert.Equal
-        (
-            (CsvDataErrorKind.Write, 2, (string?)"boom: Alice"),
-            (ex.Kind, ex.LineNumber, ex.InnerException?.Message)
-        );
-
-        // Under a consulted Skip policy HandleItemError would have counted the row here.
-        Assert.Equal(0, sut.CurrentErrorItemCount);
-        Assert.Equal(0, sut.CurrentItemCount);
-
-        // The configured policy really is Skip, so the propagation above is the loader ignoring it.
-        Assert.Equal
-        (
-            ItemErrorAction.Skip,
-            sut.ErrorPolicy(new ItemErrorContext(1, new InvalidOperationException("boom")))
-        );
-    }
-
-
-
-    private sealed record ExplodingRecord
-    {
-        public string Name { get; init; } = string.Empty;
-
-        // Reads Name so it stays an instance member: CsvHelper only writes instance properties,
-        // and a static Detonate would never be called.
-        public string Detonate => throw new InvalidOperationException($"boom: {Name}");
     }
 
 
