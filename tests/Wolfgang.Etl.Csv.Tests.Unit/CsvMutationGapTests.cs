@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Xunit;
 
@@ -117,12 +118,12 @@ public sealed class CsvMutationGapTests
 
 
     [Fact]
-    public void BuildFromColumnMaps_when_called_again_with_the_same_list_returns_the_cached_map()
+    public void FromColumnMaps_when_called_again_with_the_same_list_returns_the_cached_binding()
     {
         var maps = new[] { new CsvColumnMap(nameof(PersonRecord.FirstName)) { Index = 0 } };
 
-        var first = CsvClassMapFactory.BuildFromColumnMaps<PersonRecord>(maps);
-        var second = CsvClassMapFactory.BuildFromColumnMaps<PersonRecord>(maps);
+        var first = CsvRecordBindings.FromColumnMaps(typeof(PersonRecord), maps);
+        var second = CsvRecordBindings.FromColumnMaps(typeof(PersonRecord), maps);
 
         Assert.Same(first, second);
     }

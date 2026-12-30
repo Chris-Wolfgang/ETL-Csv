@@ -1,50 +1,20 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Linq;
-using CsvHelper;
-using CsvHelper.Configuration;
+using Wolfgang.Etl.Csv.Binding;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
-// Regression tests for the thorough-review findings on class-map building (#809, #810, #815).
-public class CsvClassMapFactoryRegressionTests
+// Regression tests for the thorough-review findings on layout building (#809, #810, #815).
+public class CsvRecordBindingsRegressionTests
 {
-    [Fact]
-    public void A_cached_attribute_map_is_not_mutated_when_a_run_registers_it()
-    {
-        var map = CsvClassMapFactory.GetMap<NamedOnly>()!;
-        var before = Snapshot(map);
-
-        new CsvContext(new CsvConfiguration(CultureInfo.InvariantCulture)).RegisterClassMap(map);
-
-        Assert.Equal(before, Snapshot(map));
-    }
-
-
-
-    [Fact]
-    public void A_cached_runtime_map_is_not_mutated_when_a_run_registers_it()
-    {
-        var columnMaps = new[] { new CsvColumnMap(nameof(NamedOnly.First)), new CsvColumnMap(nameof(NamedOnly.Second)) { Index = 1 } };
-        var map = CsvClassMapFactory.BuildFromColumnMaps<NamedOnly>(columnMaps);
-        var before = Snapshot(map);
-
-        new CsvContext(new CsvConfiguration(CultureInfo.InvariantCulture)).RegisterClassMap(map);
-
-        Assert.Equal(before, Snapshot(map));
-    }
-
-
-
     [Fact]
     public void Column_maps_bind_the_most_derived_declaration_of_a_new_shadowed_property()
     {
-        var map = CsvClassMapFactory.BuildFromColumnMaps<Shadowing>(new[] { new CsvColumnMap(nameof(Shadowing.Id)) { Index = 0 } });
+        var binding = CsvRecordBindings.FromColumnMaps(typeof(Shadowing), new[] { new CsvColumnMap(nameof(Shadowing.Id)) { Index = 0 } });
 
-        var member = Assert.Single(map.MemberMaps).Data.Member!;
+        var member = Assert.Single(binding.Members).Property;
 
         Assert.Equal(typeof(Shadowing), member.DeclaringType);
     }
@@ -54,9 +24,9 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void Column_maps_ignore_overloaded_indexers_on_the_record_type()
     {
-        var map = CsvClassMapFactory.BuildFromColumnMaps<WithIndexers>(new[] { new CsvColumnMap(nameof(WithIndexers.Value)) { Index = 0 } });
+        var binding = CsvRecordBindings.FromColumnMaps(typeof(WithIndexers), new[] { new CsvColumnMap(nameof(WithIndexers.Value)) { Index = 0 } });
 
-        Assert.Equal(nameof(WithIndexers.Value), Assert.Single(map.MemberMaps).Data.Member!.Name);
+        Assert.Equal(nameof(WithIndexers.Value), Assert.Single(binding.Members).Property.Name);
     }
 
 
@@ -64,7 +34,7 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void Two_CsvColumn_attributes_with_the_same_index_are_rejected()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<DuplicateIndex>());
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvRecordBindings.FromAttributes(typeof(DuplicateIndex)));
 
         Assert.Contains("Duplicate [CsvColumn] index 2", ex.Message, StringComparison.Ordinal);
     }
@@ -74,7 +44,7 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void Two_CsvColumn_attributes_on_index_zero_are_rejected()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<DuplicateIndexZero>());
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvRecordBindings.FromAttributes(typeof(DuplicateIndexZero)));
 
         Assert.Contains("Duplicate [CsvColumn] index 0", ex.Message, StringComparison.Ordinal);
     }
@@ -84,9 +54,9 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void An_ignore_on_an_overridden_base_property_keeps_it_out_of_the_duplicate_check()
     {
-        var map = CsvClassMapFactory.GetMap<IgnoredOverride>();
+        var binding = CsvRecordBindings.FromAttributes(typeof(IgnoredOverride));
 
-        Assert.NotNull(map);
+        Assert.NotNull(binding);
     }
 
 
@@ -94,7 +64,7 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void A_column_on_an_overridden_base_property_counts_in_the_duplicate_check()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<ColumnOverride>());
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvRecordBindings.FromAttributes(typeof(ColumnOverride)));
 
         Assert.Contains("Duplicate [CsvColumn] index 1", ex.Message, StringComparison.Ordinal);
     }
@@ -109,10 +79,10 @@ public class CsvClassMapFactoryRegressionTests
             new[] { 0, 1, 2, 3 },
             new[]
             {
-                CsvClassMapFactory.InheritanceDepth(null),
-                CsvClassMapFactory.InheritanceDepth(typeof(object)),
-                CsvClassMapFactory.InheritanceDepth(typeof(ColumnOverrideBase)),
-                CsvClassMapFactory.InheritanceDepth(typeof(ColumnOverride)),
+                CsvBindingBuilder.InheritanceDepth(null),
+                CsvBindingBuilder.InheritanceDepth(typeof(object)),
+                CsvBindingBuilder.InheritanceDepth(typeof(ColumnOverrideBase)),
+                CsvBindingBuilder.InheritanceDepth(typeof(ColumnOverride)),
             }
         );
     }
@@ -122,7 +92,7 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void Two_CsvColumn_attributes_with_the_same_name_are_rejected()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => CsvClassMapFactory.GetMap<DuplicateName>());
+        var ex = Assert.Throws<InvalidOperationException>(() => CsvRecordBindings.FromAttributes(typeof(DuplicateName)));
 
         Assert.Contains("Duplicate [CsvColumn] name 'Code'", ex.Message, StringComparison.Ordinal);
     }
@@ -132,7 +102,7 @@ public class CsvClassMapFactoryRegressionTests
     [Fact]
     public void An_ignored_property_does_not_count_as_a_duplicate()
     {
-        Assert.NotNull(CsvClassMapFactory.GetMap<IgnoredDuplicate>());
+        Assert.NotNull(CsvRecordBindings.FromAttributes(typeof(IgnoredDuplicate)));
     }
 
 
@@ -146,17 +116,10 @@ public class CsvClassMapFactoryRegressionTests
             new CsvColumnMap(nameof(NamedOnly.Second)) { Name = "Code" },
         };
 
-        var ex = Assert.Throws<ArgumentException>(() => CsvClassMapFactory.BuildFromColumnMaps<NamedOnly>(columnMaps));
+        var ex = Assert.Throws<ArgumentException>(() => CsvRecordBindings.FromColumnMaps(typeof(NamedOnly), columnMaps));
 
         Assert.Contains("Duplicate column name 'Code'", ex.Message, StringComparison.Ordinal);
     }
-
-
-
-    private static List<string> Snapshot(ClassMap map) =>
-        map.MemberMaps
-            .Select(m => $"{m.Data.Member!.Name}|{string.Join(",", m.Data.Names)}|{m.Data.TypeConverter?.GetType().Name}")
-            .ToList();
 
 
 
