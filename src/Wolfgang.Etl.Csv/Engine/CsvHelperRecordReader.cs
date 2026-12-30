@@ -15,7 +15,9 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// The CsvHelper implementation of <see cref="ICsvRecordReader"/> (#930): the only place on the read
 /// side that names a CsvHelper type. It builds the engine configuration from
 /// <see cref="CsvReadSettings"/>, hands each record to the library's <see cref="CsvRecordBinder"/>, and
-/// turns every <see cref="CsvHelperException"/> into the library's <see cref="CsvDataException"/>.
+/// raises the library's <see cref="CsvDataException"/> where a <see cref="CsvHelperException"/> or a
+/// <see cref="CsvReadFailure"/> from the binder happens, so nothing outside the engine handles a CsvHelper
+/// exception (#932).
 /// </summary>
 internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 {
@@ -174,6 +176,10 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
         catch (CsvHelperException ex)
         {
             throw Raise(ex);
+        }
+        catch (InvalidOperationException ex) when (CsvBindingBuilder.IsRecordTypeFailure(ex))
+        {
+            throw Raise(CsvParserErrors.FromRecordTypeRead());
         }
     }
 
@@ -337,6 +343,12 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
         {
             var error = Locate(failure);
             _onReadingException(ToCsvReadingExceptionInfo(_csvReader.Context, _preambleLineCount, error));
+            throw Raise(error);
+        }
+        catch (InvalidOperationException ex) when (CsvBindingBuilder.IsRecordTypeFailure(ex))
+        {
+            var error = CsvParserErrors.FromRecordTypeRead();
+            _onReadingException(ToCsvReadingExceptionInfo(ctx: null, _preambleLineCount, error));
             throw Raise(error);
         }
     }

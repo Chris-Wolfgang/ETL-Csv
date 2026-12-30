@@ -116,7 +116,7 @@ internal sealed class CsvRecordWriterBinder
 
             writer(record);
         }
-        catch (Exception ex) when (ex is not CsvWriteFailure && !_target.IsTargetFailure(ex))
+        catch (Exception ex) when (ex is not CsvWriteFailure && !_target.IsTargetFailure(ex) && !CsvBindingBuilder.IsRecordTypeFailure(ex))
         {
             throw new CsvWriteFailure(UnexpectedFailure, ex);
         }
@@ -158,7 +158,7 @@ internal sealed class CsvRecordWriterBinder
 
         if (members.Count == 0)
         {
-            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
+            // Stryker disable once String : the writer raises a CsvDataException with its own text in place of this message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("No properties are mapped for type '" + type.FullName + "'.", caller: null);
         }
 
@@ -314,7 +314,7 @@ internal sealed class CsvRecordWriterBinder
     {
         if (!collection.CanWrite)
         {
-            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
+            // Stryker disable once String : the writer raises a CsvDataException with its own text in place of this message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("Converting IEnumerable types is not supported for a single field.", caller: null);
         }
 
@@ -425,7 +425,7 @@ internal sealed class CsvRecordWriterBinder
         }
         catch (CsvConversionException)
         {
-            // Stryker disable once String : CsvParserErrors.FromWrite writes its own text in place of the WriterException message, so no caller sees this one; it is kept word for word as CsvHelper raised it
+            // Stryker disable once String : the writer raises a CsvDataException with its own text in place of this message, so no caller sees this one; it is kept word for word as CsvHelper raised it
             throw new CsvWriteFailure("The conversion cannot be performed.", caller: null);
         }
     }

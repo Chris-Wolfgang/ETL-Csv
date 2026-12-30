@@ -3,6 +3,7 @@ using System.Globalization;
 using CsvHelper;
 using CsvHelper.Configuration;
 using CsvHelper.TypeConversion;
+using Wolfgang.Etl.Csv.Engine;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;

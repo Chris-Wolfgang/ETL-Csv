@@ -32,7 +32,9 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// A field that does not convert raises <see cref="CsvReadFailure"/> of kind
 /// <see cref="CsvDataErrorKind.Conversion"/>; an exception from the record type's own code (a
 /// constructor or setter) raises one of kind <see cref="CsvDataErrorKind.Other"/>. Failures the parser
-/// raises while fields are read propagate unchanged (see <see cref="ICsvFieldSource.IsSourceFailure"/>).
+/// raises while fields are read propagate unchanged (see <see cref="ICsvFieldSource.IsSourceFailure"/>), as
+/// does a collection record type's <see cref="InvalidOperationException"/> (see
+/// <see cref="CsvBindingBuilder.IsRecordTypeFailure"/>), which the reader reports.
 /// </para>
 /// </remarks>
 internal sealed class CsvRecordBinder
@@ -116,7 +118,7 @@ internal sealed class CsvRecordBinder
 
             return creator();
         }
-        catch (Exception ex) when (ex is not CsvReadFailure && !_source.IsSourceFailure(ex))
+        catch (Exception ex) when (ex is not CsvReadFailure && !_source.IsSourceFailure(ex) && !CsvBindingBuilder.IsRecordTypeFailure(ex))
         {
             throw CsvReadFailure.Unreadable(ex);
         }

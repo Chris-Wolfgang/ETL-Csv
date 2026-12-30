@@ -15,8 +15,9 @@ namespace Wolfgang.Etl.Csv.Engine;
 /// The CsvHelper implementation of <see cref="ICsvRecordWriter{TRecord}"/> (#930): the only place on the
 /// write side that names a CsvHelper type. It builds the engine configuration from
 /// <see cref="CsvWriteSettings"/>, hands each record to the library's <see cref="CsvRecordWriterBinder"/>
-/// (a polymorphic record by its runtime type's layout), and turns every <see cref="CsvHelperException"/>
-/// into the library's <see cref="CsvDataException"/>.
+/// (a polymorphic record by its runtime type's layout), and raises the library's
+/// <see cref="CsvDataException"/> where a <see cref="CsvHelperException"/> or a <see cref="CsvWriteFailure"/>
+/// from the binder happens, so nothing outside the engine handles a CsvHelper exception (#932).
 /// </summary>
 /// <typeparam name="TRecord">The base record type the loader writes.</typeparam>
 internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRecord>
@@ -111,6 +112,10 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         {
             throw Translate(ex);
         }
+        catch (InvalidOperationException ex) when (CsvBindingBuilder.IsRecordTypeFailure(ex))
+        {
+            throw CsvParserErrors.FromRecordTypeWrite(_lineBeingWritten());
+        }
     }
 
 
@@ -170,8 +175,8 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
 
 
-    // Writes a record through the library's binder. A failure is reported as CsvHelper's WriterException
-    // was, located at the field being written.
+    // Writes a record through the library's binder. A failure is raised here as the library's exception,
+    // located at the field being written, as CsvHelper's WriterException was.
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reached only through a CsvLoader, whose public constructors carry [RequiresUnreferencedCode]; the record types are annotated with PublicProperties.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only a dictionary or dynamic record binds members at run time; CsvLoader's public constructors carry [RequiresUnreferencedCode], and the library is not NativeAOT safe for those records.")]
     private void Write(object record, Type type)
@@ -182,16 +187,15 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         }
         catch (CsvWriteFailure failure)
         {
-            // Stryker disable once Conditional : passing a null inner exception builds the same WriterException as leaving it out
-            var exception = failure.InnerException is null
-                ? new WriterException(_csvWriter.Context, failure.Message)
-                : new WriterException(_csvWriter.Context, failure.Message, failure.InnerException);
-
-            throw Translate(exception);
+            throw CsvParserErrors.FromWriteFailure(failure, _lineBeingWritten(), _csvWriter.Index);
         }
         catch (CsvHelperException ex)
         {
             throw Translate(ex);
+        }
+        catch (InvalidOperationException ex) when (CsvBindingBuilder.IsRecordTypeFailure(ex))
+        {
+            throw CsvParserErrors.FromRecordTypeWrite(_lineBeingWritten());
         }
     }
 
