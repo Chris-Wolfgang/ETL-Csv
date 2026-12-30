@@ -37,4 +37,15 @@ internal interface ICsvFieldTarget
     /// </summary>
     /// <param name="text">The field.</param>
     void WriteField(string? text);
+
+
+
+    /// <summary>
+    /// Returns whether <paramref name="exception"/> is of a type the writer itself raises. The binder lets
+    /// such an exception propagate unchanged, even from the record type's own code, so the writer reports
+    /// it as its own; any other exception becomes a <see cref="CsvWriteFailure"/>.
+    /// </summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns><see langword="true"/> when the writer reports the exception itself.</returns>
+    bool IsTargetFailure(Exception exception);
 }

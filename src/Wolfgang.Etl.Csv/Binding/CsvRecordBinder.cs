@@ -7,7 +7,6 @@ using System.Reflection;
 #if NET5_0_OR_GREATER
 using System.Runtime.CompilerServices;
 #endif
-using CsvHelper.Configuration;
 
 namespace Wolfgang.Etl.Csv.Binding;
 
@@ -33,7 +32,7 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// A field that does not convert raises <see cref="CsvReadFailure"/> of kind
 /// <see cref="CsvDataErrorKind.Conversion"/>; an exception from the record type's own code (a
 /// constructor or setter) raises one of kind <see cref="CsvDataErrorKind.Other"/>. Failures the parser
-/// raises while fields are read propagate unchanged.
+/// raises while fields are read propagate unchanged (see <see cref="ICsvFieldSource.IsSourceFailure"/>).
 /// </para>
 /// </remarks>
 internal sealed class CsvRecordBinder
@@ -65,7 +64,7 @@ internal sealed class CsvRecordBinder
 
     /// <summary>Registers the layout of its record type for this run, replacing any earlier one.</summary>
     /// <param name="binding">The layout.</param>
-    /// <exception cref="ConfigurationException">The layout binds nothing.</exception>
+    /// <exception cref="InvalidOperationException">The layout binds nothing.</exception>
     public void Register(CsvRecordBinding binding) => _registry.Register(binding);
 
 
@@ -117,7 +116,7 @@ internal sealed class CsvRecordBinder
 
             return creator();
         }
-        catch (Exception ex) when (ex is not CsvHelper.CsvHelperException and not CsvReadFailure)
+        catch (Exception ex) when (ex is not CsvReadFailure && !_source.IsSourceFailure(ex))
         {
             throw CsvReadFailure.Unreadable(ex);
         }
@@ -236,7 +235,7 @@ internal sealed class CsvRecordBinder
 
         return () =>
         {
-            var instance = CreateInstance(type);
+            var instance = CreateInstance(type, _source);
             foreach (var assign in assignments)
             {
                 assign(instance);
@@ -270,7 +269,7 @@ internal sealed class CsvRecordBinder
                 values[i] = arguments[i]();
             }
 
-            return Invoke(constructor, values);
+            return Invoke(constructor, values, _source);
         };
     }
 
@@ -357,7 +356,7 @@ internal sealed class CsvRecordBinder
                     indexers.Add(property);
                 }
 
-                assignments.Add(instance => SetValue(property, instance, value()));
+                assignments.Add(instance => SetValue(property, instance, value(), _source));
             }
         }
 
@@ -382,7 +381,7 @@ internal sealed class CsvRecordBinder
             }
 
             var property = reference.Property;
-            assignments.Add(instance => SetValue(property, instance, value()));
+            assignments.Add(instance => SetValue(property, instance, value(), _source));
         }
 
         return assignments;
@@ -512,9 +511,9 @@ internal sealed class CsvRecordBinder
 
 
     [RequiresUnreferencedCode("Creates the type through its parameterless constructor.")]
-    private static object CreateAndAssign(Type type, List<Action<object>> assignments)
+    private object CreateAndAssign(Type type, List<Action<object>> assignments)
     {
-        var instance = CreateInstance(type);
+        var instance = CreateInstance(type, _source);
         foreach (var assign in assignments)
         {
             assign(instance);
@@ -529,7 +528,7 @@ internal sealed class CsvRecordBinder
     // visibility, as the parser's object creator did.
     [RequiresUnreferencedCode("Creates the type through its parameterless constructor.")]
     [SuppressMessage("Security Hotspot", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "Parity with CsvHelper's object creator, which builds records through non-public parameterless constructors.")]
-    internal static object CreateInstance(Type type)
+    internal static object CreateInstance(Type type, ICsvFieldSource source)
     {
         if (type.IsValueType)
         {
@@ -553,7 +552,7 @@ internal sealed class CsvRecordBinder
         // constructed (an abstract class cannot), with the framework's own exception when not.
         EnsureConstructible(constructor, Type.EmptyTypes);
 
-        return Invoke(constructor, Array.Empty<object?>());
+        return Invoke(constructor, Array.Empty<object?>(), source);
     }
 
 
@@ -570,7 +569,7 @@ internal sealed class CsvRecordBinder
 
 
 
-    private static object Invoke(ConstructorInfo constructor, object?[] arguments)
+    private static object Invoke(ConstructorInfo constructor, object?[] arguments, ICsvFieldSource source)
     {
         try
         {
@@ -578,13 +577,13 @@ internal sealed class CsvRecordBinder
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            throw Unwrap(ex.InnerException);
+            throw Unwrap(ex.InnerException, source);
         }
     }
 
 
 
-    private static void SetValue(PropertyInfo property, object instance, object? value)
+    private static void SetValue(PropertyInfo property, object instance, object? value, ICsvFieldSource source)
     {
         try
         {
@@ -592,7 +591,7 @@ internal sealed class CsvRecordBinder
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            throw Unwrap(ex.InnerException);
+            throw Unwrap(ex.InnerException, source);
         }
     }
 
@@ -600,6 +599,6 @@ internal sealed class CsvRecordBinder
 
     // The parser called the record type's code directly, so an exception from it reached the parser
     // unwrapped: a parser exception as itself, anything else as the cause of an unreadable record.
-    private static Exception Unwrap(Exception inner) =>
-        inner as CsvHelper.CsvHelperException ?? (Exception)CsvReadFailure.Unreadable(inner);
+    private static Exception Unwrap(Exception inner, ICsvFieldSource source) =>
+        source.IsSourceFailure(inner) ? inner : CsvReadFailure.Unreadable(inner);
 }
