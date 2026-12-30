@@ -12,13 +12,14 @@ using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Engine;
+using Wolfgang.Etl.Csv.Tests.Unit.Legacy;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 // The library's binder (#931) must read records exactly as CsvHelper 33's class maps did. Each scenario
-// reads the same file twice through the reader seam, once with CsvHelper binding the records and once
-// with the binder, and compares everything a caller can observe: the records, every failure (kind,
+// reads the same file twice, once through CsvHelper's class maps (Legacy/LegacyRecordReader, the binding
+// the library used before) and once through the library's reader and binder, and compares everything a caller can observe: the records, every failure (kind,
 // message, line, column, raw record, inner exception) and every ReadingExceptionOccurred report.
 public class CsvRecordBinderParityTests
 {
@@ -213,118 +214,6 @@ public class CsvRecordBinderParityTests
 
 
     [Fact]
-    public void A_record_type_of_object_is_bound_by_the_binder()
-    {
-        Assert.False
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(object), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-        );
-    }
-
-
-
-    [Fact]
-    public void A_headerless_layout_with_a_collection_member_is_bound_by_the_parser()
-    {
-        Assert.True
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(WithCollection), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: false)
-        );
-    }
-
-
-
-    [Fact]
-    public void A_header_convention_leaves_collection_members_out_so_the_library_binds_it()
-    {
-        Assert.False
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(WithCollection), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-        );
-    }
-
-
-
-    [Fact]
-    public void An_attributed_collection_member_is_bound_by_the_parser()
-    {
-        Assert.True
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(AttributedCollection), CsvRecordBindings.FromAttributes(typeof(AttributedCollection)), Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-        );
-    }
-
-
-
-    [Fact]
-    public void A_discriminator_type_with_a_collection_member_is_bound_by_the_parser()
-    {
-        var types = new[] { new KeyValuePair<Type, CsvRecordBinding?>(typeof(WithCollection), null) };
-
-        Assert.True
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(Base), null, types, hasHeaderRecord: false)
-        );
-    }
-
-
-
-    [Fact]
-    public void Plain_layouts_are_bound_by_the_library()
-    {
-        var types = new[]
-        {
-            new KeyValuePair<Type, CsvRecordBinding?>(typeof(Derived), null),
-            new KeyValuePair<Type, CsvRecordBinding?>(typeof(AttributedDerived), CsvRecordBindings.FromAttributes(typeof(AttributedDerived))),
-        };
-
-        Assert.False
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(Base), null, types, hasHeaderRecord: false)
-        );
-    }
-
-
-
-    [Fact]
-    public void A_type_the_convention_rejects_is_left_to_fail_when_it_is_bound()
-    {
-        Assert.False
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(List<int>), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-        );
-    }
-
-
-
-    [Fact]
-    public void A_layout_with_only_scalar_constructor_parameters_is_bound_by_the_binder()
-    {
-        Assert.False
-        (
-            CsvRecordBindings.NeedsParserBinding(typeof(Positional), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-        );
-    }
-
-
-
-    [Fact]
-    public void Collections_inside_references_and_constructor_parameters_are_found()
-    {
-        Assert.Equal
-        (
-            (true, true, true),
-            (
-                CsvRecordBindings.NeedsParserBinding(typeof(CollectionInReference), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: false),
-                CsvRecordBindings.NeedsParserBinding(typeof(CollectionParameter), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true),
-                CsvRecordBindings.NeedsParserBinding(typeof(CollectionInNestedParameter), null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>(), hasHeaderRecord: true)
-            )
-        );
-    }
-
-
-
-    [Fact]
     public void A_layout_that_binds_nothing_cannot_be_registered()
     {
         var binder = new CsvRecordBinder(new NoFields());
@@ -502,30 +391,18 @@ public class CsvRecordBinderParityTests
             IsPolymorphic: discriminator is not null
         );
 
-        using var reader = new CsvHelperRecordReader
-        (
-            new StringReader(csv),
-            settings,
-            leaveOpen: false,
-            preambleLineCount: 0,
-            bad => log.Append("bad data: ").Append(bad).Append('\n'),
-            info => log.Append("reading exception: ").Append(info.LineNumber).Append('|').Append(info.ColumnNumber).Append('|').Append(info.ColumnName).Append('|').Append(info.ColumnValue).Append('|').Append(Describe(info.Exception)).Append('\n')
-        );
+        void OnBadData(CsvBadDataInfo bad) => log.Append("bad data: ").Append(bad).Append('\n');
+
+        void OnReadingException(CsvReadingExceptionInfo info) =>
+            log.Append("reading exception: ").Append(info.LineNumber).Append('|').Append(info.ColumnNumber).Append('|').Append(info.ColumnName).Append('|').Append(info.ColumnValue).Append('|').Append(Describe(info.Exception)).Append('\n');
+
+        using IParityRecordReader reader = legacy
+            ? new LegacyRecordReader(new StringReader(csv), settings, OnBadData, OnReadingException)
+            : new BinderRecordReader(new StringReader(csv), settings, OnBadData, OnReadingException);
 
         try
         {
-            if (legacy)
-            {
-                reader.RegisterRecordMaps(columns, discriminator);
-            }
-            else
-            {
-                reader.RegisterBindings
-                (
-                    CsvRecordBindings.For(typeof(T), columns),
-                    discriminator?.GetBindings() ?? Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>()
-                );
-            }
+            reader.Register(columns, discriminator);
 
             if (hasHeader)
             {
@@ -975,15 +852,6 @@ public class CsvRecordBinderParityTests
             get => 0;
             set => throw new CsvHelper.CsvHelperException(new CsvHelper.CsvContext(new CsvHelper.Configuration.CsvConfiguration(CultureInfo.InvariantCulture)), "thrown by a setter " + value.ToString(CultureInfo.InvariantCulture));
         }
-    }
-
-
-
-    [ExcludeFromCodeCoverage]
-    public sealed class AttributedCollection
-    {
-        [CsvColumn(Name = "values")]
-        public List<int>? Values { get; set; }
     }
 
 

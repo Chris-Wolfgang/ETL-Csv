@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Tests.Unit.TestModels;
 using Xunit;
 
@@ -385,23 +386,24 @@ public class CsvAttributeMappingTests
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_columnMaps_is_null_throws()
+    public void CsvRecordBindings_FromColumnMaps_when_columnMaps_is_null_throws()
     {
         Assert.Throws<ArgumentNullException>
         (
-            () => CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>(null!)
+            () => CsvRecordBindings.FromColumnMaps(typeof(PriceRecord), null!)
         );
     }
 
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_columnMaps_contains_duplicate_property_throws()
+    public void CsvRecordBindings_FromColumnMaps_when_columnMaps_contains_duplicate_property_throws()
     {
         var ex = Assert.Throws<ArgumentException>
         (
-            () => CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>
+            () => CsvRecordBindings.FromColumnMaps
             (
+                typeof(PriceRecord),
                 new[]
                 {
                     new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Index = 0 },
@@ -416,12 +418,13 @@ public class CsvAttributeMappingTests
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_columnMaps_contains_duplicate_index_throws()
+    public void CsvRecordBindings_FromColumnMaps_when_columnMaps_contains_duplicate_index_throws()
     {
         var ex = Assert.Throws<ArgumentException>
         (
-            () => CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>
+            () => CsvRecordBindings.FromColumnMaps
             (
+                typeof(PriceRecord),
                 new[]
                 {
                     new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Index = 2 },
@@ -437,12 +440,13 @@ public class CsvAttributeMappingTests
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_columnMaps_has_negative_indices_allows_duplicates()
+    public void CsvRecordBindings_FromColumnMaps_when_columnMaps_has_negative_indices_allows_duplicates()
     {
         // Negative Index means "ignored" (Name path is used). Two distinct
         // properties both at Index = -1 is not a conflict.
-        var map = CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>
+        var binding = CsvRecordBindings.FromColumnMaps
         (
+            typeof(PriceRecord),
             new[]
             {
                 new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Name = "alpha" },
@@ -450,24 +454,24 @@ public class CsvAttributeMappingTests
             }
         );
 
-        Assert.NotNull(map);
+        Assert.NotNull(binding);
     }
 
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_same_list_passed_twice_returns_cached_instance()
+    public void CsvRecordBindings_FromColumnMaps_when_same_list_passed_twice_returns_cached_instance()
     {
         // Reuse the SAME list reference across two calls — must hit the cache
-        // and return the identical ClassMap instance the second time.
+        // and return the identical binding the second time.
         var columnMaps = new[]
         {
             new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Index = 0 },
             new CsvColumnMap(nameof(PriceRecord.RetailPrice))   { Index = 1 },
         };
 
-        var first  = CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>(columnMaps);
-        var second = CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>(columnMaps);
+        var first  = CsvRecordBindings.FromColumnMaps(typeof(PriceRecord), columnMaps);
+        var second = CsvRecordBindings.FromColumnMaps(typeof(PriceRecord), columnMaps);
 
         Assert.Same(first, second);
     }
@@ -475,7 +479,7 @@ public class CsvAttributeMappingTests
 
 
     [Fact]
-    public void CsvClassMapFactory_BuildFromColumnMaps_when_distinct_list_instances_with_same_content_returns_separate_maps()
+    public void CsvRecordBindings_FromColumnMaps_when_distinct_list_instances_with_same_content_returns_separate_bindings()
     {
         // Two distinct list instances — even with content-identical entries —
         // must NOT collide. The cache is reference-keyed by design because
@@ -489,10 +493,10 @@ public class CsvAttributeMappingTests
             new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Index = 0 },
         };
 
-        var mapA = CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>(listA);
-        var mapB = CsvClassMapFactory.BuildFromColumnMaps<PriceRecord>(listB);
+        var bindingA = CsvRecordBindings.FromColumnMaps(typeof(PriceRecord), listA);
+        var bindingB = CsvRecordBindings.FromColumnMaps(typeof(PriceRecord), listB);
 
-        Assert.NotSame(mapA, mapB);
+        Assert.NotSame(bindingA, bindingB);
     }
 
 

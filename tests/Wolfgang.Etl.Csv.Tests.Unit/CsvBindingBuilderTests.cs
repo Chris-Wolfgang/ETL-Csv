@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Wolfgang.Etl.Csv.Binding;
+using Wolfgang.Etl.Csv.Tests.Unit.Legacy;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
@@ -169,7 +170,7 @@ public class CsvBindingBuilderTests
     public void An_attribute_on_a_hidden_base_property_configures_the_member_that_hides_it()
     {
         var binding = CsvRecordBindings.FromAttributes(typeof(AttributedShadowing))!;
-        var map = CsvClassMapFactory.GetMap<AttributedShadowing>()!;
+        var map = LegacyClassMaps.GetMap<AttributedShadowing>()!;
 
         Assert.Equal
         (

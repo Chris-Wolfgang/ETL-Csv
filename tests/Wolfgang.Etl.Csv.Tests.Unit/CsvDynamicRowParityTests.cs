@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Binding;
 using Wolfgang.Etl.Csv.Engine;
+using Wolfgang.Etl.Csv.Tests.Unit.Legacy;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;
@@ -159,16 +160,11 @@ public class CsvDynamicRowParityTests
             IsPolymorphic: false
         );
 
-        using var reader = new CsvHelperRecordReader(new StringReader(Csv), settings, leaveOpen: false, preambleLineCount: 0, _ => { }, _ => { });
+        using IParityRecordReader reader = legacy
+            ? new LegacyRecordReader(new StringReader(Csv), settings, _ => { }, _ => { })
+            : new BinderRecordReader(new StringReader(Csv), settings, _ => { }, _ => { });
 
-        if (legacy)
-        {
-            reader.RegisterRecordMaps<object>(columns: null, discriminator: null);
-        }
-        else
-        {
-            reader.RegisterBindings(recordBinding: null, Array.Empty<KeyValuePair<Type, CsvRecordBinding?>>());
-        }
+        reader.Register<object>(columns: null, discriminator: null);
 
         await reader.ReadAsync();
         reader.ReadHeader();
