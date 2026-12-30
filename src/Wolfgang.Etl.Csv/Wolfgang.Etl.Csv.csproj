@@ -55,7 +55,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Wolfgang.Etl.Abstractions" Version="0.29.0" />
+    <PackageReference Include="Wolfgang.Etl.Abstractions" Version="0.30.0" />
     <!-- CsvHelper is an implementation detail (#797): consumers get it at run time only, so no
          CsvHelper type is visible to their compilation. The other three are NuGet's defaults. -->
     <PackageReference Include="CsvHelper" Version="33.1.0" PrivateAssets="compile;contentfiles;analyzers;build" />
