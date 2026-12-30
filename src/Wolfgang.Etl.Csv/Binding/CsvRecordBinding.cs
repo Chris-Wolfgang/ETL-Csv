@@ -70,6 +70,10 @@ internal sealed class CsvRecordBinding
     /// Gets the members a <see cref="CsvColumnAttribute"/>, <see cref="CsvIgnoreAttribute"/> or
     /// <see cref="CsvColumnMap"/> configured, in the order they were first configured.
     /// </summary>
+    /// <remarks>
+    /// No run reads it: the parity tests project it onto the CsvHelper class maps they compare the
+    /// binder against.
+    /// </remarks>
     public IReadOnlyList<CsvMemberBinding> Configured => _configured;
 
 
