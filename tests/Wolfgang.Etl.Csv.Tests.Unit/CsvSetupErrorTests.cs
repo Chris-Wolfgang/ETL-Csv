@@ -157,7 +157,7 @@ public sealed class CsvSetupErrorTests
 
         var error = await Assert.ThrowsAsync<CsvDataException>
         (
-            () => CsvParityIo.WriteAsync<IRow>(new CsvLoaderOptions<IRow> { Discriminator = discriminator }, new Rows { "a" })
+            () => CsvParityIo.WriteAsync(new CsvLoaderOptions<IRow> { Discriminator = discriminator }, new Rows { "a" })
         );
 
         Assert.Equal
