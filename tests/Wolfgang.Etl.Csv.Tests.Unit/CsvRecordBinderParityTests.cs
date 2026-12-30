@@ -117,6 +117,19 @@ public class CsvRecordBinderParityTests
 
 
 
+    // The intended difference (#932): a record type that implements IEnumerable has no layout, a setup
+    // mistake the library throws as InvalidOperationException where CsvHelper's ConfigurationException was
+    // reported as a CsvDataException. Everything else the scenario logs must still match.
+    private static readonly Dictionary<string, (string Legacy, string Library)[]> IntendedDifferences = new(StringComparer.Ordinal)
+    {
+        ["string record"] = new[]
+        {
+            ("header: CsvDataException Other 'The record could not be read.' line -1 column -1 '' raw '' inner null", "header: " + Rejected("String")),
+        },
+    };
+
+
+
     public static IEnumerable<object[]> ScenarioNames() =>
         Scenarios.Keys.Select(k => new object[] { k });
 
@@ -126,7 +139,7 @@ public class CsvRecordBinderParityTests
     [MemberData(nameof(ScenarioNames))]
     public async Task The_binder_reads_every_scenario_as_CsvHelper_did(string scenario)
     {
-        var expected = await Scenarios[scenario](true);
+        var expected = WithIntendedDifferences(scenario, await Scenarios[scenario](true));
         var actual = await Scenarios[scenario](false);
 
         Assert.Equal
@@ -391,6 +404,31 @@ public class CsvRecordBinderParityTests
             .Map<AttributedDerived>("a")
             .Map<Base>("b")
             .Build();
+
+
+
+    // Replaces the lines of CsvHelper's log that an intended difference changes; each line must be there.
+    private static string WithIntendedDifferences(string scenario, string legacy)
+    {
+        if (!IntendedDifferences.TryGetValue(scenario, out var differences))
+        {
+            return legacy;
+        }
+
+        foreach (var (before, after) in differences)
+        {
+            Assert.Contains(before, legacy, StringComparison.Ordinal);
+            legacy = legacy.Replace(before, after);
+        }
+
+        return legacy;
+    }
+
+
+
+    // How the library reports a record type that implements IEnumerable (#932).
+    private static string Rejected(string typeName) =>
+        $"System.InvalidOperationException 'The type {typeName} cannot be mapped to columns because it implements IEnumerable.' inner null";
 
 
 

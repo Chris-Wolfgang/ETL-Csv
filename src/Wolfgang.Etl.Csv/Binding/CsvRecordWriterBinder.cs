@@ -38,7 +38,10 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <para>
 /// A record that cannot be written raises <see cref="CsvWriteFailure"/>, carrying the exception from the
 /// record type's own code (a getter) when that is the cause. The fields written before the failure stay
-/// written, as they did.
+/// written, as they did. A record written through the layout of a type that implements
+/// <see cref="System.Collections.IEnumerable"/> and has no registered layout throws
+/// <see cref="InvalidOperationException"/> before any of its fields is written (see
+/// <see cref="CsvBindingRegistry.RejectCollection"/>).
 /// </para>
 /// </remarks>
 internal sealed class CsvRecordWriterBinder
@@ -100,14 +103,25 @@ internal sealed class CsvRecordWriterBinder
     /// runtime type.
     /// </param>
     /// <exception cref="CsvWriteFailure">The record could not be written.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The record is written through the layout of a type that implements
+    /// <see cref="System.Collections.IEnumerable"/> and has no registered layout.
+    /// </exception>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type and the types of its properties, and binds the members of dynamic records at run time.")]
     [RequiresDynamicCode("Binds the members of dynamic records at run time.")]
     public void WriteRecord(object? record, Type type)
     {
+        var key = new WriterKey(type == typeof(object) && record is not null ? record.GetType() : type, type);
+
+        // A setup mistake, not a bad record (#932): raised before the try, so it reaches the caller as it
+        // is. Dictionary and dynamic records are written by their own keys, not through a layout.
+        if (!_writers.ContainsKey(key) && !CsvRecordBindings.IsDynamic(key.Record))
+        {
+            _registry.RejectCollection(key.Record);
+        }
+
         try
         {
-            var key = new WriterKey(type == typeof(object) && record is not null ? record.GetType() : type, type);
-
             if (!_writers.TryGetValue(key, out var writer))
             {
                 writer = CreateWriter(key.Record, type);
@@ -116,7 +130,7 @@ internal sealed class CsvRecordWriterBinder
 
             writer(record);
         }
-        catch (Exception ex) when (ex is not CsvWriteFailure && !_target.IsTargetFailure(ex) && !CsvBindingBuilder.IsRecordTypeFailure(ex))
+        catch (Exception ex) when (ex is not CsvWriteFailure && !_target.IsTargetFailure(ex))
         {
             throw new CsvWriteFailure(UnexpectedFailure, ex);
         }
