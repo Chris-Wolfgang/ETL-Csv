@@ -120,7 +120,7 @@ That's the full surface for the simplest case. The library auto-maps record prop
 | Line terminator for written records; skip or surface blank lines when reading | `NewLine` (loader), `IgnoreBlankLines` (extractor) |
 | `LeaveOpen` semantics matching .NET conventions | `LeaveOpen` |
 | Trim whitespace inside or outside quotes | `TrimOptions` |
-| Skip-or-abort policy for rows that fail to parse or convert | `ErrorPolicy` (options record) |
+| Skip-or-abort policy for rows that fail to parse or convert, and records that fail to write | `ErrorPolicy` (options record) |
 | Custom quoting callback | `ShouldQuote` |
 | Fluent `EtlPipeline` source / sink builders (see [pipeline extensions](docs/pipeline-extensions.md)) | `EtlPipelineCsvExtensions.CsvExtractor<T>(…)` / `CsvLoader<T>(…)`, `ICsvExtractorBuilder<T>`, `ICsvLoaderBuilder<T>` |
 
@@ -263,10 +263,12 @@ var extractor = new CsvExtractor<Person>
 The older `BadDataFound` and `ReadingExceptionOccurred` callbacks are `[Obsolete]`. They still fire,
 but only to observe. `ErrorPolicy` decides whether a row is skipped or aborts the run.
 
-`ErrorPolicy` applies to `CsvExtractor<T>` only. `CsvLoader<T>` inherits the setting but does not
-consult it: the writer emits a record's fields one at a time, so a record that fails partway
-cannot be withdrawn without leaving a half-written row. A write failure always propagates out of
-`LoadAsync`. To drop records before they are written, use `Validators` with
+`CsvLoader<T>` consults `ErrorPolicy` too, for a record that cannot be written (for example
+because reading a property or converting a field threw). Each record is formatted into a row
+buffer first, so `ItemErrorAction.Skip` drops the record without leaving a half-written row,
+counts it in `CurrentErrorItemCount` on the loader and its progress report, and keeps loading.
+The default policy aborts, as before. A failure writing the header or in the destination writer
+itself always aborts. To drop records before they are written, use `Validators` with
 `OnValidationFailure = CsvValidationFailureAction.Skip`.
 
 ### Example: Comment and blank lines and the item counts

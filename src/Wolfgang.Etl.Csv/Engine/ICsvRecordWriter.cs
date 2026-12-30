@@ -5,7 +5,8 @@ namespace Wolfgang.Etl.Csv.Engine;
 
 /// <summary>
 /// The writing half of the seam between <see cref="CsvLoader{TRecord}"/> and the CSV engine (#930).
-/// The loader talks only to this interface; <see cref="CsvHelperRecordWriter{TRecord}"/> is the one
+/// The loader talks to this interface, and to <see cref="CsvHelperRecordWriter{TRecord}.DiscardRecordAsync"/>
+/// to withdraw a row that failed to write (#938); <see cref="CsvHelperRecordWriter{TRecord}"/> is the one
 /// implementation. A write failure surfaces as the library's <see cref="CsvDataException"/>.
 /// </summary>
 /// <typeparam name="TRecord">The base record type the loader writes.</typeparam>

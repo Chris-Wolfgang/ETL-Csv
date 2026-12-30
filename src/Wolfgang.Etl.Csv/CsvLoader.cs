@@ -24,7 +24,9 @@ namespace Wolfgang.Etl.Csv;
 /// <c>OnValidationFailure</c> is <see cref="CsvValidationFailureAction.Stop"/> (the default);
 /// <see cref="InvalidOperationException"/> for a record whose runtime type is not mapped when the
 /// discriminator's <c>OnUnknown</c> is <see cref="CsvDiscriminatorAction.Throw"/>; and <see cref="CsvDataException"/>
-/// (<see cref="CsvDataErrorKind.Write"/>) when a record cannot be written.
+/// (<see cref="CsvDataErrorKind.Write"/>) when the header cannot be written, or a record cannot be written and the
+/// inherited <c>ErrorPolicy</c> aborts (the default). See <see cref="CsvLoaderOptions{TRecord}"/> for how the policy
+/// applies.
 /// </remarks>
 /// <example>
 /// <code>
@@ -44,6 +46,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
     private int _currentLineNumber;
     private int _currentInvalidItemCount;
+    private int _currentInputOrdinal;
     private int _pendingFieldLineBreaks;
 
 
@@ -495,6 +498,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             {
                 token.ThrowIfCancellationRequested();
 
+                _currentInputOrdinal++;
+
                 if (TrySkipItem())
                 {
                     continue;
@@ -553,8 +558,9 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
     // Validates, then writes a record. Returns false (the caller skips it, not counting it as loaded)
-    // when validation drops it under Skip, or when a discriminator can't map its runtime type under Skip.
-    private async Task<bool> TryWriteRecordAsync(ICsvRecordWriter<TRecord> recordWriter, TRecord item)
+    // when validation drops it under Skip, when a discriminator can't map its runtime type under Skip, or
+    // when the record can't be written and the ErrorPolicy skips it.
+    private async Task<bool> TryWriteRecordAsync(CsvHelperRecordWriter<TRecord> recordWriter, TRecord item)
     {
         if (!PassesValidationGate(item))
         {
@@ -571,8 +577,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         }
 
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-        await WriteRecordAsync(recordWriter, item, writeAsBase).ConfigureAwait(false);
-        return true;
+        return await WriteRecordAsync(recordWriter, item, writeAsBase).ConfigureAwait(false);
     }
 
 
@@ -605,28 +610,58 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
 
 
 
-    private async Task WriteRecordAsync(ICsvRecordWriter<TRecord> recordWriter, TRecord item, bool writeAsBase)
+    // Writes a record. Returns false when the record can't be written and the ErrorPolicy skips it: the
+    // row is withdrawn, so nothing of it reaches the output and the line count does not move.
+    private async Task<bool> WriteRecordAsync(CsvHelperRecordWriter<TRecord> recordWriter, TRecord item, bool writeAsBase)
     {
         // Dry run: skip the physical write; counters, progress, and logging still fire.
         if (IsDryRun)
         {
-            return;
+            return true;
         }
 
-        if (writeAsBase)
+        try
         {
-            recordWriter.WriteRecord(item);
+            if (writeAsBase)
+            {
+                recordWriter.WriteRecord(item);
+            }
+            else
+            {
+                recordWriter.WriteRecordAsRuntimeType(item);
+            }
         }
-        else
+        catch (CsvDataException error)
         {
-            recordWriter.WriteRecordAsRuntimeType(item);
+            // The record failed while its row was being formatted, before any of it reached the output.
+            // The ErrorPolicy decides: Abort (the default) rethrows; Skip withdraws the row and counts the
+            // error (HandleItemError increments CurrentErrorItemCount).
+            if (RouteItemError(error) == ItemErrorAction.Abort)
+            {
+                throw;
+            }
+
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await recordWriter.DiscardRecordAsync().ConfigureAwait(false);
+            _pendingFieldLineBreaks = 0;
+            return false;
         }
 
         // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
         await recordWriter.NextRecordAsync().ConfigureAwait(false);
 
         UpdateLineNumber();
+        return true;
     }
+
+
+
+    // Routes a record that failed to write through the base ErrorPolicy and returns its decision. The
+    // ItemErrorContext ordinal is the record's 1-based position in the input sequence (every record pulled
+    // from upstream counts, skipped ones included), so a caller can find it in what it passed to LoadAsync;
+    // the CsvDataException carries the output line the row would have started on.
+    private ItemErrorAction RouteItemError(CsvDataException error) =>
+        HandleItemError(new ItemErrorContext(_currentInputOrdinal, error, rawContent: null));
 
 
 
@@ -794,6 +829,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     {
         Volatile.Write(ref _currentLineNumber, 0);
         Volatile.Write(ref _currentInvalidItemCount, 0);
+        _currentInputOrdinal = 0;
         _pendingFieldLineBreaks = 0;
     }
 
@@ -806,7 +842,8 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
             CurrentItemCount,
             CurrentSkippedItemCount,
             Volatile.Read(ref _currentLineNumber),
-            Volatile.Read(ref _currentInvalidItemCount)
+            Volatile.Read(ref _currentInvalidItemCount),
+            CurrentErrorItemCount
         )
         {
             // The base class tracks the run's start; without these the report's ItemsPerSecond
