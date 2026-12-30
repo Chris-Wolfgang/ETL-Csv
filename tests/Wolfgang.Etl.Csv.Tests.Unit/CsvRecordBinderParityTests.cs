@@ -218,12 +218,55 @@ public class CsvRecordBinderParityTests
     {
         var binder = new CsvRecordBinder(new NoFields());
 
-        var ex = Assert.Throws<CsvHelper.Configuration.ConfigurationException>
+        var ex = Assert.Throws<InvalidOperationException>
         (
             () => binder.Register(new CsvRecordBinding(typeof(Plain)))
         );
 
-        Assert.Equal("No mappings were specified in the CsvClassMap.", ex.Message);
+        Assert.Equal("The layout of " + typeof(Plain).FullName + " binds no columns.", ex.Message);
+    }
+
+
+
+    [Fact]
+    public void An_exception_from_the_record_type_reads_as_an_unreadable_record()
+    {
+        var binder = new CsvRecordBinder(new NoFields());
+        binder.Register(CsvBindingBuilder.FromAttributes(typeof(ThrowsOnCreation))!);
+
+        var failure = Assert.Throws<CsvReadFailure>(() => binder.Read(typeof(ThrowsOnCreation), asObject: false));
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Other, "thrown by a constructor"),
+            (failure.Kind, failure.Caller?.Message)
+        );
+    }
+
+
+
+    [Fact]
+    public void An_exception_from_the_record_type_keeps_its_own_stack_trace()
+    {
+        var binder = new CsvRecordBinder(new NoFields());
+        binder.Register(CsvBindingBuilder.FromAttributes(typeof(ThrowsOnCreation))!);
+
+        var failure = Assert.Throws<CsvReadFailure>(() => binder.Read(typeof(ThrowsOnCreation), asObject: false));
+
+        Assert.Contains(nameof(ThrowsOnCreation) + "..ctor", failure.Caller?.StackTrace, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void An_exception_of_a_type_the_source_raises_propagates_unchanged()
+    {
+        var binder = new CsvRecordBinder(new NoFields(raisesEveryFailure: true));
+        binder.Register(CsvBindingBuilder.FromAttributes(typeof(ThrowsOnCreation))!);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => binder.Read(typeof(ThrowsOnCreation), asObject: false));
+
+        Assert.Equal("thrown by a constructor", ex.Message);
     }
 
 
@@ -487,9 +530,14 @@ public class CsvRecordBinderParityTests
 
     private sealed class NoFields : ICsvFieldSource
     {
-        public NoFields(IReadOnlyList<string>? headerRecord = null)
+        private readonly bool _raisesEveryFailure;
+
+
+
+        public NoFields(IReadOnlyList<string>? headerRecord = null, bool raisesEveryFailure = false)
         {
             HeaderRecord = headerRecord;
+            _raisesEveryFailure = raisesEveryFailure;
         }
 
 
@@ -511,6 +559,8 @@ public class CsvRecordBinderParityTests
             field = null;
             return false;
         }
+
+        public bool IsSourceFailure(Exception exception) => _raisesEveryFailure;
     }
 
 
@@ -840,6 +890,17 @@ public class CsvRecordBinderParityTests
 
     [ExcludeFromCodeCoverage]
     public sealed record PositionalWithAddress(int Id, Address Home);
+
+
+
+    [ExcludeFromCodeCoverage]
+    public sealed class ThrowsOnCreation
+    {
+        public ThrowsOnCreation() => throw new InvalidOperationException("thrown by a constructor");
+
+        [CsvColumn(Index = 0)]
+        public string? Name { get; set; }
+    }
 
 
 
