@@ -64,6 +64,13 @@
         "dotnet-symbol"
       ],
       "rollForward": true
+    },
+    "microsoft.dotnet.apicompat.tool": {
+      "version": "11.0.101",
+      "commands": [
+        "apicompat"
+      ],
+      "rollForward": true
     }
   }
 }

@@ -6,8 +6,9 @@
 #   - only protected files changed   -> pass with a notice; a maintainer reviews the diff
 #   - protected files + anything else -> FAIL, and nothing can bypass it: split the PR
 # "Protected" is every file that shapes what CI checks: the workflows, analyzer config,
-# build props, coverage config, the gitleaks config, the CI tool manifest, the
-# license-audit policy and the CI scripts pr.yaml and license-audit.yaml run.
+# build props (at any depth), coverage config, the gitleaks config, the CI tool manifest, the
+# license-audit policy, the SDK pin, the mutation floor, the linter config and the CI scripts
+# pr.yaml, license-audit.yaml and the benchmark/shadow gates run.
 # Because pr.yaml runs on the PR's own copies of those files, a mixed PR would otherwise
 # be able to weaken a gate and pass it in the same change.
 name: Protected Files
@@ -31,9 +32,6 @@ jobs:
   guard:
     name: "Protected Files Guard"
     runs-on: ubuntu-latest
-    # Dependabot's bumps to protected files (e.g. Directory.Build.props) are legitimate;
-    # its identity is GitHub-controlled and not spoofable.
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
     timeout-minutes: 5
     steps:
       - name: Classify the PR's changed files
@@ -41,6 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         shell: bash
         run: |
           set -euo pipefail
@@ -58,6 +57,32 @@ jobs:
             exit 1
           fi
           mapfile -t all_changed <<< "$files"
+
+          # Dependabot's bumps to protected files (e.g. Directory.Build.props next to a csproj) are
+          # legitimate, so a Dependabot PR is exempt - but only while it is still Dependabot's
+          # change (#828). This used to be a job-level `if` on the PR author alone, which also
+          # exempted any commit someone else pushed to a Dependabot branch. Now exempt only when:
+          #   - every non-merge commit is authored by dependabot[bot] AND verified (GitHub signs
+          #     Dependabot's commits; a commit that merely claims Dependabot's e-mail is not
+          #     verified as dependabot[bot]). Merge commits (e.g. "Update branch") are allowed:
+          #     they bring in the base and do not change the PR's diff against its merge base.
+          #   - every changed file is a manifest Dependabot edits.
+          # Otherwise the PR is classified like any other.
+          if [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            if ! commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" --jq '.[] | "\(.parents | length) \(.author.login // "-") \(.commit.verification.verified)"'); then
+              echo "::error::Could not list the PR's commits"
+              exit 1
+            fi
+            foreign=$(grep -vE '^([2-9][0-9]* .*|1 dependabot\[bot\] true)$' <<< "$commits" || true)
+            non_manifest=$(printf '%s\n' "${all_changed[@]}" | grep -viE '(\.(csproj|fsproj|vbproj|props|targets)|(^|/)(dotnet-tools|global|packages\.lock)\.json|^\.github/workflows/.*\.ya?ml|^\.github/requirements/.*)$' || true)
+            if [ -n "$commits" ] && [ -z "$foreign" ] && [ -z "$non_manifest" ]; then
+              echo "✅ Dependabot PR: every commit is Dependabot's own (or a merge) and every file is a dependency manifest - exempt."
+              exit 0
+            fi
+            echo "::notice::Dependabot PR classified like any other PR (#828)."
+            [ -n "$foreign" ] && { echo "Commits that are not verified dependabot[bot] commits (parents author verified):"; echo "$foreign"; }
+            [ -n "$non_manifest" ] && { echo "Files that are not dependency manifests:"; echo "$non_manifest"; }
+          fi
           protected=(); other=()
           for file in "${all_changed[@]}"; do
             case "$file" in
@@ -69,7 +94,17 @@ jobs:
                 # configuration the PR cannot test - same rule as the workflows. The pip
                 # requirement files under .github/requirements/ are installed and executed by
                 # CI, and their hashes live in the same file, so they are guarded too.
-                if echo "$file" | grep -qiE '(\.(globalconfig|ruleset|DotSettings|editorconfig)|^\.github/workflows/.*\.ya?ml|^\.github/license-audit/.*\.json|^\.github/requirements/.*)$'; then protected+=("$file"); else other+=("$file"); fi ;;
+                # Gate inputs at any depth (#827): a nested Directory.Build.* or
+                # Directory.Packages.props replaces or extends the root one for its subtree;
+                # stryker-config.json holds the mutation floor stryker.yaml enforces with the
+                # PR's own copy; .github/scripts/ are the benchmark/shadow gate scripts;
+                # global.json pins the SDK; BannedSymbols.txt and coverlet.runsettings below the
+                # root feed the analyzers and coverage; zizmor/actionlint config sets what the
+                # workflow linters report. samples/**/shadow-baseline.json is deliberately not
+                # here: it legitimately changes together with the code it measures.
+                if echo "$file" | grep -qiE '(\.(globalconfig|ruleset|DotSettings|editorconfig)|^\.github/workflows/.*\.ya?ml|^\.github/license-audit/.*\.json|^\.github/requirements/.*)$'; then protected+=("$file")
+                elif echo "$file" | grep -qiE '((^|/)Directory\.Build\.(props|targets)|(^|/)Directory\.Packages\.props|(^|/)stryker-config\.json|(^|/)BannedSymbols\.txt|(^|/)coverlet\.runsettings|^\.github/scripts/.*|^global\.json|^\.github/(zizmor|actionlint)\.ya?ml)$'; then protected+=("$file")
+                else other+=("$file"); fi ;;
             esac
           done
 

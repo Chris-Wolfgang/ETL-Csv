@@ -53,6 +53,13 @@ jobs:
           dotnet test tests/Wolfgang.Etl.Csv.Tests.Unit/Wolfgang.Etl.Csv.Tests.Unit.csproj \
             -c Release -f net10.0 --filter "Category=Fuzz" \
             --logger "console;verbosity=detailed" 2>&1 | tee fuzz-output.txt
+          # dotnet test exits 0 when the filter matches nothing (a renamed trait or a moved class);
+          # same guard as pr.yaml Stage 1.
+          if grep -qE 'No test is available|No test matches the given testcase filter' fuzz-output.txt \
+             || ! grep -qiE 'total(:| tests:)[[:space:]]*[1-9][0-9]*' fuzz-output.txt; then
+            echo "::error::No fuzz test ran - the Category=Fuzz filter matched nothing"
+            exit 1
+          fi
 
       - name: Upload fuzz log
         if: always()

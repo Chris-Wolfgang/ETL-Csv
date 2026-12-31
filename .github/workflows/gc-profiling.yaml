@@ -52,7 +52,16 @@ jobs:
         env:
           GC_PROFILE_ISOLATED: 'true'
           GC_PROFILE_RECORDS: ${{ github.event.inputs.records || '5000000' }}
-        run: >-
-          dotnet test tests/Wolfgang.Etl.Csv.Tests.Unit/Wolfgang.Etl.Csv.Tests.Unit.csproj
-          -c Release -f net10.0 --filter "Category=GcProfile"
-          --logger "console;verbosity=detailed"
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet test tests/Wolfgang.Etl.Csv.Tests.Unit/Wolfgang.Etl.Csv.Tests.Unit.csproj \
+            -c Release -f net10.0 --filter "Category=GcProfile" \
+            --logger "console;verbosity=detailed" 2>&1 | tee gc-profile-output.txt
+          # dotnet test exits 0 when the filter matches nothing (a renamed trait or a moved class);
+          # same guard as pr.yaml Stage 1.
+          if grep -qE 'No test is available|No test matches the given testcase filter' gc-profile-output.txt \
+             || ! grep -qiE 'total(:| tests:)[[:space:]]*[1-9][0-9]*' gc-profile-output.txt; then
+            echo "::error::No GcProfile test ran - the Category=GcProfile filter matched nothing"
+            exit 1
+          fi
