@@ -1,4 +1,5 @@
 using CsvHelperTrimOptions = CsvHelper.Configuration.TrimOptions;
+using Wolfgang.Etl.Csv.Engine;
 using Xunit;
 
 namespace Wolfgang.Etl.Csv.Tests.Unit;

@@ -1,6 +1,6 @@
 using CsvHelperTrimOptions = CsvHelper.Configuration.TrimOptions;
 
-namespace Wolfgang.Etl.Csv;
+namespace Wolfgang.Etl.Csv.Engine;
 
 /// <summary>
 /// Translation helpers between the public <see cref="CsvTrimOptions"/> and the
