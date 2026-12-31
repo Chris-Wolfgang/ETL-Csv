@@ -285,6 +285,7 @@ public sealed class CsvExtractorMutationGapTests
 
     // CsvHelperException's message-only constructor is protected; this leaves Context null, which
     // CsvHelper itself never does but CsvHelperRecordReader.ToCsvReadingExceptionInfo guards against.
+    [SuppressMessage("Design", "RCS1194:Implement exception constructors", Justification = "A test double with one shape: it exists only to throw a CsvHelperException whose Context is null.")]
     private sealed class ContextlessCsvHelperException : CsvHelper.CsvHelperException
     {
         public ContextlessCsvHelperException()
