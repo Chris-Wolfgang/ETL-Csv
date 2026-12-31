@@ -20,7 +20,8 @@ public sealed class CsvHelperStaysInEngineTests
     private static readonly Regex CsvHelperReference = new
     (
         @"(?<![\w.])(?:global::)?CsvHelper\s*[.;]",
-        RegexOptions.CultureInvariant
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1)
     );
 
 
