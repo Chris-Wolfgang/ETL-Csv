@@ -4,7 +4,11 @@
 # Publishes EVERY project under src/ or tests/ whose MSBuild-evaluated PublishAot is true (a
 # library's tests/<PackageId>.Tests.Aot suite, any AOT app) as a native binary and runs it.
 # Any publish error, any trim/AOT (IL2xxx/IL3xxx) warning - warnings are errors in Release
-# through Directory.Build.props - or a non-zero exit of a binary fails the job. Zero matches
+# through Directory.Build.props - or a non-zero exit of a binary fails the job. A project may
+# exempt codes a dependency raises (WarningsNotAsErrors applies to every assembly), so the
+# publish log is also checked: an IL2xxx/IL3xxx warning whose member belongs to an assembly built
+# from src/, or whose location is a file under src/, fails the job even when its code is exempt.
+# Zero matches
 # pass with a notice, so the file ships unchanged to every repository (repo-template itself has
 # no project). No per-repo values: PublishAot is the discovery signal.
 #
@@ -119,17 +123,34 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
+          # Assembly names built from src/. WarningsNotAsErrors exempts a code for every assembly,
+          # so an exempted warning from this repository's own code would otherwise pass (#840).
+          own_re=''
+          while IFS= read -r csproj; do
+            asm=$(dotnet msbuild "$csproj" -noLogo -p:Configuration=Release -getProperty:AssemblyName | tr -d '[:space:]')
+            if [ -n "$asm" ]; then own_re="${own_re:+$own_re|}${asm//./\\.}"; fi
+          done < <(find src -name '*.csproj' 2>/dev/null | sort)
           while IFS= read -r proj; do
             name=$(dotnet msbuild "$proj" -noLogo -p:Configuration=Release -getProperty:AssemblyName | tr -d '[:space:]')
             out="$RUNNER_TEMP/aot/$RID/$name"
+            log="$RUNNER_TEMP/aot-publish-$name.log"
             echo "::group::publish $proj ($RID)"
-            if ! dotnet publish "$proj" -c Release -r "$RID" -o "$out"; then
+            if ! dotnet publish "$proj" -c Release -r "$RID" -o "$out" 2>&1 | tee "$log"; then
               echo "::endgroup::"
               echo "::error file=$proj::Native AOT publish failed for $proj on $RID"
               failed=1
               continue
             fi
             echo "::endgroup::"
+            # ILC names the member right after the code ("warning IL2075: Ns.Type.Member(...)");
+            # the Roslyn/ILLink form starts with the source path ("src/.../X.cs(13,9): ...").
+            if [ -n "$own_re" ] && grep -E "warning IL[23][0-9]{3}: ($own_re)\.|(^|/)src/[^ ]*\([0-9]+,[0-9]+\): [^:]*warning IL[23][0-9]{3}" "$log" | sort -u > "$log.own"; then
+              while IFS= read -r line; do
+                echo "::error file=$proj::Trim/AOT warning from this repository's own code on $RID: $line"
+              done < "$log.own"
+              failed=1
+              continue
+            fi
             bin="$out/$name"
             if [ ! -x "$bin" ]; then
               echo "::error file=$proj::No native binary at $bin (is OutputType Exe?)"
@@ -222,17 +243,34 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
+          # Assembly names built from src/. WarningsNotAsErrors exempts a code for every assembly,
+          # so an exempted warning from this repository's own code would otherwise pass (#840).
+          own_re=''
+          while IFS= read -r csproj; do
+            asm=$(dotnet msbuild "$csproj" -noLogo -p:Configuration=Release -getProperty:AssemblyName | tr -d '[:space:]')
+            if [ -n "$asm" ]; then own_re="${own_re:+$own_re|}${asm//./\\.}"; fi
+          done < <(find src -name '*.csproj' 2>/dev/null | sort)
           while IFS= read -r proj; do
             name=$(dotnet msbuild "$proj" -noLogo -p:Configuration=Release -getProperty:AssemblyName | tr -d '[:space:]')
             out="$RUNNER_TEMP/aot/$RID/$name"
+            log="$RUNNER_TEMP/aot-publish-$name.log"
             echo "::group::publish $proj ($RID)"
-            if ! dotnet publish "$proj" -c Release -r "$RID" -o "$out"; then
+            if ! dotnet publish "$proj" -c Release -r "$RID" -o "$out" 2>&1 | tee "$log"; then
               echo "::endgroup::"
               echo "::error file=$proj::Native AOT publish failed for $proj on $RID"
               failed=1
               continue
             fi
             echo "::endgroup::"
+            # ILC names the member right after the code ("warning IL2075: Ns.Type.Member(...)");
+            # the Roslyn/ILLink form starts with the source path ("src/.../X.cs(13,9): ...").
+            if [ -n "$own_re" ] && grep -E "warning IL[23][0-9]{3}: ($own_re)\.|(^|/)src/[^ ]*\([0-9]+,[0-9]+\): [^:]*warning IL[23][0-9]{3}" "$log" | sort -u > "$log.own"; then
+              while IFS= read -r line; do
+                echo "::error file=$proj::Trim/AOT warning from this repository's own code on $RID: $line"
+              done < "$log.own"
+              failed=1
+              continue
+            fi
             bin="$out/$name"
             if [ ! -x "$bin" ]; then
               echo "::error file=$proj::No native binary at $bin (is OutputType Exe?)"
