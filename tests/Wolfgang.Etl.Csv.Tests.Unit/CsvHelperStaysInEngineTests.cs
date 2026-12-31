@@ -28,25 +28,54 @@ public sealed class CsvHelperStaysInEngineTests
     [Fact]
     public async Task No_source_file_outside_Engine_references_the_CsvHelper_namespace()
     {
-        var library = LocateLibraryDirectory(AppContext.BaseDirectory);
-        var engine = Path.Combine(library, "Engine") + Path.DirectorySeparatorChar;
-
-        var offenders = new List<string>();
-        foreach (var file in SourceFiles(library).Where(f => !f.StartsWith(engine, StringComparison.OrdinalIgnoreCase)))
-        {
-            using var reader = new StreamReader(file);
-            var text = await reader.ReadToEndAsync();
-            if (CsvHelperReference.IsMatch(text))
-            {
-                offenders.Add(file.Substring(library.Length + 1));
-            }
-        }
+        var offenders = await FindOffendersAsync(LocateLibraryDirectory(AppContext.BaseDirectory));
 
         Assert.True
         (
             offenders.Count == 0,
             "CsvHelper is referenced outside Engine/:\n" + string.Join("\n", offenders)
         );
+    }
+
+
+
+    [Fact]
+    public async Task The_scan_reports_a_file_outside_Engine_and_ignores_one_inside()
+    {
+        var library = Path.Combine(Path.GetTempPath(), "csv-797-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(library, "Engine"));
+        try
+        {
+            await WriteAsync(Path.Combine(library, "Leaky.cs"), "using CsvHelper;");
+            await WriteAsync(Path.Combine(library, "Engine", "Reader.cs"), "using CsvHelper;");
+
+            var offenders = await FindOffendersAsync(library);
+
+            Assert.Equal(new[] { "Leaky.cs" }, offenders);
+        }
+        finally
+        {
+            Directory.Delete(library, recursive: true);
+        }
+    }
+
+
+
+    [Fact]
+    public void LocateLibraryDirectory_when_no_ancestor_holds_the_library_throws_DirectoryNotFoundException()
+    {
+        var orphan = Path.Combine(Path.GetTempPath(), "csv-797-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(orphan);
+        try
+        {
+            var ex = Assert.Throws<DirectoryNotFoundException>(() => LocateLibraryDirectory(orphan));
+
+            Assert.Contains(orphan, ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(orphan);
+        }
     }
 
 
@@ -85,6 +114,35 @@ public sealed class CsvHelperStaysInEngineTests
     public void The_pattern_ignores_names_that_only_contain_CsvHelper(string line)
     {
         Assert.DoesNotMatch(CsvHelperReference, line);
+    }
+
+
+
+    // The library-relative path of every scanned file outside Engine/ that references the CsvHelper namespace.
+    private static async Task<List<string>> FindOffendersAsync(string library)
+    {
+        var engine = Path.Combine(library, "Engine") + Path.DirectorySeparatorChar;
+
+        var offenders = new List<string>();
+        foreach (var file in SourceFiles(library).Where(f => !f.StartsWith(engine, StringComparison.OrdinalIgnoreCase)))
+        {
+            using var reader = new StreamReader(file);
+            var text = await reader.ReadToEndAsync();
+            if (CsvHelperReference.IsMatch(text))
+            {
+                offenders.Add(file.Substring(library.Length + 1));
+            }
+        }
+
+        return offenders;
+    }
+
+
+
+    private static async Task WriteAsync(string path, string text)
+    {
+        using var writer = new StreamWriter(path);
+        await writer.WriteAsync(text);
     }
 
 
