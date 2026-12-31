@@ -15,10 +15,12 @@
     hand stays closed. Secret-scanning alerts whose push
     protection was bypassed get a second, separate issue so the bypass itself is reviewed.
 
-    -WeeklySummary keeps one summary issue listing alerts open longer than -StaleDays: it opens the issue
-    when there are such alerts and none is open, rewrites the open issue's body with the current list
-    (no comment, so the body is never stale), and closes it when there are none. With nothing stale and
-    no summary issue open, nothing is created.
+    -WeeklySummary keeps one summary issue listing alerts open longer than -StaleDays that have no open
+    issue of their own (an alert issue a maintainer closed by hand while the alert stayed open, or one
+    whose create failed); alerts with an open issue are already tracked there. It opens the summary when
+    there are such alerts and none is open, rewrites the open summary's body with the current list
+    (no comment, so the body is never stale), and closes it when there are none. With nothing to list
+    and no summary issue open, nothing is created.
     -RequestAutofix asks GitHub for a Copilot Autofix on the listed code-scanning alerts (needs
     security-events: write) and records the outcome on the alert's issue.
 
@@ -34,7 +36,7 @@
 .PARAMETER Repository
     owner/name. Defaults to GITHUB_REPOSITORY.
 .PARAMETER WeeklySummary
-    Produce the "open longer than N days" summary issue.
+    Produce the summary issue of alerts open longer than N days that have no open issue of their own.
 .PARAMETER StaleDays
     Age threshold for the summary. Default 7.
 .PARAMETER RequestAutofix
@@ -405,12 +407,16 @@ foreach ($kind in @('code-scanning', 'secret-scanning', 'dependabot'))
 }
 
 $newCodeAlerts = @()
+# Markers of the alerts that end this run with an open issue of their own; the weekly summary lists
+# only the stale alerts that are not in it. A dry run counts the issues it would create or reopen.
+$hasOpenIssue = @{}
 foreach ($a in $allOpen)
 {
     $marker = "$($a.kind)#$($a.number)"
     if (-not $tracked.ContainsKey($marker))
     {
         $num = New-AlertIssue $a
+        if ($num -or $DryRun) { $hasOpenIssue[$marker] = $true }
         if ($a.kind -eq 'code-scanning' -and $num) { $newCodeAlerts += $a.number }
     }
     elseif ($tracked[$marker].state -eq 'CLOSED')
@@ -420,12 +426,18 @@ foreach ($a in $allOpen)
         # issue a maintainer closed by hand stays closed.
         if (Test-ClosedByWorkflow $tracked[$marker])
         {
+            $failuresBefore = $script:failures
             Reopen-AlertIssue $tracked[$marker] "alert $marker is open again"
+            if ($script:failures -eq $failuresBefore) { $hasOpenIssue[$marker] = $true }
         }
         else
         {
             Write-Host "alert $marker still open but issue #$($tracked[$marker].number) was closed manually — leaving it"
         }
+    }
+    else
+    {
+        $hasOpenIssue[$marker] = $true
     }
     if ($a.bypass -and -not $tracked.ContainsKey("$marker-bypass")) { New-AlertIssue $a -Bypass | Out-Null }
 }
@@ -449,21 +461,21 @@ foreach ($marker in @($tracked.Keys))
 if ($WeeklySummary)
 {
     $cutoff = (Get-Date).ToUniversalTime().AddDays(-$StaleDays)
-    $stale = @($allOpen | Where-Object { $_.created -lt $cutoff } | Sort-Object created)
+    $stale = @($allOpen | Where-Object { $_.created -lt $cutoff -and -not $hasOpenIssue["$($_.kind)#$($_.number)"] } | Sort-Object created)
     $summaryIssue = if ($tracked.ContainsKey('summary')) { $tracked['summary'] } else { $null }
     $incomplete = if ($unavailable.Count -gt 0) { "`n> **Incomplete:** the $($unavailable -join ', ') listing was unavailable this run; alerts of that kind are not shown.`n" } else { '' }
     if ($stale.Count -eq 0)
     {
         if ($unavailable.Count -gt 0) { Write-Host "summary left as-is: $($unavailable -join ', ') unavailable, so 'no stale alerts' cannot be asserted" }
-        elseif ($summaryIssue -and $summaryIssue.state -eq 'OPEN') { Close-AlertIssue $summaryIssue "no alerts open longer than $StaleDays days" }
-        else { Write-Host "no alerts older than $StaleDays days" }
+        elseif ($summaryIssue -and $summaryIssue.state -eq 'OPEN') { Close-AlertIssue $summaryIssue "every alert open longer than $StaleDays days has an open issue of its own" }
+        else { Write-Host "no alerts older than $StaleDays days without an open issue" }
     }
     else
     {
         $table = ($stale | ForEach-Object { "| $($_.kind) | $($_.severity) | $($_.rule) | ``$($_.path)`` | $($_.created.ToString('yyyy-MM-dd')) | $($_.url) |" }) -join "`n"
         $text = @"
 $summaryMarker
-**$($stale.Count) alert(s) open longer than $StaleDays days** as of $(Get-Date -Format 'yyyy-MM-dd').
+**$($stale.Count) alert(s) open longer than $StaleDays days with no open issue of their own** as of $(Get-Date -Format 'yyyy-MM-dd').
 $incomplete
 
 | Kind | Severity | Rule | Path | Opened | Link |
