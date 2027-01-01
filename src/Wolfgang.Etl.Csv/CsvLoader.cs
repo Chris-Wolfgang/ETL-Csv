@@ -651,16 +651,19 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         catch (CsvDataException error)
         {
             // The record failed while its row was being formatted, before any of it reached the output.
-            // The ErrorPolicy decides: Abort (the default) rethrows; Skip withdraws the row and counts the
-            // error (HandleItemError increments CurrentErrorItemCount).
+            // The row is withdrawn whatever the policy, so the flush and dispose that follow an abort do
+            // not copy half a record to a caller-owned writer (#990). The ErrorPolicy then decides: Abort
+            // (the default) rethrows; Skip counts the error (HandleItemError increments
+            // CurrentErrorItemCount) and the load continues.
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await recordWriter.DiscardRecordAsync().ConfigureAwait(false);
+            _pendingFieldLineBreaks = 0;
+
             if (RouteItemError(error) == ItemErrorAction.Abort)
             {
                 throw;
             }
 
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            await recordWriter.DiscardRecordAsync().ConfigureAwait(false);
-            _pendingFieldLineBreaks = 0;
             return false;
         }
 
