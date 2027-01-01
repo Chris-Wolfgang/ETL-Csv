@@ -144,7 +144,10 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     /// </exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="options"/> sets both <c>Schema</c> and a non-empty <c>ColumnMaps</c>, or its
-    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>.
+    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>, or its dialect
+    /// cannot be written: an empty <c>Delimiter</c> or <c>NewLine</c>, a <c>Delimiter</c> that contains a
+    /// line ending, the <c>Quote</c> or the <c>Escape</c> character, consists only of spaces, or equals
+    /// <c>NewLine</c>, or a <c>Quote</c> or <c>Escape</c> that is a line ending, a space, or equals <c>NewLine</c>.
     /// </exception>
     [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
     public CsvLoader
@@ -176,16 +179,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         }
 
         CsvSchema.ValidateOptions(options.Schema, options.ColumnMaps, typeof(TRecord), nameof(options));
-
-        if (string.IsNullOrEmpty(options.Delimiter))
-        {
-            throw new ArgumentException("Delimiter must not be null or empty.", nameof(options));
-        }
-
-        if (string.IsNullOrEmpty(options.NewLine))
-        {
-            throw new ArgumentException("NewLine must not be null or empty.", nameof(options));
-        }
+        ValidateOptionValues(options);
 
         _delimiter = options.Delimiter;
         _escape = options.Escape;
@@ -203,6 +197,25 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         _onValidationFailure = options.OnValidationFailure;
         _invalidRecordHandler = options.InvalidRecordHandler;
         _isDryRun = options.IsDryRun;
+    }
+
+
+
+    // Rejects option values the writer would otherwise fail on at the first write with the engine's own
+    // exception (#986), which does not name the option.
+    internal static void ValidateOptionValues(CsvLoaderOptions<TRecord> options)
+    {
+        if (string.IsNullOrEmpty(options.Delimiter))
+        {
+            throw new ArgumentException("Delimiter must not be null or empty.", nameof(options));
+        }
+
+        if (string.IsNullOrEmpty(options.NewLine))
+        {
+            throw new ArgumentException("NewLine must not be null or empty.", nameof(options));
+        }
+
+        CsvDialect.Validate(options.Delimiter, options.Quote, options.Escape, options.NewLine, nameof(options));
     }
 
 

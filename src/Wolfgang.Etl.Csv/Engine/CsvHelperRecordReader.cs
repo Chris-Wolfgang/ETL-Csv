@@ -48,6 +48,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
     /// <param name="preambleLineCount">The lines skipped before the engine started reading.</param>
     /// <param name="onBadData">Called for every malformed field the parser tolerates.</param>
     /// <param name="onReadingException">Called once for every failure, before it is raised.</param>
+    /// <exception cref="InvalidOperationException">The engine rejects the dialect in <paramref name="settings"/>.</exception>
     public CsvHelperRecordReader
     (
         TextReader reader,
@@ -62,7 +63,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
         _preambleLineCount = preambleLineCount;
         _onBadData = onBadData;
         _onReadingException = onReadingException;
-        _csvReader = new CsvReader(reader, BuildConfiguration(settings), leaveOpen);
+        _csvReader = Open(reader, BuildConfiguration(settings), leaveOpen);
         _binder = new CsvRecordBinder(this);
     }
 
@@ -262,6 +263,22 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             columnValue,
             error
         );
+    }
+
+
+
+    // The engine checks the dialect when the reader is created; a dialect it rejects is raised as the
+    // library's exception (#986).
+    private static CsvReader Open(TextReader reader, CsvConfiguration configuration, bool leaveOpen)
+    {
+        try
+        {
+            return new CsvReader(reader, configuration, leaveOpen);
+        }
+        catch (ConfigurationException ex)
+        {
+            throw CsvParserErrors.FromConfiguration(ex);
+        }
     }
 
 

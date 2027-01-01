@@ -156,7 +156,10 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// </exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="options"/> sets both <c>Schema</c> and a non-empty <c>ColumnMaps</c>, or its
-    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>.
+    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>, or its dialect
+    /// cannot be parsed: an empty <c>Delimiter</c>, a <c>Delimiter</c> that contains a line ending, the
+    /// <c>Quote</c> or the <c>Escape</c> character, or consists only of spaces, or a <c>Quote</c> or
+    /// <c>Escape</c> that is a line ending or a space.
     /// </exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public setters in some flows). The library is not trim/NativeAOT safe.")]
     public CsvExtractor
@@ -212,14 +215,17 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
-    // not name the option (an empty Delimiter is an IndexOutOfRangeException; a name-based
-    // Discriminator without a header row raises a parser error that ErrorPolicy can swallow).
+    // not name the option (an empty Delimiter is an IndexOutOfRangeException; a dialect the engine
+    // cannot parse is the engine's own exception, #986; a name-based Discriminator without a header row
+    // raises a parser error that ErrorPolicy can swallow).
     internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
         {
             throw new ArgumentException("Delimiter must not be null or empty.", nameof(options));
         }
+
+        CsvDialect.Validate(options.Delimiter, options.Quote, options.Escape, newLine: null, nameof(options));
 
         if (options.Discriminator is { ColumnName: null, ColumnIndex: < 0 })
         {

@@ -1,0 +1,3 @@
+type: fix
+
+A dialect the parser cannot handle now fails when the extractor or loader is constructed, with an `ArgumentException` that names the option, instead of CsvHelper's `ConfigurationException` at enumeration: a `Delimiter` that contains a line ending, the `Quote` or the `Escape` character, or consists only of spaces; a `Quote` or `Escape` that is a line ending or a space; and, on the loader, a `Delimiter`, `Quote` or `Escape` equal to `NewLine`. A tab delimiter is still accepted. A conflicting dialect combined through the deprecated setters now fails the run with `InvalidOperationException` instead of CsvHelper's exception.
