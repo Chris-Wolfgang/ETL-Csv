@@ -16,10 +16,13 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 public sealed class CsvHelperStaysInEngineTests
 {
     // A using directive, an alias target or a qualified name: "using CsvHelper;", "CsvHelper.Configuration",
-    // "global::CsvHelper". The look-behind keeps type names such as CsvHelperRecordReader from matching.
+    // "global::CsvHelper"; or an MSBuild <Using> item for the root namespace, <Using Include="CsvHelper" />,
+    // which adds a global using. The look-behind keeps type names such as CsvHelperRecordReader from
+    // matching; the second alternative names <Using> so the package's <PackageReference Include="CsvHelper">
+    // does not match. A comment that ends a sentence with "CsvHelper." still matches: reword it.
     private static readonly Regex CsvHelperReference = new
     (
-        @"(?<![\w.])(?:global::)?CsvHelper\s*[.;]",
+        @"(?<![\w.])(?:global::)?CsvHelper\s*[.;]|<Using\s+Include\s*=\s*""(?:global::)?CsvHelper""",
         RegexOptions.CultureInvariant,
         TimeSpan.FromSeconds(1)
     );
@@ -63,6 +66,30 @@ public sealed class CsvHelperStaysInEngineTests
 
 
     [Fact]
+    public async Task The_scan_reports_a_global_using_added_by_a_Directory_Build_file_above_the_library()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "csv-1008-" + Guid.NewGuid().ToString("N"));
+        var library = Path.Combine(root, "src", "Lib");
+        Directory.CreateDirectory(library);
+        try
+        {
+            var props = Path.Combine(root, "Directory.Build.props");
+            await WriteAsync(props, "<Project><ItemGroup><Using Include=\"CsvHelper\" /></ItemGroup></Project>");
+            await WriteAsync(Path.Combine(library, "Clean.cs"), "namespace Lib;");
+
+            var offenders = await FindOffendersAsync(library);
+
+            Assert.Equal(new[] { props }, offenders);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+
+
+    [Fact]
     public void LocateLibraryDirectory_when_no_ancestor_holds_the_library_throws_DirectoryNotFoundException()
     {
         var orphan = Path.Combine(Path.GetTempPath(), "csv-797-" + Guid.NewGuid().ToString("N"));
@@ -95,12 +122,32 @@ public sealed class CsvHelperStaysInEngineTests
 
 
 
+    [Fact]
+    public void The_scan_covers_the_Directory_Build_files_the_library_imports()
+    {
+        var library = LocateLibraryDirectory(AppContext.BaseDirectory);
+        var repository = Directory.GetParent(library)!.Parent!.FullName;
+        var files = SourceFiles(library).ToList();
+
+        Assert.Equal
+        (
+            (true, true),
+            (
+                files.Contains(Path.Combine(repository, "Directory.Build.props")),
+                files.Contains(Path.Combine(repository, "Directory.Build.targets"))
+            )
+        );
+    }
+
+
+
     [Theory]
     [InlineData("using CsvHelper;")]
     [InlineData("using CsvHelper.Configuration;")]
     [InlineData("using CsvHelperTrimOptions = CsvHelper.Configuration.TrimOptions;")]
     [InlineData("var reader = new global::CsvHelper.CsvReader(parser);")]
     [InlineData("<Using Include=\"CsvHelper.TypeConversion\" />")]
+    [InlineData("<Using Include=\"CsvHelper\" />")]
     public void The_pattern_matches_a_reference_to_the_CsvHelper_namespace(string line)
     {
         Assert.Matches(CsvHelperReference, line);
@@ -112,6 +159,7 @@ public sealed class CsvHelperStaysInEngineTests
     [InlineData("var reader = new CsvHelperRecordReader(settings);")]
     [InlineData("Engine.CsvHelper.Read();")]
     [InlineData("/// CsvHelper is an implementation detail")]
+    [InlineData("<PackageReference Include=\"CsvHelper\" />")]
     public void The_pattern_ignores_names_that_only_contain_CsvHelper(string line)
     {
         Assert.DoesNotMatch(CsvHelperReference, line);
@@ -131,7 +179,13 @@ public sealed class CsvHelperStaysInEngineTests
             var text = await reader.ReadToEndAsync();
             if (CsvHelperReference.IsMatch(text))
             {
-                offenders.Add(file.Substring(library.Length + 1));
+                // Library files by their relative path; an imported Directory.Build file by its full path.
+                offenders.Add
+                (
+                    file.StartsWith(library + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                        ? file.Substring(library.Length + 1)
+                        : file
+                );
             }
         }
 
@@ -148,8 +202,9 @@ public sealed class CsvHelperStaysInEngineTests
 
 
 
-    // Every .cs file of the library plus its project file, whose <Using> items would add a global using.
-    // Build output under bin/ and obj/ is skipped.
+    // Every .cs file of the library plus the MSBuild files whose <Using> items would add a global using:
+    // its project file and the nearest Directory.Build.props / Directory.Build.targets at or above it (the
+    // ones MSBuild imports). Build output under bin/ and obj/ is skipped.
     private static IEnumerable<string> SourceFiles(string library)
     {
         var separator = Path.DirectorySeparatorChar;
@@ -160,7 +215,26 @@ public sealed class CsvHelperStaysInEngineTests
             (
                 f => f.IndexOf($"{separator}bin{separator}", StringComparison.OrdinalIgnoreCase) < 0
                     && f.IndexOf($"{separator}obj{separator}", StringComparison.OrdinalIgnoreCase) < 0
-            );
+            )
+            .Concat(NearestAbove(library, "Directory.Build.props"))
+            .Concat(NearestAbove(library, "Directory.Build.targets"));
+    }
+
+
+
+    // The first file with this name in the directory or one of its ancestors, as MSBuild finds it.
+    private static IEnumerable<string> NearestAbove(string directory, string fileName)
+    {
+        for (var dir = new DirectoryInfo(directory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, fileName);
+            if (File.Exists(candidate))
+            {
+                return new[] { candidate };
+            }
+        }
+
+        return Array.Empty<string>();
     }
 
 
