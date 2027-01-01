@@ -1,13 +1,13 @@
 {
-  "_comment": "Mutation-testing quality gate (#68). Measured ~69% at Standard level locally (net10.0). 'break' fails the run below this score; set conservatively for a non-flaky first CI run (CI timeout-mutant behavior can differ from local) and intended to be ratcheted up toward the observed CI score once a baseline exists. Run: `dotnet tool restore && dotnet stryker`.",
+  "_comment": "Mutation-testing quality gate (#68, ratcheted in #818). Scheduled stryker.yaml runs on main scored 99.20 % (2026-12-06), 99.60 % (2026-12-08, 2026-12-13) and 98.13 % (2026-12-20) at Standard level (net10.0) after the #404 campaign. 'break' sits a few points under the lowest of those so CI timeout-mutant noise does not fail a run, and should be raised again when the measured score moves up. Run: `dotnet tool restore && dotnet stryker`.",
   "stryker-config": {
     "project": "Wolfgang.Etl.Csv.csproj",
     "target-framework": "net10.0",
     "concurrency": 4,
     "thresholds": {
-      "high": 90,
-      "low": 70,
-      "break": 60
+      "high": 99,
+      "low": 97,
+      "break": 95
     },
     "reporters": [
       "html",
