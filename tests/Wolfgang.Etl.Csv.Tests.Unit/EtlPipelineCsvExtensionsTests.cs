@@ -779,9 +779,14 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
             .IgnoreBlankLines(false)
             .CsvLoader(target);
 
-        // Today the parser's own MissingFieldException surfaces (#797 may wrap it), so the test pins
-        // only that the blank line is read, not the exception type.
-        await Assert.ThrowsAnyAsync<Exception>(() => pipeline.RunAsync());
+        // The blank line is line 3; reading it as a record leaves Age missing.
+        var ex = await Assert.ThrowsAsync<CsvDataException>(() => pipeline.RunAsync());
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.MissingField, 3),
+            (ex.Kind, ex.LineNumber)
+        );
     }
 
 
