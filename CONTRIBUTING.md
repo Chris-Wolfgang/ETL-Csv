@@ -45,7 +45,7 @@ You can contribute in several ways:
    Once you create a pull request (PR), several Continuous Integration (CI) steps will run automatically. These may include:
    - Building the project
    - Running automated tests
-   - Checking code style and linting
+   - Enforcing code style through the analyzers, which run as part of the Release build
    - Running static analysis with multiple static analyzers (see list below)
 
    **It is important to make sure that all CI steps pass before your PR can be merged.**
@@ -191,7 +191,7 @@ This project uses `.editorconfig` for consistent code style:
 # Format all code
 dotnet format
 
-# Check formatting without changes (CI mode)
+# Check formatting without changes (not run by CI; see docs/README-FORMATTING.md)
 dotnet format --verify-no-changes
 
 # PowerShell formatting script
