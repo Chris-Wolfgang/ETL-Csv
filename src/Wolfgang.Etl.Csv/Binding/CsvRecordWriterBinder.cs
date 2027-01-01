@@ -197,7 +197,7 @@ internal sealed class CsvRecordWriterBinder
 
             var getValue = PlanGetValue(bound);
             var converter = CsvValueConverter.For(member.Type);
-            var culture = member.PinCulture(_target.Culture);
+            var culture = _target.Culture;
             var format = member.Format;
             var fieldType = member.Type;
             var collection = CsvConverterKinds.Of(fieldType) == CsvConverterKind.Collection

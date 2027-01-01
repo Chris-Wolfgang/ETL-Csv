@@ -334,7 +334,7 @@ internal sealed class CsvRecordBinder
                     index = parameter.Index;
                 }
 
-                var culture = parameter.PinCulture(_source.Culture);
+                var culture = _source.Culture;
 
                 if (CsvConverterKinds.Of(parameterType) == CsvConverterKind.Collection)
                 {
@@ -465,7 +465,7 @@ internal sealed class CsvRecordBinder
     [RequiresDynamicCode("Creates the collection types of collection-typed members at run time.")]
     private Func<string?, object?> PlanConversion(CsvMemberBinding member)
     {
-        var culture = member.PinCulture(_source.Culture);
+        var culture = _source.Culture;
         var format = member.Format;
         var typeName = member.Type.Name;
 
