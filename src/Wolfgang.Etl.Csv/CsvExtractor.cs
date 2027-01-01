@@ -76,7 +76,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// <param name="streamReader">The <see cref="StreamReader"/> to read CSV data from.</param>
     /// <exception cref="ArgumentNullException"><paramref name="streamReader"/> is <c>null</c>.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public setters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over TRecord and any discriminator-mapped type, beyond what DynamicallyAccessedMembers can express (collection types created at run time, constructor parameters). The library is not trim/NativeAOT safe.")]
     public CsvExtractor
     (
         StreamReader streamReader
@@ -98,7 +98,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// <exception cref="ArgumentNullException">
     /// <paramref name="streamReader"/> is <c>null</c>.
     /// </exception>
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public setters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over TRecord and any discriminator-mapped type, beyond what DynamicallyAccessedMembers can express (collection types created at run time, constructor parameters). The library is not trim/NativeAOT safe.")]
     public CsvExtractor
     (
         StreamReader streamReader,
@@ -161,7 +161,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// <c>Quote</c> or the <c>Escape</c> character, or consists only of spaces, or a <c>Quote</c> or
     /// <c>Escape</c> that is a line ending or a space.
     /// </exception>
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public setters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over TRecord and any discriminator-mapped type, beyond what DynamicallyAccessedMembers can express (collection types created at run time, constructor parameters). The library is not trim/NativeAOT safe.")]
     public CsvExtractor
     (
         StreamReader streamReader,
@@ -217,7 +217,7 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
     // not name the option (an empty Delimiter is an IndexOutOfRangeException; a dialect the engine
     // cannot parse is the engine's own exception, #986; a name-based Discriminator without a header row
-    // raises a parser error that ErrorPolicy can swallow).
+    // fails on the first row with a CsvDataException, #987).
     internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
@@ -705,10 +705,10 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
             if (record is null)
             {
-                // CsvHelper can produce null for reference-typed TRecord when its
-                // type converters resolve every column to null. Count as skipped
-                // so totals reconcile against the raw row count instead of
-                // silently dropping the row.
+                // Defensive: the binder does not return null for a class record today,
+                // but if a row ever binds to null, count it as skipped so totals
+                // reconcile against the raw row count instead of silently dropping
+                // the row.
                 IncrementCurrentSkippedItemCount();
                 CsvLogMessages.SkippedNullRecord(_logger, CurrentSkippedItemCount, null);
                 continue;

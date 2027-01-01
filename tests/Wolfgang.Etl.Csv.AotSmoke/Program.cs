@@ -47,8 +47,8 @@ internal static class Program
             return 1;
         }
 
-        // Phase 2 — the extract/load hot path is [RequiresUnreferencedCode]: CsvHelper builds a
-        // DefaultClassMap<T> via reflection the trimmer can't see, so under AOT it is EXPECTED to
+        // Phase 2 — the extract/load hot path is [RequiresUnreferencedCode]: the library's binder
+        // builds the record layout by reflection the trimmer can't see, so under AOT it is EXPECTED to
         // throw MissingMethodException/NotSupportedException. Assert that documented boundary so a
         // silent change (either direction) is caught. Any OTHER exception type is unexpected and
         // propagates → non-zero exit → red.

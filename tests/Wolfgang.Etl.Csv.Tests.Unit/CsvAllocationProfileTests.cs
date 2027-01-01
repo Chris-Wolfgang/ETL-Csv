@@ -63,7 +63,7 @@ public class CsvAllocationProfileTests
     public async Task ExtractAsync_when_run_over_5_record_CSV_stays_under_allocation_ceiling()
     {
         // Warm-up: JIT compilation, CsvHelper internal cache priming,
-        // ClassMap construction. These happen exactly once per process
+        // record layout construction. These happen exactly once per process
         // and should not count against per-record allocation budgets.
         await ExtractOnce();
 

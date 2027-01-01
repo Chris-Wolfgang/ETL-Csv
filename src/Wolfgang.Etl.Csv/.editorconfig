@@ -22,11 +22,10 @@ dotnet_diagnostic.S3427.severity = none
 # The loader defends against user validator implementations that
 # ignore the nullable annotations (returning a CsvValidationResult
 # with null Failures despite the non-null contract) — see the matching
-# entry in Validation/.editorconfig. The reflective WriteRecord<T>
-# dispatch cache lives as `private static readonly` fields inside the
-# generic `CsvLoader<TRecord>`: per-closed-generic is exactly the
-# desired shape for the cache pattern, but StaticMemberInGenericType
-# warns about it as if it were an accident. S125 same story as
+# entry in Validation/.editorconfig. `OperationName` is a
+# `private static readonly` field of the generic `CsvLoader<TRecord>`:
+# one value per closed generic is exactly the desired shape, but
+# StaticMemberInGenericType warns about it as if it were an accident. S125 same story as
 # CsvExtractor.cs above.
 [CsvLoader.cs]
 resharper_condition_is_always_true_or_false_according_to_nullable_api_contract_highlighting = none

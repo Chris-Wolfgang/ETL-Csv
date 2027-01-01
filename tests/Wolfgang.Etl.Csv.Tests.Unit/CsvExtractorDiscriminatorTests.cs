@@ -227,7 +227,7 @@ public class CsvExtractorDiscriminatorTests
         Assert.Contains
         (
             logger.Entries,
-            e => string.Equals(e.Message, "Skipped item 1: no class map matches its discriminator value or runtime type.", StringComparison.Ordinal)
+            e => string.Equals(e.Message, "Skipped item 1: no discriminator mapping matches its discriminator value or runtime type.", StringComparison.Ordinal)
         );
         Assert.DoesNotContain(logger.Entries, e => e.Message.StartsWith("Skipped item 1 of", StringComparison.Ordinal));
     }
@@ -335,7 +335,7 @@ public class CsvExtractorDiscriminatorTests
     [Fact]
     public async Task ExtractAsync_when_Discriminator_is_direct_init_without_column_maps_uses_attribute_mapping()
     {
-        // Exercises the reflective GetMap(Type) bridge (attribute-based mapping, no column maps).
+        // Exercises attribute-based layouts for discriminator types (no column maps).
         var discriminator = new CsvDiscriminator<NamedRow>
         {
             ColumnName = "Kind",

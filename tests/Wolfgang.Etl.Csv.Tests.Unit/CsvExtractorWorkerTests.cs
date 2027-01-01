@@ -296,8 +296,8 @@ public class CsvExtractorWorkerTests
     [Fact]
     public async Task ExtractAsync_when_ColumnMaps_is_empty_uses_the_default_mapping()
     {
-        // An empty list means "no runtime maps"; it must not reach BuildFromColumnMaps, which
-        // rejects an empty list.
+        // An empty list means "no runtime maps"; it must not reach CsvRecordBindings.FromColumnMaps,
+        // which rejects an empty list.
         using var reader = ReaderOver("FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
         var sut = new CsvExtractor<PersonRecord>
         (
