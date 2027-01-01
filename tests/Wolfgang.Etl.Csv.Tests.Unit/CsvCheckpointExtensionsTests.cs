@@ -244,6 +244,28 @@ public class CsvCheckpointExtensionsTests
     }
 
 
+    [Theory]
+    [InlineData("\uFEFF42")]
+    [InlineData("\uFEFF42\r\n")]
+    public async Task ReadCheckpointAsync_reads_a_checkpoint_saved_with_a_UTF8_byte_order_mark(string content)
+    {
+        // Notepad's "UTF-8 with BOM" and PowerShell 5's Set-Content -Encoding UTF8 write EF BB BF
+        // before the digits (the second adds a trailing CRLF).
+        var path = NewTempPath();
+        try
+        {
+            await WriteRawAsync(path, content);
+
+            Assert.Equal(42, await CsvCheckpointExtensions.ReadCheckpointAsync(path));
+        }
+        finally
+        {
+            Cleanup(path);
+        }
+    }
+
+
+
     [Fact]
     public async Task ReadCheckpointAsync_when_a_valid_integer_is_padded_past_the_size_cap_throws_FormatException()
     {

@@ -132,7 +132,9 @@ public static class CsvCheckpointExtensions
 
     private static int ParseCheckpoint(string text, string path)
     {
-        if (!int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count))
+        // A file saved by Notepad ("UTF-8 with BOM") or PowerShell 5's Set-Content -Encoding UTF8
+        // starts with the UTF-8 preamble, which GetString keeps as U+FEFF and Trim does not remove.
+        if (!int.TryParse(text.TrimStart('\uFEFF').Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count))
         {
             throw new FormatException($"Checkpoint file '{path}' does not contain a valid integer.");
         }
