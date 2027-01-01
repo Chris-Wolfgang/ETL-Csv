@@ -21,23 +21,24 @@ await EtlPipeline
 
 ### Source factories — `EtlPipeline.Create().CsvExtractor<T>(…)`
 
-Three overloads begin a pipeline and return `ICsvExtractorBuilder<T>`:
+Three overloads begin a pipeline and return `ICsvExtractorBuilder<T>`. The third is deprecated:
 
 | Overload | Ownership |
 | --- | --- |
 | `CsvExtractor<T>(string path)` | The factory **owns** the file stream: it is opened when the pipeline is enumerated and disposed when enumeration ends (success, failure or abandonment). Composing a pipeline that is never run holds no file handle. |
 | `CsvExtractor<T>(StreamReader reader)` | The **caller** owns the reader. |
-| `CsvExtractor<T>(CsvExtractor<T> extractor)` | The **caller** owns the extractor and its stream. |
+| `CsvExtractor<T>(CsvExtractor<T> extractor)` (**deprecated**) | The **caller** owns the extractor and its stream. Build the extractor with its options record and start the pipeline with `EtlPipeline.Create().From(extractor)` instead. |
 
 ### Sink terminators — `pipeline.CsvLoader<T>(…)`
 
-Three overloads terminate a pipeline and return `ICsvLoaderBuilder<T>` (an `IEtlPipelineSink`):
+Three overloads terminate a pipeline and return `ICsvLoaderBuilder<T>` (an `IEtlPipelineSink`). The
+third is deprecated:
 
 | Overload | Ownership |
 | --- | --- |
 | `CsvLoader<T>(string path)` | The terminator **owns** the file stream and disposes it after the run. Output goes to a temporary file beside the destination that replaces it only when the run succeeds, so a failed or cancelled run leaves an existing file untouched. `RunAsync` can be called once per sink. |
 | `CsvLoader<T>(StreamWriter writer)` | The **caller** owns the writer. |
-| `CsvLoader<T>(CsvLoader<T> loader)` | The **caller** owns the loader and its stream. |
+| `CsvLoader<T>(CsvLoader<T> loader)` (**deprecated**) | The **caller** owns the loader and its stream. Build the loader with its options record and finish the pipeline with `To(loader)` instead. |
 
 ## Inline configuration
 
@@ -47,24 +48,30 @@ narrows the builder to `IEtlPipeline<T>` — the configuration setters fall off 
 no explicit `Build()` step.
 
 - **Extractor:** `Delimiter`, `Quote`, `Escape`, `Comment`, `AllowComments`, `IgnoreBlankLines`,
-  `HasHeaderRecord`, `Encoding`, `InitialRecordIndex`, `SkipRecordCount`, `MaxRecordCount`,
-  `TrimOptions`, `ColumnMaps`, `BadDataFound`, `ReadingExceptionOccurred`.
+  `HasHeaderRecord`, `Encoding`, `InitialRecordIndex`, `SkipItemCount`, `MaximumItemCount`,
+  `TrimOptions`, `ColumnMaps`, `Column(…)`, `Schema(…)`.
 - **Loader:** `Delimiter`, `Quote`, `Escape`, `NewLine`, `HasHeaderRecord`, `Encoding`, `TrimOptions`,
-  `ShouldQuote`, `ColumnMaps`, `IsDryRun`.
+  `ShouldQuote`, `ColumnMaps`, `Column(…)`, `Schema(…)`, `SkipItemCount`, `MaximumItemCount`, `IsDryRun`.
 
-Most setters map to the property of the same name; `Encoding(…)` is the exception — it selects the
+Most setters map to the option of the same name; `Encoding(…)` is the exception — it selects the
 encoding used to open a path-based stream, so it controls the bytes actually read from / written to disk,
-and it has no effect on a caller-supplied reader or writer. `SkipRecordCount` / `MaxRecordCount` map to
-`SkipItemCount` / `MaximumItemCount`.
+and it has no effect on a caller-supplied reader or writer. `Column(…)` adds one column to the record's
+`CsvSchema`, the same as `CsvSchemaBuilder<T>.Column(…)`, and `Schema(…)` takes a schema you have
+already built; use one of `Column(…)`, `Schema(…)` or `ColumnMaps`, not several.
+
+The extractor builder still has four **deprecated** setters: `SkipRecordCount` and `MaxRecordCount`
+forward to `SkipItemCount` and `MaximumItemCount`; `BadDataFound` and `ReadingExceptionOccurred` forward to
+the deprecated callbacks that `ErrorPolicy` supersedes. Calling them produces warning CS0618, which
+fails a build that treats warnings as errors.
 
 The following options have **no** fluent setter. To use them, build the `CsvExtractor<T>` / `CsvLoader<T>`
-yourself with the options record and pass it to the `CsvExtractor<T>(extractor)` / `CsvLoader<T>(loader)`
-overloads:
+yourself with the options record, then start the pipeline with `EtlPipeline.Create().From(extractor)` or
+finish it with `To(loader)`:
 
-- **Extractor:** `Schema`, `Discriminator`, `Validators`, `OnValidationFailure`, `InvalidRecordHandler`,
-  `ErrorPolicy`, `LeaveOpen`.
-- **Loader:** `Schema`, `Discriminator`, `Validators`, `OnValidationFailure`, `InvalidRecordHandler`,
-  `LeaveOpen`.
+- **Extractor:** `Culture`, `Discriminator`, `Validators`, `OnValidationFailure`, `InvalidRecordHandler`,
+  `ErrorPolicy`, `ReportingInterval`, `LeaveOpen`.
+- **Loader:** `Culture`, `Discriminator`, `Validators`, `OnValidationFailure`, `InvalidRecordHandler`,
+  `ErrorPolicy`, `ReportingInterval`, `LeaveOpen`.
 
 ## Where do `Where` / `Select` come from?
 
