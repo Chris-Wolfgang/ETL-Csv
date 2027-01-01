@@ -63,6 +63,9 @@ jobs:
           [xml]$trx = Get-Content -LiteralPath $trxFile.FullName
           $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }  # DevSkim: ignore DS137138 - XML namespace name, never fetched
           $results = Select-Xml -Xml $trx -Namespace $ns -XPath '//t:UnitTestResult'
+          # No result nodes means no test ran. Fail here rather than write a manifest that
+          # looks non-empty (a lone "=" line) and matches the same empty manifest on every platform.
+          if (-not $results) { Write-Error "TRX $($trxFile.Name) has no UnitTestResult - no test ran"; exit 1 }
           # Include the failure message for non-passing tests so a divergence in
           # assertion message / numeric tolerance is caught even when the outcome
           # matches. Newlines collapsed so one result stays one manifest line.
@@ -102,7 +105,8 @@ jobs:
           baseline="manifests/manifest-linux-x64.txt"
           if [ ! -f "$baseline" ]; then echo "::error::baseline manifest missing"; exit 1; fi
           # An empty baseline means no test ran on linux-x64; every diff against it would be vacuous.
-          if [ ! -s "$baseline" ]; then echo "::error::baseline manifest is empty - no test ran on linux-x64"; exit 1; fi
+          # Require a real TestName=Outcome row: a file of blank or "=" lines is not empty, but no test ran.
+          if ! grep -qE '^[^=[:space:]][^=]*=[A-Za-z]+' "$baseline"; then echo "::error::baseline manifest has no TestName=Outcome row - no test ran on linux-x64"; exit 1; fi
 
           # The test step is forced to succeed (|| true) so a divergent failure
           # reaches the manifest — but that means a suite that fails IDENTICALLY on
