@@ -90,7 +90,8 @@ var loader = new CsvLoader<LedgerRow>
     writer,
     new CsvLoaderOptions<LedgerRow>
     {
-        Discriminator = discriminator
+        Discriminator = discriminator,
+        NewLine = "\n", // match the source file's line ending; the default is "\r\n"
     }
 );
 await loader.LoadAsync(rows);
@@ -98,7 +99,8 @@ await loader.LoadAsync(rows);
 
 No header row is written while a discriminator is set (the shapes have no common header). The
 discriminator **value** travels as a normal mapped property (here `RecordType`), which is what makes the
-read → write round-trip reproduce the original bytes.
+read → write round-trip reproduce the original bytes. The loader ends each row with `NewLine`
+(`"\r\n"` by default), so set it to the source file's line ending for a byte-identical copy.
 
 ## 5. Unknown values
 
