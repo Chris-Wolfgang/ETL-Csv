@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using CsvHelper;
+using CsvHelper.Configuration;
 using CsvHelper.TypeConversion;
 using Wolfgang.Etl.Csv.Binding;
 
@@ -94,6 +95,14 @@ internal static class CsvParserErrors
             failure.Caller
         );
     }
+
+
+
+    // A dialect the engine rejects when its reader or writer is created (#986). The options records are
+    // checked at construction; this catches a dialect combined through the deprecated setters. The
+    // engine's exception is not kept (#797): its message is copied.
+    internal static InvalidOperationException FromConfiguration(ConfigurationException exception) =>
+        new($"The CSV dialect is not valid: {exception.Message}");
 
 
 
