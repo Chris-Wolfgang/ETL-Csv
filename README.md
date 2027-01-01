@@ -440,7 +440,7 @@ This project uses `.editorconfig` and `dotnet format`:
 # Format code
 dotnet format
 
-# Verify formatting (as CI does)
+# Verify formatting (the PR workflow does not run this; see docs/README-FORMATTING.md)
 dotnet format --verify-no-changes
 ```
 
