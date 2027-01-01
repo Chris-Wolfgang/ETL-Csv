@@ -97,7 +97,7 @@ public class CsvDiscriminatorOwnLayoutTests
 
         Assert.Equal
         (
-            new Shape[] { new Shape { Kind = "X" }, new Circle { Kind = "C", Radius = 2.5m } },
+            new[] { new Shape { Kind = "X" }, new Circle { Kind = "C", Radius = 2.5m } },
             rows
         );
     }
@@ -131,7 +131,7 @@ public class CsvDiscriminatorOwnLayoutTests
     {
         var output = await LoadAsync
         (
-            new Shape[] { new Shape { Kind = "X" }, new Circle { Kind = "C", Radius = 2.5m } },
+            new[] { new Shape { Kind = "X" }, new Circle { Kind = "C", Radius = 2.5m } },
             new CsvLoaderOptions<Shape> { HasHeaderRecord = false, Discriminator = ByIndexYieldingUnknownAsBase() }
         );
 
