@@ -48,6 +48,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
     /// <param name="preambleLineCount">The lines skipped before the engine started reading.</param>
     /// <param name="onBadData">Called for every malformed field the parser tolerates.</param>
     /// <param name="onReadingException">Called once for every failure, before it is raised.</param>
+    /// <exception cref="InvalidOperationException">The engine rejects the dialect in <paramref name="settings"/>.</exception>
     public CsvHelperRecordReader
     (
         TextReader reader,
@@ -62,7 +63,7 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
         _preambleLineCount = preambleLineCount;
         _onBadData = onBadData;
         _onReadingException = onReadingException;
-        _csvReader = new CsvReader(reader, BuildConfiguration(settings), leaveOpen);
+        _csvReader = Open(reader, BuildConfiguration(settings), leaveOpen);
         _binder = new CsvRecordBinder(this);
     }
 
@@ -102,7 +103,8 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
     /// <summary>
     /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
-    /// binds by convention) and each discriminator type's.
+    /// binds by convention) and each discriminator type's. A discriminator type with no layout binds with its
+    /// own convention layout, never its base type's (#984).
     /// </summary>
     /// <param name="recordBinding">The record type's layout, or <see langword="null"/>.</param>
     /// <param name="typeBindings">The discriminator types' layouts, null entries for convention types.</param>
@@ -113,9 +115,16 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             _binder.Register(recordBinding);
         }
 
-        foreach (var binding in typeBindings.Select(pair => pair.Value).OfType<CsvRecordBinding>())
+        foreach (var pair in typeBindings)
         {
-            _binder.Register(binding);
+            if (pair.Value is { } binding)
+            {
+                _binder.Register(binding);
+            }
+            else
+            {
+                _binder.RequireOwnLayout(pair.Key);
+            }
         }
     }
 
@@ -183,17 +192,55 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
-    // Stryker disable once Boolean : the configuration sets MissingFieldFound to null whenever rows are polymorphic (the only caller), so isTryGet: false also returns -1 without raising anything
-    public bool HasColumn(string name) => _csvReader.GetFieldIndex(name, isTryGet: true) >= 0;
+    public bool HasColumn(string name)
+    {
+        try
+        {
+            // Stryker disable once Boolean : the configuration sets MissingFieldFound to null whenever rows are polymorphic (the only caller), so isTryGet: false also returns -1 without raising anything
+            return _csvReader.GetFieldIndex(name, isTryGet: true) >= 0;
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
 
 
 
     /// <inheritdoc />
-    public string? GetField(string name) => _csvReader.GetField(name);
+    public string? GetField(string name)
+    {
+        try
+        {
+            return _csvReader.GetField(name);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
 
 
 
-    /// <inheritdoc cref="ICsvRecordReader.GetField(int)" />
+    // The extractor's read of a discriminator field: a failure is raised as the library's exception, like
+    // every other read across the seam (#987).
+    string? ICsvRecordReader.GetField(int index)
+    {
+        try
+        {
+            return _csvReader.GetField(index);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
+
+
+
+    // The binder's read of a field: the parser's exception passes through unchanged (see IsSourceFailure),
+    // and Bind reports and raises it once the binder has given up on the record.
+    /// <inheritdoc cref="ICsvFieldSource.GetField(int)" />
     public string? GetField(int index) => _csvReader.GetField(index);
 
 
@@ -262,6 +309,22 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             columnValue,
             error
         );
+    }
+
+
+
+    // The engine checks the dialect when the reader is created; a dialect it rejects is raised as the
+    // library's exception (#986).
+    private static CsvReader Open(TextReader reader, CsvConfiguration configuration, bool leaveOpen)
+    {
+        try
+        {
+            return new CsvReader(reader, configuration, leaveOpen);
+        }
+        catch (ConfigurationException ex)
+        {
+            throw CsvParserErrors.FromConfiguration(ex);
+        }
     }
 
 

@@ -51,6 +51,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
     /// <param name="settings">The dialect settings.</param>
     /// <param name="leaveOpen">Whether disposing this writer leaves <paramref name="writer"/> open.</param>
     /// <param name="lineBeingWritten">Returns the physical line the row being written starts on, for error reports.</param>
+    /// <exception cref="InvalidOperationException">The engine rejects the dialect in <paramref name="settings"/>.</exception>
     public CsvHelperRecordWriter
     (
         TextWriter writer,
@@ -63,7 +64,7 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         _leaveOpen = leaveOpen;
         _lineBeingWritten = lineBeingWritten;
         _culture = settings.Culture;
-        _csvWriter = new CsvWriter(new StringWriter(_row, CultureInfo.InvariantCulture), BuildConfiguration(settings));
+        _csvWriter = Open(new StringWriter(_row, CultureInfo.InvariantCulture), BuildConfiguration(settings));
         _binder = new CsvRecordWriterBinder(this);
     }
 
@@ -76,7 +77,8 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
 
     /// <summary>
     /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
-    /// binds by convention) and each discriminator type's.
+    /// binds by convention) and each discriminator type's. A discriminator type with no layout binds with its
+    /// own convention layout, never its base type's (#984).
     /// </summary>
     /// <param name="recordBinding">The record type's layout, or <see langword="null"/>.</param>
     /// <param name="typeBindings">The discriminator types' layouts, null entries for convention types.</param>
@@ -87,9 +89,16 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
             _binder.Register(recordBinding);
         }
 
-        foreach (var binding in typeBindings.Select(pair => pair.Value).OfType<CsvRecordBinding>())
+        foreach (var pair in typeBindings)
         {
-            _binder.Register(binding);
+            if (pair.Value is { } binding)
+            {
+                _binder.Register(binding);
+            }
+            else
+            {
+                _binder.RequireOwnLayout(pair.Key);
+            }
         }
     }
 
@@ -231,6 +240,22 @@ internal sealed class CsvHelperRecordWriter<[DynamicallyAccessedMembers(Dynamica
         _ = _row.Clear();
 
         return _destination.WriteAsync(_copyBuffer, 0, length);
+    }
+
+
+
+    // The engine checks the dialect when the writer is created; a dialect it rejects is raised as the
+    // library's exception (#986).
+    private static CsvWriter Open(TextWriter writer, CsvConfiguration configuration)
+    {
+        try
+        {
+            return new CsvWriter(writer, configuration);
+        }
+        catch (ConfigurationException ex)
+        {
+            throw CsvParserErrors.FromConfiguration(ex);
+        }
     }
 
 

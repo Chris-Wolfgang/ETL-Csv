@@ -101,8 +101,15 @@ public class CsvRecordWriterBinderParityTests
     // The intended differences (#932): a record type that implements IEnumerable has no layout, a setup
     // mistake the library throws as InvalidOperationException where CsvHelper's ConfigurationException was
     // reported as the record's CsvDataException. Everything else the scenario logs must still match.
+    //
+    // The intended difference (#984): a discriminator type with no layout of its own is written with its own
+    // convention layout, where CsvHelper wrote it with its base type's layout and dropped its own columns.
     private static readonly Dictionary<string, (string Legacy, string Library)[]> IntendedDifferences = new(StringComparer.Ordinal)
     {
+        ["polymorphic through a base layout"] = new[]
+        {
+            ("field 1 : Int32\ntext:\n1\n", "field e : String\nfield 1 : Int32\ntext:\ne,1\n"),
+        },
         ["string records"] = new[]
         {
             ("header failure: " + LegacyWriteFailure(1), "header failure: " + Rejected("String")),

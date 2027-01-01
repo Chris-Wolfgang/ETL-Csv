@@ -10,9 +10,17 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// neither gets its convention layout, which is then registered for it (and so for its derived types) for
 /// the rest of the run.
 /// </summary>
+/// <remarks>
+/// A type marked with <see cref="RequireOwnLayout"/> (a discriminator type with no layout of its own)
+/// never borrows a base type's layout: it binds with the layout registered for it or its own convention
+/// layout, so its own columns are read and written (#984). CsvHelper 33 bound such a type with the base
+/// type's layout and dropped its columns without an error.
+/// </remarks>
 internal sealed class CsvBindingRegistry
 {
     private readonly Dictionary<Type, CsvRecordBinding> _registered = new();
+
+    private readonly HashSet<Type> _ownLayout = new();
 
     private readonly bool _hasHeaderRecord;
 
@@ -43,6 +51,25 @@ internal sealed class CsvBindingRegistry
         }
 
         _registered[binding.RecordType] = binding;
+    }
+
+
+
+    /// <summary>
+    /// Marks <paramref name="type"/> as binding with its own layout for this run: the one registered for it
+    /// or, failing that, its convention layout, never a base type's (#984).
+    /// </summary>
+    /// <remarks>
+    /// A type that implements <see cref="System.Collections.IEnumerable"/> has no convention layout, so it
+    /// is left unmarked and still binds through its base type's layout when it has none of its own.
+    /// </remarks>
+    /// <param name="type">The record type.</param>
+    public void RequireOwnLayout(Type type)
+    {
+        if (!typeof(System.Collections.IEnumerable).IsAssignableFrom(type))
+        {
+            _ownLayout.Add(type);
+        }
     }
 
 
@@ -87,10 +114,21 @@ internal sealed class CsvBindingRegistry
 
 
 
-    // The layout registered for the type or, failing that, for its nearest base type.
+    // The layout registered for the type or, failing that and unless the type binds with its own layout,
+    // for its nearest base type.
     private CsvRecordBinding? Find(Type type)
     {
-        for (var current = type; current is not null; current = current.BaseType)
+        if (_registered.TryGetValue(type, out var own))
+        {
+            return own;
+        }
+
+        if (_ownLayout.Contains(type))
+        {
+            return null;
+        }
+
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (_registered.TryGetValue(current, out var binding))
             {

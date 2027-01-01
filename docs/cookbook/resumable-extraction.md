@@ -94,7 +94,7 @@ static async Task WriteCheckpointAtomicAsync(string path, int count, Cancellatio
 {
     var temp = path + "." + Path.GetRandomFileName() + ".tmp";
     await File.WriteAllTextAsync(temp, count.ToString(CultureInfo.InvariantCulture), ct);
-    File.Move(temp, path, overwrite: true);   // atomic replace (netcoreapp3.0+ / netstandard2.1; File.Replace on net462 / netstandard2.0)
+    File.Move(temp, path, overwrite: true);   // atomic replace (.NET Core 3.0+ / .NET 5+; on net462 and netstandard2.x, try File.Move and fall back to File.Replace)
 }
 ```
 

@@ -92,9 +92,9 @@ static async IAsyncEnumerable<Person> GetPeopleAsync()
 }
 ```
 
-> **Tip:** if you prefer `someCollection.ToAsyncEnumerable()` (used elsewhere in
-> this README's examples), add the [`System.Linq.Async`](https://www.nuget.org/packages/System.Linq.Async)
-> package — it's a drop-in helper not included in the BCL.
+> **Tip:** to load an in-memory collection, call `someCollection.ToAsyncEnumerable()` instead of
+> writing an iterator. On .NET 10 and later it is part of the framework (`System.Linq.AsyncEnumerable`);
+> on earlier targets add the [`System.Linq.Async`](https://www.nuget.org/packages/System.Linq.Async) package.
 
 That's the full surface for the simplest case. The library auto-maps record properties to CSV columns by name; everything below is opt-in.
 
@@ -120,6 +120,7 @@ That's the full surface for the simplest case. The library auto-maps record prop
 | Line terminator for written records; skip or surface blank lines when reading | `NewLine` (loader), `IgnoreBlankLines` (extractor) |
 | `LeaveOpen` semantics matching .NET conventions | `LeaveOpen` |
 | Trim whitespace inside or outside quotes | `TrimOptions` |
+| Culture for parsing and formatting numbers and dates (defaults to the host's current culture; see [below](#example-parsing-and-formatting-culture)) | `Culture` (options record) |
 | Skip-or-abort policy for rows that fail to parse or convert, and records that fail to write | `ErrorPolicy` (options record) |
 | Custom quoting callback | `ShouldQuote` |
 | Fluent `EtlPipeline` source / sink builders (see [pipeline extensions](docs/pipeline-extensions.md)) | `EtlPipelineCsvExtensions.CsvExtractor<T>(…)` / `CsvLoader<T>(…)`, `ICsvExtractorBuilder<T>`, `ICsvLoaderBuilder<T>` |
@@ -271,6 +272,22 @@ The default policy aborts, as before. A record type with no column layout (one t
 `IEnumerable`, which throws `InvalidOperationException`) and a failure in the destination writer
 itself always abort. To drop records before they are written, use `Validators` with
 `OnValidationFailure = CsvValidationFailureAction.Skip`.
+
+### Example: Parsing and formatting culture
+
+Numbers and dates are parsed and formatted with `Culture` from the options record. Left unset, it is the
+current culture of the thread that starts the run, so the same file can read differently on another
+machine: on a de-DE host `9.99` is read as `999`, and `9.99m` is written as `"9,99"`. For files exchanged
+between systems, set the culture the file was produced in, usually `CultureInfo.InvariantCulture`:
+
+```csharp
+using System.Globalization;
+
+var extractor = new CsvExtractor<Order>(reader, new CsvExtractorOptions<Order> { Culture = CultureInfo.InvariantCulture });
+var loader    = new CsvLoader<Order>(writer,    new CsvLoaderOptions<Order>    { Culture = CultureInfo.InvariantCulture });
+```
+
+A per-column `Format` is still applied with this culture.
 
 ### Example: Comment and blank lines and the item counts
 

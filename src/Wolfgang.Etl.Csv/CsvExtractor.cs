@@ -156,7 +156,10 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// </exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="options"/> sets both <c>Schema</c> and a non-empty <c>ColumnMaps</c>, or its
-    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>.
+    /// <c>Schema</c> was built for a record type other than <typeparamref name="TRecord"/>, or its dialect
+    /// cannot be parsed: an empty <c>Delimiter</c>, a <c>Delimiter</c> that contains a line ending, the
+    /// <c>Quote</c> or the <c>Escape</c> character, or consists only of spaces, or a <c>Quote</c> or
+    /// <c>Escape</c> that is a line ending or a space.
     /// </exception>
     [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public setters in some flows). The library is not trim/NativeAOT safe.")]
     public CsvExtractor
@@ -212,14 +215,17 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
 
     // Rejects option values the parser would otherwise fail on mid-enumeration with an error that does
-    // not name the option (an empty Delimiter is an IndexOutOfRangeException; a name-based
-    // Discriminator without a header row raises a parser error that ErrorPolicy can swallow).
+    // not name the option (an empty Delimiter is an IndexOutOfRangeException; a dialect the engine
+    // cannot parse is the engine's own exception, #986; a name-based Discriminator without a header row
+    // raises a parser error that ErrorPolicy can swallow).
     internal static void ValidateOptionValues(CsvExtractorOptions<TRecord> options)
     {
         if (string.IsNullOrEmpty(options.Delimiter))
         {
             throw new ArgumentException("Delimiter must not be null or empty.", nameof(options));
         }
+
+        CsvDialect.Validate(options.Delimiter, options.Quote, options.Escape, newLine: null, nameof(options));
 
         if (options.Discriminator is { ColumnName: null, ColumnIndex: < 0 })
         {
@@ -446,6 +452,12 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// are tolerated so narrower row shapes bind cleanly, and an unmapped discriminator value is handled
     /// per <see cref="CsvDiscriminator{TBase}.UnknownDiscriminator"/>.
     /// </summary>
+    /// <remarks>
+    /// A discriminator that selects its column by <see cref="CsvDiscriminator{TBase}.ColumnName"/> needs
+    /// <see cref="HasHeaderRecord"/>, and one that selects it by <see cref="CsvDiscriminator{TBase}.ColumnIndex"/>
+    /// needs a non-negative index. The options constructor rejects either mistake; when the deprecated
+    /// setters make it, extraction throws <see cref="InvalidOperationException"/> before it reads anything.
+    /// </remarks>
     public CsvDiscriminator<TRecord>? Discriminator { get => _discriminator; [Obsolete("Configure Discriminator through CsvExtractorOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _discriminator = value; }
 
 
@@ -596,6 +608,8 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
 
         // Observe a token cancelled before the run before touching the caller's reader.
         token.ThrowIfCancellationRequested();
+
+        EnsureDiscriminatorFitsTheDialect();
 
         await SkipPreambleAsync(token).ConfigureAwait(false);
 
@@ -837,6 +851,26 @@ public sealed class CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessed
             throw new InvalidOperationException
             (
                 $"The discriminator column '{columnName}' was not found in the header record."
+            );
+        }
+    }
+
+
+
+    // The deprecated setters can pair a Discriminator with a dialect the options constructor rejects
+    // (ValidateOptionValues), so the run checks the pair again before it reads anything (#987).
+    private void EnsureDiscriminatorFitsTheDialect()
+    {
+        if (Discriminator is { ColumnName: null, ColumnIndex: < 0 })
+        {
+            throw new InvalidOperationException("A Discriminator that selects its column by ColumnIndex requires a non-negative ColumnIndex.");
+        }
+
+        if (Discriminator is { ColumnName: not null } && !HasHeaderRecord)
+        {
+            throw new InvalidOperationException
+            (
+                "A Discriminator that selects its column by ColumnName requires HasHeaderRecord = true; use ColumnIndex without a header row."
             );
         }
     }

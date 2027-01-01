@@ -78,7 +78,10 @@ Console.WriteLine($"Invalid rows: {progress.Value?.CurrentInvalidItemCount}");
 
 The same trio (`Validators`, `OnValidationFailure`, `InvalidRecordHandler`) exists on
 `CsvLoader<TRecord>` and runs **before** each record is written — so an invalid record is never written
-under `Skip`, and `CsvInvalidRecord.LineNumber` reports the record's 1-based ordinal in the input.
+under `Skip`. On the loader, `CsvInvalidRecord.LineNumber` is the 1-based physical line of the **output**
+that the record would have started on, one past the last line written: with a header, the first record is
+line 2, and a line break inside a quoted field moves later records down. It is not the record's position
+in the input sequence; if you need that, keep your own counter as you yield the records.
 
 ## Not in scope (yet)
 
