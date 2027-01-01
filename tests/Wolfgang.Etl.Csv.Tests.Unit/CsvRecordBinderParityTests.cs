@@ -151,20 +151,23 @@ public class CsvRecordBinderParityTests
 
 
 
+    // The intended difference (#985): CsvHelper kept the first run's culture on a cached layout, so a later
+    // run of the same type converted with it; the library converts every run with that run's own culture.
     [Fact]
-    public async Task A_cached_layout_keeps_the_culture_of_its_first_run_as_CsvHelper_did()
+    public async Task A_cached_layout_converts_each_run_with_its_own_culture()
     {
         const string csv = "amount\n\"1,5\"\n1.5\n";
 
-        var expected = await Run<PinnedCulture>(legacy: true, csv, culture: German)
-            + await Run<PinnedCulture>(legacy: true, csv, culture: CultureInfo.InvariantCulture);
-        var actual = await Run<PinnedCulture>(legacy: false, csv, culture: German)
-            + await Run<PinnedCulture>(legacy: false, csv, culture: CultureInfo.InvariantCulture);
+        var german = await Run<PinnedCulture>(legacy: false, csv, culture: German);
+        var invariant = await Run<PinnedCulture>(legacy: false, csv, culture: CultureInfo.InvariantCulture);
 
         Assert.Equal
         (
-            expected,
-            actual
+            (
+                "record: PinnedCulture{Amount=1.5}\nrecord: PinnedCulture{Amount=15}\n",
+                "record: PinnedCulture{Amount=15}\nrecord: PinnedCulture{Amount=1.5}\n"
+            ),
+            (german, invariant)
         );
     }
 
