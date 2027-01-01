@@ -4,7 +4,7 @@ using Wolfgang.Etl.Csv.Examples.PolymorphicRows;
 
 // Polymorphic rows: one CSV mixes three shapes keyed by the first column. A CsvDiscriminator binds
 // each row to the right concrete type on read, and writes each record back by its runtime type on load
-// — so the file round-trips byte-for-byte.
+// — so the file round-trips byte-for-byte (NewLine matches the input's \n; the loader defaults to \r\n).
 
 const string csv =
     "HDR,B001,2026-01-15\n" +
@@ -66,13 +66,16 @@ using (var writer = new StreamWriter(buffer, new UTF8Encoding(encoderShouldEmitU
         new CsvLoaderOptions<LedgerRow>
         {
             Discriminator = discriminator,
+            NewLine = "\n",
         }
     );
     await loader.LoadAsync(ToAsync(rows));
     await writer.FlushAsync();
 }
 
-Console.Write(Encoding.UTF8.GetString(buffer.ToArray()));
+var written = Encoding.UTF8.GetString(buffer.ToArray());
+Console.Write(written);
+Console.WriteLine(string.Equals(written, csv, StringComparison.Ordinal) ? "Round trip: identical bytes." : "Round trip: output differs from the input.");
 
 static async IAsyncEnumerable<T> ToAsync<T>(IEnumerable<T> items)
 {
