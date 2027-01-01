@@ -7,20 +7,20 @@
   },
   "scenarios": {
     "round_trip_mixed": {
-      "allocatedBytes": 33531856,
-      "elapsedMs": 206.6
+      "allocatedBytes": 37910160,
+      "elapsedMs": 397.9
     },
     "concurrent_streaming": {
-      "allocatedBytes": 34529776,
-      "elapsedMs": 290.0
+      "allocatedBytes": 41041472,
+      "elapsedMs": 288.7
     },
     "windowed_paging": {
-      "allocatedBytes": 28026616,
-      "elapsedMs": 110.2
+      "allocatedBytes": 31229856,
+      "elapsedMs": 91.0
     },
     "bursty_small": {
-      "allocatedBytes": 273111488,
-      "elapsedMs": 5279.0
+      "allocatedBytes": 142859712,
+      "elapsedMs": 324.0
     }
   }
 }
