@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using CsvHelper;
 using CsvHelper.Configuration;
@@ -103,7 +102,8 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
     /// <summary>
     /// Registers the run's layouts with the library's binder (#931): the record type's own (null when it
-    /// binds by convention) and each discriminator type's.
+    /// binds by convention) and each discriminator type's. A discriminator type with no layout binds with its
+    /// own convention layout, never its base type's (#984).
     /// </summary>
     /// <param name="recordBinding">The record type's layout, or <see langword="null"/>.</param>
     /// <param name="typeBindings">The discriminator types' layouts, null entries for convention types.</param>
@@ -114,9 +114,16 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
             _binder.Register(recordBinding);
         }
 
-        foreach (var binding in typeBindings.Select(pair => pair.Value).OfType<CsvRecordBinding>())
+        foreach (var pair in typeBindings)
         {
-            _binder.Register(binding);
+            if (pair.Value is { } binding)
+            {
+                _binder.Register(binding);
+            }
+            else
+            {
+                _binder.RequireOwnLayout(pair.Key);
+            }
         }
     }
 

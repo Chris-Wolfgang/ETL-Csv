@@ -120,8 +120,34 @@ public class CsvRecordBinderParityTests
     // The intended difference (#932): a record type that implements IEnumerable has no layout, a setup
     // mistake the library throws as InvalidOperationException where CsvHelper's ConfigurationException was
     // reported as a CsvDataException. Everything else the scenario logs must still match.
+    //
+    // The intended difference (#984): a discriminator type with no layout of its own binds with its own
+    // convention layout, where CsvHelper bound it with its base type's layout, dropping its own columns or
+    // failing to construct it.
     private static readonly Dictionary<string, (string Legacy, string Library)[]> IntendedDifferences = new(StringComparer.Ordinal)
     {
+        ["polymorphic"] = new[]
+        {
+            ("record: Derived{Extra=null, Id=1}", "record: Derived{Extra='e', Id=1}"),
+        },
+        ["polymorphic reflective"] = new[]
+        {
+            ("record: Derived{Extra=null, Id=1}", "record: Derived{Extra='e', Id=1}"),
+        },
+        ["polymorphic derived from a base with constructor parameters"] = new[]
+        {
+            (
+                "reading exception: 2|1|kind|d|CsvDataException Other 'The record could not be read: Expression of type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalBase' cannot be used for return type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalDerived' (line 2, column 1, 'kind')' line 2 column 1 'kind' raw 'd,x,1\n' inner System.ArgumentException 'Expression of type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalBase' cannot be used for return type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalDerived'' inner null\nfailure: CsvDataException Other 'The record could not be read: Expression of type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalBase' cannot be used for return type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalDerived' (line 2, column 1, 'kind')' line 2 column 1 'kind' raw 'd,x,1\n' inner System.ArgumentException 'Expression of type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalBase' cannot be used for return type 'Wolfgang.Etl.Csv.Tests.Unit.CsvRecordBinderParityTests+PositionalDerived'' inner null\n",
+                "record: PositionalDerived{Count=1, Name='x'}\n"
+            ),
+        },
+        ["dynamic rows polymorphic"] = new[]
+        {
+            (
+                "reading exception: 4|1|kind|d|CsvDataException Other 'The record could not be read. (line 4, column 1, 'kind')' line 4 column 1 'kind' raw 'd,2,x\n' inner null\nfailure: CsvDataException Other 'The record could not be read. (line 4, column 1, 'kind')' line 4 column 1 'kind' raw 'd,2,x\n' inner null\n",
+                "record: Derived{Extra='x', Id=2}\n"
+            ),
+        },
         ["string record"] = new[]
         {
             ("header: CsvDataException Other 'The record could not be read.' line -1 column -1 '' raw '' inner null", "header: " + Rejected("String")),

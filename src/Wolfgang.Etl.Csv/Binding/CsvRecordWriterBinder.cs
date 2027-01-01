@@ -76,6 +76,14 @@ internal sealed class CsvRecordWriterBinder
 
 
 
+    /// <summary>
+    /// Marks <paramref name="type"/> as binding with its own layout for this run, never a base type's (#984).
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    public void RequireOwnLayout(Type type) => _registry.RequireOwnLayout(type);
+
+
+
     /// <summary>Writes the header names of <paramref name="type"/>.</summary>
     /// <param name="type">The record type.</param>
     [RequiresUnreferencedCode("Reflects over the public properties and constructors of the record type when it has no registered layout.")]

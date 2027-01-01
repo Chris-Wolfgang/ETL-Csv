@@ -21,7 +21,8 @@ namespace Wolfgang.Etl.Csv.Binding;
 /// <list type="bullet">
 /// <item>a type's layout is the one registered for it or, failing that, for its nearest base type; a type
 /// with neither gets the convention layout, which is then registered for it (and so for its derived
-/// types) for the rest of the run;</item>
+/// types) for the rest of the run; a discriminator type with no layout of its own binds with its own
+/// convention layout, never its base type's (#984), where CsvHelper dropped its columns;</item>
 /// <item>the column each member reads is looked up once per type, on the first record bound to it;</item>
 /// <item>a type with constructor parameters is built through its constructor alone; any other type is
 /// created and its settable members filled in layout order, nested objects after the members;</item>
@@ -69,6 +70,14 @@ internal sealed class CsvRecordBinder
     /// <param name="binding">The layout.</param>
     /// <exception cref="InvalidOperationException">The layout binds nothing.</exception>
     public void Register(CsvRecordBinding binding) => _registry.Register(binding);
+
+
+
+    /// <summary>
+    /// Marks <paramref name="type"/> as binding with its own layout for this run, never a base type's (#984).
+    /// </summary>
+    /// <param name="type">The record type.</param>
+    public void RequireOwnLayout(Type type) => _registry.RequireOwnLayout(type);
 
 
 
