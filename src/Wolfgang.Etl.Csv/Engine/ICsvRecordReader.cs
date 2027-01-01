@@ -60,6 +60,7 @@ internal interface ICsvRecordReader : IDisposable
     /// </summary>
     /// <param name="name">The column name.</param>
     /// <returns><see langword="true"/> when the header names the column.</returns>
+    /// <exception cref="CsvDataException">The column could not be looked up (for example, there is no header record).</exception>
     bool HasColumn(string name);
 
 
@@ -69,6 +70,7 @@ internal interface ICsvRecordReader : IDisposable
     /// </summary>
     /// <param name="name">The column name.</param>
     /// <returns>The field, or <see langword="null"/> when the record has no such field.</returns>
+    /// <exception cref="CsvDataException">The field could not be read (for example, there is no header record to find the column by name).</exception>
     string? GetField(string name);
 
 
@@ -78,6 +80,7 @@ internal interface ICsvRecordReader : IDisposable
     /// </summary>
     /// <param name="index">The 0-based field index.</param>
     /// <returns>The field, or <see langword="null"/> when the record has no such field.</returns>
+    /// <exception cref="CsvDataException">The field could not be read.</exception>
     string? GetField(int index);
 
 

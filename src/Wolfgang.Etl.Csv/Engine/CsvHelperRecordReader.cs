@@ -184,17 +184,55 @@ internal sealed class CsvHelperRecordReader : ICsvRecordReader, ICsvFieldSource
 
 
     /// <inheritdoc />
-    // Stryker disable once Boolean : the configuration sets MissingFieldFound to null whenever rows are polymorphic (the only caller), so isTryGet: false also returns -1 without raising anything
-    public bool HasColumn(string name) => _csvReader.GetFieldIndex(name, isTryGet: true) >= 0;
+    public bool HasColumn(string name)
+    {
+        try
+        {
+            // Stryker disable once Boolean : the configuration sets MissingFieldFound to null whenever rows are polymorphic (the only caller), so isTryGet: false also returns -1 without raising anything
+            return _csvReader.GetFieldIndex(name, isTryGet: true) >= 0;
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
 
 
 
     /// <inheritdoc />
-    public string? GetField(string name) => _csvReader.GetField(name);
+    public string? GetField(string name)
+    {
+        try
+        {
+            return _csvReader.GetField(name);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
 
 
 
-    /// <inheritdoc cref="ICsvRecordReader.GetField(int)" />
+    // The extractor's read of a discriminator field: a failure is raised as the library's exception, like
+    // every other read across the seam (#987).
+    string? ICsvRecordReader.GetField(int index)
+    {
+        try
+        {
+            return _csvReader.GetField(index);
+        }
+        catch (CsvHelperException ex)
+        {
+            throw Raise(ex);
+        }
+    }
+
+
+
+    // The binder's read of a field: the parser's exception passes through unchanged (see IsSourceFailure),
+    // and Bind reports and raises it once the binder has given up on the record.
+    /// <inheritdoc cref="ICsvFieldSource.GetField(int)" />
     public string? GetField(int index) => _csvReader.GetField(index);
 
 

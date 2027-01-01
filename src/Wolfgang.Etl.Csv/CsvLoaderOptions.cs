@@ -29,7 +29,8 @@ namespace Wolfgang.Etl.Csv;
 /// <see cref="ItemErrorAction.Skip"/> drops the record with no partial row left behind, counts it in
 /// <see cref="CsvLoaderProgress.CurrentErrorItemCount"/>, and the load continues; the line numbers of
 /// later records follow the rows actually written. The default policy aborts: the exception propagates
-/// out of <c>LoadAsync</c>. The policy sees the exception and the record's 1-based position in the input
+/// out of <c>LoadAsync</c>, and the failed record's partial row is dropped too, so a caller-owned writer
+/// holds only the rows written before it. The policy sees the exception and the record's 1-based position in the input
 /// sequence as <see cref="ItemErrorContext.ItemNumber"/>; it gets no raw content.
 /// A record type with no column layout (one that implements <see cref="System.Collections.IEnumerable"/>,
 /// written through a layout: an <see cref="InvalidOperationException"/> raised at the header or before the

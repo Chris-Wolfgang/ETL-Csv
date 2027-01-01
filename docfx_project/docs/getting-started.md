@@ -76,8 +76,8 @@ Delimiters, headers, column maps, validation and error handling are configured t
 
 ## Common Issues
 
-- **Values parse differently on another machine:** parsing and formatting follow the host's current culture.
-- **NativeAOT / trimming:** the extractor and loader are `[RequiresUnreferencedCode]`. CsvHelper reflects over the record type, so the library is not trim-safe.
+- **Values parse differently on another machine:** parsing and formatting follow the host's current culture unless you set `Culture` on `CsvExtractorOptions<TRecord>` / `CsvLoaderOptions<TRecord>`. For files exchanged between systems, set `Culture = CultureInfo.InvariantCulture` (or the culture the file was produced in).
+- **NativeAOT / trimming:** the extractor and loader are `[RequiresUnreferencedCode]`. The library binds records by reflecting over the record type's members at run time, so it is not trim-safe.
 
 ## Additional Resources
 

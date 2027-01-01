@@ -223,7 +223,15 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private string _delimiter = ",";
 
     /// <summary>Gets or sets the field delimiter. Default is <c>","</c>.</summary>
-    public string Delimiter { get => _delimiter; [Obsolete("Configure Delimiter through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _delimiter = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string Delimiter
+    {
+        get => _delimiter;
+        [Obsolete("Configure Delimiter through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _delimiter = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("Delimiter must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
@@ -275,7 +283,15 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private string _newLine = "\r\n";
 
     /// <summary>Gets or sets the line terminator written between records.</summary>
-    public string NewLine { get => _newLine; [Obsolete("Configure NewLine through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _newLine = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string NewLine
+    {
+        get => _newLine;
+        [Obsolete("Configure NewLine through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _newLine = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("NewLine must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
@@ -648,16 +664,19 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
         catch (CsvDataException error)
         {
             // The record failed while its row was being formatted, before any of it reached the output.
-            // The ErrorPolicy decides: Abort (the default) rethrows; Skip withdraws the row and counts the
-            // error (HandleItemError increments CurrentErrorItemCount).
+            // The row is withdrawn whatever the policy, so the flush and dispose that follow an abort do
+            // not copy half a record to a caller-owned writer (#990). The ErrorPolicy then decides: Abort
+            // (the default) rethrows; Skip counts the error (HandleItemError increments
+            // CurrentErrorItemCount) and the load continues.
+            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
+            await recordWriter.DiscardRecordAsync().ConfigureAwait(false);
+            _pendingFieldLineBreaks = 0;
+
             if (RouteItemError(error) == ItemErrorAction.Abort)
             {
                 throw;
             }
 
-            // Stryker disable once Boolean : ConfigureAwait only changes which context the continuation resumes on; no test or caller of this library-internal await can observe it
-            await recordWriter.DiscardRecordAsync().ConfigureAwait(false);
-            _pendingFieldLineBreaks = 0;
             return false;
         }
 
