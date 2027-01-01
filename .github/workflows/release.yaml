@@ -1241,10 +1241,19 @@ jobs:
           PRERELEASE: ${{ steps.draft.outputs.prerelease }}
         run: |
           set -euo pipefail
+          # The tag decides prerelease status (#798): a hyphenated tag (v1.2.0-rc.1) is a
+          # prerelease, any other is stable. Set it here as well as at draft creation, because a
+          # draft saved in the UI keeps whatever its checkbox said; an RC draft left unchecked
+          # would otherwise be published as stable and marked latest.
+          prerelease=false
+          case "$TAG_NAME" in *-*) prerelease=true ;; esac
+          if [ "$PRERELEASE" != "$prerelease" ]; then
+            echo "::notice::Draft for $TAG_NAME had prerelease=$PRERELEASE; publishing it with prerelease=$prerelease to match the tag."
+          fi
           # Drafts and prereleases cannot be "latest", so only ask for it on a stable release.
           make_latest=true
-          if [ "$PRERELEASE" = "true" ]; then make_latest=false; fi
-          gh api "repos/$GH_REPO/releases/$RELEASE_ID" -X PATCH -F draft=false -f make_latest="$make_latest" --jq '.html_url'
+          if [ "$prerelease" = "true" ]; then make_latest=false; fi
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" -X PATCH -F draft=false -F prerelease="$prerelease" -f make_latest="$make_latest" --jq '.html_url'
 
           if [ "$(gh release view "$TAG_NAME" --json isImmutable --jq '.isImmutable')" = "true" ]; then
             echo "::notice::Release $TAG_NAME is published and immutable."
