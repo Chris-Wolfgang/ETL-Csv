@@ -29,7 +29,7 @@ internal static class CsvLogMessages
     // SkippedItem reports progress through the SkipItemCount window only. Rows skipped for another
     // reason have their own events, so the log does not read "Skipped item 3 of 2" or "1 of 0".
     internal static readonly Action<ILogger, int, Exception?> SkippedUnmappedRecord =
-        LoggerMessage.Define<int>(LogLevel.Debug, new EventId(4, nameof(SkippedUnmappedRecord)), "Skipped item {SkippedCount}: no class map matches its discriminator value or runtime type.");
+        LoggerMessage.Define<int>(LogLevel.Debug, new EventId(4, nameof(SkippedUnmappedRecord)), "Skipped item {SkippedCount}: no discriminator mapping matches its discriminator value or runtime type.");
 
     internal static readonly Action<ILogger, int, Exception?> ReachedMaximumItemCount =
         LoggerMessage.Define<int>(LogLevel.Debug, new EventId(3, nameof(ReachedMaximumItemCount)), "Reached MaximumItemCount of {MaximumItemCount}. Stopping.");

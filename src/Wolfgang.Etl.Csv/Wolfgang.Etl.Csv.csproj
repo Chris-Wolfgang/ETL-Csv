@@ -32,7 +32,7 @@
   </PropertyGroup>
 
   <!-- Trim / AOT analyzers (repository baseline item 18). This does NOT claim the library is
-       trim-safe: CsvHelper reflects over the record type, so the extractor and loader entry points
+       trim-safe: the library's binder reflects over the record type, so the extractor and loader entry points
        carry [RequiresUnreferencedCode] / [RequiresDynamicCode]. The flags turn on the trim, AOT and
        single-file analyzers so those annotations are verified to be complete, and mark the
        assembly so a consumer's trimmer analyzes it instead of treating it as opaque. They only

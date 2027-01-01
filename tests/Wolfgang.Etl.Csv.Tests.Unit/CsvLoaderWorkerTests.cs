@@ -157,8 +157,8 @@ public class CsvLoaderWorkerTests
     [Fact]
     public async Task LoadAsync_when_ColumnMaps_is_empty_writes_the_default_shape()
     {
-        // An empty list means "no runtime maps"; it must not reach BuildFromColumnMaps, which
-        // rejects an empty list.
+        // An empty list means "no runtime maps"; it must not reach CsvRecordBindings.FromColumnMaps,
+        // which rejects an empty list.
         using var stream = new MemoryStream();
         using var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true);
         var sut = new CsvLoader<PersonRecord>

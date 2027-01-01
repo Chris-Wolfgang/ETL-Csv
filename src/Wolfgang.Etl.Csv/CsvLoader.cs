@@ -64,7 +64,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     /// <param name="streamWriter">The <see cref="StreamWriter"/> to write CSV data to.</param>
     /// <exception cref="ArgumentNullException"><paramref name="streamWriter"/> is <c>null</c>.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over TRecord and each record's runtime type, beyond what DynamicallyAccessedMembers can express (collection-typed members, types chosen by a discriminator). The library is not trim/NativeAOT safe.")]
     public CsvLoader
     (
         StreamWriter streamWriter
@@ -86,7 +86,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     /// <exception cref="ArgumentNullException">
     /// <paramref name="streamWriter"/> is <c>null</c>.
     /// </exception>
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over TRecord and each record's runtime type, beyond what DynamicallyAccessedMembers can express (collection-typed members, types chosen by a discriminator). The library is not trim/NativeAOT safe.")]
     public CsvLoader
     (
         StreamWriter streamWriter,
@@ -149,7 +149,7 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     /// line ending, the <c>Quote</c> or the <c>Escape</c> character, consists only of spaces, or equals
     /// <c>NewLine</c>, or a <c>Quote</c> or <c>Escape</c> that is a line ending, a space, or equals <c>NewLine</c>.
     /// </exception>
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over TRecord's members beyond what DynamicallyAccessedMembers can express (type converter constructors, non-public getters in some flows). The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over TRecord and each record's runtime type, beyond what DynamicallyAccessedMembers can express (collection-typed members, types chosen by a discriminator). The library is not trim/NativeAOT safe.")]
     public CsvLoader
     (
         StreamWriter streamWriter,

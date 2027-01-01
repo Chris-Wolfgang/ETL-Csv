@@ -31,7 +31,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over T. The library is not trim/NativeAOT safe.")]
     public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this EtlPipeline pipeline,
@@ -67,7 +67,7 @@ public static class EtlPipelineCsvExtensions
     /// <param name="reader">The reader to read CSV data from.</param>
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="reader"/> is <see langword="null"/>.</exception>
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over T. The library is not trim/NativeAOT safe.")]
     public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this EtlPipeline pipeline,
@@ -98,7 +98,7 @@ public static class EtlPipelineCsvExtensions
     /// <param name="extractor">The extractor that seeds the pipeline.</param>
     /// <returns>An <see cref="ICsvExtractorBuilder{T}"/> for inline configuration and chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="extractor"/> is <see langword="null"/>.</exception>
-    [RequiresUnreferencedCode("CsvExtractor uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvExtractor binds records by reflection over T. The library is not trim/NativeAOT safe.")]
     [Obsolete("Configure the extractor through its options constructor and start the pipeline with EtlPipeline.Create().From(extractor), or use the path or StreamReader overload, which builds the extractor from the fluent settings. Configuring an already-constructed extractor writes its deprecated setters; this overload will be removed with them.")]
     [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public static ICsvExtractorBuilder<T> CsvExtractor<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
@@ -133,7 +133,7 @@ public static class EtlPipelineCsvExtensions
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty or whitespace.</exception>
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over T. The library is not trim/NativeAOT safe.")]
     public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this IEtlPipeline<T> pipeline,
@@ -170,7 +170,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvLoaderBuilder{T}"/> for inline configuration; call
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="writer"/> is <see langword="null"/>.</exception>
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over T. The library is not trim/NativeAOT safe.")]
     public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
     (
         this IEtlPipeline<T> pipeline,
@@ -202,7 +202,7 @@ public static class EtlPipelineCsvExtensions
     /// <returns>An <see cref="ICsvLoaderBuilder{T}"/> for inline configuration; call
     /// <see cref="IEtlPipelineSink.RunAsync(IProgress{EtlPipelineProgress}, System.Threading.CancellationToken)"/> to run.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="pipeline"/> or <paramref name="loader"/> is <see langword="null"/>.</exception>
-    [RequiresUnreferencedCode("CsvLoader uses CsvHelper, which reflects over T's members. The library is not trim/NativeAOT safe.")]
+    [RequiresUnreferencedCode("CsvLoader writes records by reflection over T. The library is not trim/NativeAOT safe.")]
     [Obsolete("Configure the loader through its options constructor and finish the pipeline with To(loader), or use the path or StreamWriter overload, which builds the loader from the fluent settings. Configuring an already-constructed loader writes its deprecated setters; this overload will be removed with them.")]
     [SuppressMessage("Major Code Smell", "S1133:Deprecated code should be removed", Justification = "Intentional deprecation; removal is scheduled with the #283 removal wave.")]
     public static ICsvLoaderBuilder<T> CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>
