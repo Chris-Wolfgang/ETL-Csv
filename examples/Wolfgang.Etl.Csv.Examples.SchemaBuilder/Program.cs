@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Wolfgang.Etl.Csv;
 using Wolfgang.Etl.Csv.Examples.SchemaBuilder;
@@ -6,6 +7,9 @@ using Wolfgang.Etl.Csv.Examples.SchemaBuilder;
 // layout with a fluent, compile-time-checked schema. Property selectors (o => o.Id) are checked
 // by the compiler and survive a rename, and the resulting CsvSchema is applied through the same
 // mapping path the attributes use — so a code-built schema behaves identically to an attributed record.
+//
+// Both stages set Culture = InvariantCulture: the amounts use '.' as the decimal separator, and without
+// it a de-DE or fr-FR host would read "42.50" as 4250 and write 12.00 as "12,00".
 var schema = new CsvSchemaBuilder<Order>()
     .Column(o => o.Id, name: "order_id")
     .Column(o => o.PlacedOn, name: "placed_at", format: "yyyy-MM-dd")
@@ -22,7 +26,7 @@ Console.WriteLine();
 
 using (var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv))))
 {
-    var extractor = new CsvExtractor<Order>(reader, new CsvExtractorOptions<Order> { Schema = schema });
+    var extractor = new CsvExtractor<Order>(reader, new CsvExtractorOptions<Order> { Schema = schema, Culture = CultureInfo.InvariantCulture });
     await foreach (var order in extractor.ExtractAsync())
     {
         Console.WriteLine($"  #{order.Id}  placed {order.PlacedOn:yyyy-MM-dd}  total {order.Total:0.00}");
@@ -41,7 +45,7 @@ var orders = new[]
 
 using (var writer = new StreamWriter(Console.OpenStandardOutput(), leaveOpen: true))
 {
-    var loader = new CsvLoader<Order>(writer, new CsvLoaderOptions<Order> { LeaveOpen = true, Schema = schema });
+    var loader = new CsvLoader<Order>(writer, new CsvLoaderOptions<Order> { LeaveOpen = true, Schema = schema, Culture = CultureInfo.InvariantCulture });
     await loader.LoadAsync(ToAsync(orders));
     await writer.FlushAsync();
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Wolfgang.Etl.Csv;
 using Wolfgang.Etl.Csv.Examples.DynamicTemplates;
@@ -80,6 +81,10 @@ static async Task ReadAndPrintAsync(CsvTemplate template)
 
             // We bind by column position, so headers (if any) are not used.
             HasHeaderRecord = false,
+
+            // The supplier files write prices with '.' as the decimal separator. Read them with the
+            // invariant culture so a de-DE or fr-FR host does not read "82.50" as 8250.
+            Culture = CultureInfo.InvariantCulture,
 
             // The runtime mapping descriptor — built fresh from the template each run.
             // Convert the human-friendly 1-based column positions to the library's 0-based Index.
