@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Csv.Engine;
@@ -42,8 +43,10 @@ public sealed class CsvEngineSeamTranslationTests
             ),
             leaveOpen: false,
             preambleLineCount: 0,
-            onBadData: _ => { },
-            onReadingException: _ => { }
+            // These tests never reach a record-binding failure, so nothing is reported. List.Add
+            // keeps the callbacks free of a lambda body that no test here could cover.
+            onBadData: new List<CsvBadDataInfo>().Add,
+            onReadingException: new List<CsvReadingExceptionInfo>().Add
         );
 
 
@@ -61,12 +64,8 @@ public sealed class CsvEngineSeamTranslationTests
 
 
     private static async Task DrainAsync<T>(CsvExtractor<T> sut)
-        where T : notnull
-    {
-        await foreach (var _ in sut.ExtractAsync())
-        {
-        }
-    }
+        where T : notnull =>
+        await sut.ExtractAsync().ToListAsync();
 
 
 
