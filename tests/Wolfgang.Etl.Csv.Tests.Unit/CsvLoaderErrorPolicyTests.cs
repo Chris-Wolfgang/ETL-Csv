@@ -50,7 +50,7 @@ public class CsvLoaderErrorPolicyTests
 
 
     [Fact]
-    public async Task The_default_policy_still_aborts_with_the_write_failure_and_the_same_output()
+    public async Task The_default_policy_aborts_with_the_write_failure_and_drops_the_partial_row()
     {
         var run = await LoadAsync(new CsvLoaderOptions<FragileRecord>(), Good(1), Bad(2), Good(3));
 
@@ -61,11 +61,11 @@ public class CsvLoaderErrorPolicyTests
             (error.Kind, error.Message, error.LineNumber, error.ColumnNumber, error.InnerException?.Message)
         );
 
-        // The fields formatted before the failure reach the output when the writer is disposed, as they did
-        // when the engine wrote to the destination directly.
+        // The fields formatted before the failure are withdrawn, so disposing the writer leaves only the
+        // rows that were written whole (#990).
         Assert.Equal
         (
-            (Header + "1,a1,t\r\n2,!a2", 1, 0),
+            (Header + "1,a1,t\r\n", 1, 0),
             (run.Output, run.Sut.CurrentItemCount, run.Sut.CurrentErrorItemCount)
         );
     }
@@ -439,11 +439,43 @@ public class CsvLoaderErrorPolicyTests
 
         _ = await Assert.ThrowsAsync<CsvDataException>(() => sut.LoadAsync(new[] { Good(1), Bad(2) }.ToAsyncEnumerable()));
 
-        // Read before the StreamWriter is disposed: the loader itself flushed it.
+        // Read before the StreamWriter is disposed: the loader itself flushed it, without the failed
+        // record's partial row (#990).
         Assert.Equal
         (
-            Header + "1,a1,t\r\n2,!a2",
+            Header + "1,a1,t\r\n",
             Utf8NoBom.GetString(stream.ToArray())
+        );
+    }
+
+
+
+    [Fact]
+    public async Task An_aborted_load_leaves_no_partial_row_in_a_caller_owned_writer()
+    {
+        // The record's second member throws while its row is being formatted, after the first member has
+        // been written into the row buffer (#990).
+        using var stream = new MemoryStream();
+        using var writer = new StreamWriter(stream, Utf8NoBom, 1024, leaveOpen: true);
+        var sut = new CsvLoader<SecondColumnRecord>(writer, new CsvLoaderOptions<SecondColumnRecord>());
+
+        var exception = await Assert.ThrowsAsync<CsvDataException>
+        (
+            () => sut.LoadAsync
+            (
+                new[]
+                {
+                    new SecondColumnRecord { A = "a1", B = "b" },
+                    new SecondColumnRecord { A = "a2", B = "!" },
+                    new SecondColumnRecord { A = "a3", B = "b" },
+                }.ToAsyncEnumerable()
+            )
+        );
+
+        Assert.Equal
+        (
+            (CsvDataErrorKind.Write, 3, 2, "A,B\r\na1,b\r\n", 1),
+            (exception.Kind, exception.LineNumber, exception.ColumnNumber, Utf8NoBom.GetString(stream.ToArray()), sut.CurrentItemCount)
         );
     }
 
@@ -564,6 +596,26 @@ public class CsvLoaderErrorPolicyTests
         public string Tail => Name.StartsWith("!", StringComparison.Ordinal)
             ? throw new InvalidOperationException("bad " + Id)
             : "t";
+    }
+
+
+
+    /// <summary>
+    /// A record whose second column, <see cref="B"/>, throws while it is written when its value is <c>!</c>,
+    /// after <see cref="A"/> has already been formatted.
+    /// </summary>
+    [ExcludeFromCodeCoverage]
+    public sealed record SecondColumnRecord
+    {
+        private readonly string _b = string.Empty;
+
+        public string A { get; init; } = string.Empty;
+
+        public string B
+        {
+            get => string.Equals(_b, "!", StringComparison.Ordinal) ? throw new InvalidOperationException("bad B") : _b;
+            init => _b = value;
+        }
     }
 
 
