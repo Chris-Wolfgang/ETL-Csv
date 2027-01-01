@@ -180,6 +180,42 @@ public class CsvExtractorValidationTests
 
 
 
+    [Theory]
+    [InlineData("OrderNumber,Quantity,Notes\nA1,5,ok\nA2,0,bad\n", 1, 3)]
+    [InlineData("# export\n# 2026-12-31\nOrderNumber,Quantity,Notes\nA1,5,ok\nA2,0,bad\n", 3, 5)]
+    [InlineData("OrderNumber,Quantity,Notes\nA1,5,ok\nA2,0,\"two\nlines\"\n", 1, 4)]
+    public async Task An_invalid_record_carries_the_physical_line_it_ends_on_to_the_handler_and_the_exception
+    (
+        string csv,
+        int initialRecordIndex,
+        int expectedLine
+    )
+    {
+        // Rows: a plain file; two preamble lines skipped by InitialRecordIndex (they still count);
+        // a record whose quoted Notes field spans two physical lines (the record ends on the second).
+        CsvInvalidRecord<Order>? captured = null;
+        var sut = new CsvExtractor<Order>
+        (
+            new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)), Encoding.UTF8),
+            new CsvExtractorOptions<Order>
+            {
+                InitialRecordIndex = initialRecordIndex,
+                Validators = new[] { CsvValidator.GreaterThan<Order>(o => o.Quantity, 0, "Quantity") },
+                InvalidRecordHandler = invalid => captured = invalid,
+            }
+        );
+
+        var ex = await Assert.ThrowsAsync<CsvValidationException>(async () => await ReadAllAsync(sut));
+
+        Assert.Equal
+        (
+            (expectedLine, expectedLine),
+            (captured!.LineNumber, ex.LineNumber)
+        );
+    }
+
+
+
     public record Order
     {
         public string OrderNumber { get; set; } = string.Empty;
