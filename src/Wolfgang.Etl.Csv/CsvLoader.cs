@@ -210,7 +210,15 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private string _delimiter = ",";
 
     /// <summary>Gets or sets the field delimiter. Default is <c>","</c>.</summary>
-    public string Delimiter { get => _delimiter; [Obsolete("Configure Delimiter through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _delimiter = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string Delimiter
+    {
+        get => _delimiter;
+        [Obsolete("Configure Delimiter through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _delimiter = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("Delimiter must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
@@ -262,7 +270,15 @@ public sealed class CsvLoader<[DynamicallyAccessedMembers(DynamicallyAccessedMem
     private string _newLine = "\r\n";
 
     /// <summary>Gets or sets the line terminator written between records.</summary>
-    public string NewLine { get => _newLine; [Obsolete("Configure NewLine through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")] set => _newLine = value; }
+    /// <exception cref="ArgumentException">The value set is <see langword="null"/> or empty.</exception>
+    public string NewLine
+    {
+        get => _newLine;
+        [Obsolete("Configure NewLine through CsvLoaderOptions<TRecord> passed to the constructor instead. This setter will be removed in a future release.")]
+        set => _newLine = string.IsNullOrEmpty(value)
+            ? throw new ArgumentException("NewLine must not be null or empty.", nameof(value))
+            : value;
+    }
 
 
 
