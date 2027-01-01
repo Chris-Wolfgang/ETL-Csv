@@ -10,13 +10,14 @@ The model in one paragraph: **PR checks run on `pull_request`, so a PR is built 
 
 ### 1. PR Checks Run in an Unprivileged Context
 
-**Mechanism**: `pull_request` trigger (plus `push` to `main`)
+**Mechanism**: `pull_request` trigger for PRs into `main` and `develop` (plus `push` to `main`)
 
 ```yaml
 on:
   pull_request:
     branches:
       - main
+      - develop
   push:
     branches:
       - main
