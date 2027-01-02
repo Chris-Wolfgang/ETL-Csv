@@ -17,8 +17,8 @@ namespace Wolfgang.Etl.Csv.Tests.Unit;
 ///
 /// - <c>tr-TR</c> (Turkish I/i casing) — distinguishes between dotted-i and
 ///   dotless-I; <c>"FIRST".ToLower()</c> in tr-TR is <c>"fırst"</c>, not
-///   <c>"first"</c>. Catches case-insensitive column-name matches that rely
-///   on culture-sensitive lower().
+///   <c>"first"</c>. Catches column-name binding and value handling that
+///   rely on culture-sensitive casing.
 /// - <c>de-DE</c> (decimal comma) — <c>1234.56.ToString()</c> in de-DE is
 ///   <c>"1234,56"</c>, breaking pipelines that round-trip numbers through
 ///   strings without an explicit culture.
@@ -71,14 +71,14 @@ public class CsvCultureInvarianceTests
 
 
     [Fact]
-    public async Task ExtractAsync_when_culture_is_tr_TR_matches_columns_case_insensitively_without_locale_skew()
+    public async Task ExtractAsync_when_culture_is_tr_TR_binds_attribute_named_headers_and_keeps_capital_I_values()
     {
         // Every AttributedPersonRecord column is bound by an explicit lowercase
         // [CsvColumn(Name=...)], so this pins that attribute-named headers still bind
         // (and capital-I values round-trip) when the current culture is tr-TR, whose
-        // dotted/dotless I rules break culture-sensitive casing. It does not exercise
-        // CsvHelper's default (unattributed) header matching against a property name
-        // containing a capital I; the fixture has no such property.
+        // dotted/dotless I rules break culture-sensitive casing. Header names match
+        // ordinally and case-sensitively, and the library offers no case-insensitive
+        // header matching, so there is no case-insensitive match to exercise here.
         var csv = "first_name,last_name,age\r\nIlhan,Yilmaz,30\r\n";
         var results = await RunUnderCulture("tr-TR", async () =>
         {
@@ -212,7 +212,7 @@ public class CsvCultureInvarianceTests
     {
         var results = await RunUnderCulture
         (
-            "en-US",
+            CultureInfo.InvariantCulture.Name,
             () => ExtractPricesAsync("Name,Price\r\nWidget,\"9,99\"\r\n", new CultureInfo("de-DE"))
         );
 

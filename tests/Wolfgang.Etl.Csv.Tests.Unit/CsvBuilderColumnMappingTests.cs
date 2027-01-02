@@ -349,10 +349,12 @@ public sealed class CsvBuilderColumnMappingTests : IDisposable
             .Create()
             .From(People())
             .CsvLoader(writer)
-            .Column(p => p.Age, index: 0)
-            .Column(p => p.FirstName, index: 0);
+            .Column(p => p.FirstName, index: 0)
+            .Column(p => p.FirstName, index: 1);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.RunAsync());
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => builder.RunAsync());
+
+        Assert.Contains("Duplicate column map for property 'FirstName'", ex.Message, StringComparison.Ordinal);
     }
 
 
