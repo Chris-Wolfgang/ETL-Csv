@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -413,7 +413,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     {
         using var source = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes("FirstName,LastName,Age\r\nAlice,Smith,30\r\n")));
 
-        var builder = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
         IEtlPipeline<PersonRecord> narrowed = builder.Through(FilterAdults);
 
         Assert.False(narrowed is ICsvExtractorBuilder<PersonRecord>);
@@ -464,7 +466,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     {
         using var source = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes("FirstName,LastName,Age\r\nAlice,Smith,30\r\n")));
 
-        var builder = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
         _ = builder.Through(FilterAdults);
 
         Assert.Throws<InvalidOperationException>(() => builder.Delimiter(";"));
@@ -498,7 +502,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     {
         using var source = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes("FirstName,LastName,Age\r\nAlice,Smith,30\r\n")));
 
-        var builder = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
         _ = builder.Through(FilterAdults);
 
         var ex = Assert.Throws<InvalidOperationException>(() => builder.Delimiter(";"));
@@ -516,7 +522,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     {
         using var source = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes("FirstName,LastName,Age\r\nAlice,Smith,30\r\n")));
 
-        var builder = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
         _ = builder.Through(FilterAdults);
 
         Assert.Throws<InvalidOperationException>(() => builder.Encoding(Encoding.UTF8));
@@ -534,7 +542,11 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
         File.WriteAllText(source, "FirstName,LastName,Age\r\nZoë,Smith,30\r\n", new UnicodeEncoding(bigEndian: false, byteOrderMark: true));
 
         var rows = new List<PersonRecord>();
-        await foreach (var row in EtlPipeline.Create().CsvExtractor<PersonRecord>(source).AsAsyncEnumerable())
+        var pipeline = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .AsAsyncEnumerable();
+        await foreach (var row in pipeline)
         {
             rows.Add(row);
         }
@@ -622,7 +634,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     public void CsvLoader_terminators_reject_null_arguments()
     {
         var source = WriteTempFile("guard.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
-        var pipeline = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var pipeline = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
 
         using var writer = new StreamWriter(new MemoryStream(), Utf8NoBom);
         var loader = new CsvLoader<PersonRecord>
@@ -892,7 +906,11 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
 
         var names = new List<string>();
 
-        await foreach (var person in EtlPipeline.Create().CsvExtractor<PersonRecord>(source).AsAsyncEnumerable())
+        var pipeline = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .AsAsyncEnumerable();
+        await foreach (var person in pipeline)
         {
             names.Add(person.FirstName);
         }
@@ -948,7 +966,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
     public void Extractor_setters_reject_null_arguments()
     {
         var source = WriteTempFile("xguard.csv", "FirstName,LastName,Age\r\nAlice,Smith,30\r\n");
-        var builder = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var builder = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
 
         Assert.Throws<ArgumentNullException>(() => builder.Delimiter(null!));
         Assert.Throws<ArgumentNullException>(() => builder.Encoding(null!));

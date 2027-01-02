@@ -49,9 +49,10 @@ public class CsvResumeRowCountTests
     private static async Task<(List<string> Names, int Consumed)> RunAsync(int skipItemCount, string? stopAfter = null)
     {
         var dropped = 0;
+        using var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(Csv)), Encoding.UTF8);
         var extractor = new CsvExtractor<PersonRecord>
         (
-            new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(Csv)), Encoding.UTF8),
+            reader,
             new CsvExtractorOptions<PersonRecord>
             {
                 SkipItemCount = skipItemCount,
