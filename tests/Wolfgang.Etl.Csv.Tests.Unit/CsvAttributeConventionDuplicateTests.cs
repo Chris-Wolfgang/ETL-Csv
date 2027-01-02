@@ -132,11 +132,10 @@ public sealed class CsvAttributeConventionDuplicateTests
     {
         var item = new NoCollision { Id = 7, Name = "seven" };
 
-        Assert.Equal
-        (
-            item,
-            await CsvParityIo.RoundTripAsync(item)
-        );
+        var actual = await CsvParityIo.RoundTripAsync(item);
+
+        Assert.Equal(item.Id, actual.Id);
+        Assert.Equal(item.Name, actual.Name);
     }
 
 
