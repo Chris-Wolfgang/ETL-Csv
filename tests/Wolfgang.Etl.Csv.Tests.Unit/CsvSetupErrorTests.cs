@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Wolfgang.Etl.Abstractions;
 using Xunit;
@@ -203,23 +202,31 @@ public sealed class CsvSetupErrorTests
 
 
     [Fact]
-    public async Task A_discriminator_mapping_set_directly_wraps_the_collection_type_failure_as_it_wraps_every_layout_failure()
+    public async Task A_discriminator_mapping_set_directly_throws_the_collection_type_failure_as_the_builder_and_the_options_do()
     {
+        // #1015: the direct Mapping used to wrap the layout's exception in TargetInvocationException.
         var discriminator = new CsvDiscriminator<IRow>
         {
             ColumnName = "X",
             Mapping = new Dictionary<string, Type>(StringComparer.Ordinal) { ["a"] = typeof(AttributedRows) },
         };
 
-        var exception = await Assert.ThrowsAsync<TargetInvocationException>
+        var direct = await Assert.ThrowsAnyAsync<Exception>
         (
             () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<IRow> { Discriminator = discriminator })
+        );
+        var builder = Assert.ThrowsAny<Exception>(() => new CsvDiscriminatorBuilder<IRow>("X").Map<AttributedRows>("a"));
+        var options = await Assert.ThrowsAnyAsync<Exception>
+        (
+            () => CsvParityIo.ReadAsync(Csv, new CsvExtractorOptions<AttributedRows>())
         );
 
         Assert.Equal
         (
-            (typeof(InvalidOperationException), AttributedRowsMessage),
-            (exception.InnerException?.GetType(), exception.InnerException?.Message)
+            new[] { (typeof(InvalidOperationException), AttributedRowsMessage) },
+            new[] { direct, builder, options }
+                .Select(e => (e.GetType(), e.Message))
+                .Distinct()
         );
     }
 

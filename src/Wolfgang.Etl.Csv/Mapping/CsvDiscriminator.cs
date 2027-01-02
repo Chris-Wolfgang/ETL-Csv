@@ -33,7 +33,7 @@ public sealed class CsvDiscriminator<TBase>
     public string? ColumnName { get; init; }
 
 
-    /// <summary>Maps each discriminator value to the concrete record type. Every value type must derive from / implement <typeparamref name="TBase"/>; when the dictionary is set directly (not through <see cref="CsvDiscriminatorBuilder{TBase}"/>), a type that does not is reported as an <see cref="InvalidOperationException"/> at the start of the first extract or load, not at initialization.</summary>
+    /// <summary>Maps each discriminator value to the concrete record type. Every value type must derive from / implement <typeparamref name="TBase"/>; when the dictionary is set directly (not through <see cref="CsvDiscriminatorBuilder{TBase}"/>), a type that does not is reported as an <see cref="InvalidOperationException"/> at the start of the first extract or load, not at initialization. A mapped type whose column layout is invalid (for example one that carries <see cref="CsvColumnAttribute"/> attributes but implements <see cref="System.Collections.IEnumerable"/>, or whose properties bind the same index or column name) is reported at the same point, with the same exception <see cref="CsvDiscriminatorBuilder{TBase}.Map{T}"/> throws for it.</summary>
     public IReadOnlyDictionary<string, Type> Mapping { get; init; } = new Dictionary<string, Type>();
 
 
@@ -108,19 +108,10 @@ public sealed class CsvDiscriminator<TBase>
                 ? maps
                 : null;
 
-            CsvRecordBinding? binding;
-            try
-            {
-                binding = columns is { Count: > 0 }
-                    ? CsvRecordBindings.FromColumnMaps(type, columns)
-                    : CsvRecordBindings.FromAttributes(type);
-            }
-            catch (Exception ex)
-            {
-                // This path used to reach the layout through a reflective generic call, which wrapped a
-                // rejected layout in TargetInvocationException; callers see the same exception as before.
-                throw new System.Reflection.TargetInvocationException(ex);
-            }
+            // A rejected layout throws the same exception here as CsvDiscriminatorBuilder.Map throws for it.
+            var binding = columns is { Count: > 0 }
+                ? CsvRecordBindings.FromColumnMaps(type, columns)
+                : CsvRecordBindings.FromAttributes(type);
 
             bindings.Add(new KeyValuePair<Type, CsvRecordBinding?>(type, binding));
         }
