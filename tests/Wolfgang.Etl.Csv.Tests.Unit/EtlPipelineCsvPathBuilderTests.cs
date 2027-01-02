@@ -47,8 +47,7 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
             .CsvExtractor<PersonRecord>(source)
             .AsAsyncEnumerable();
 
-        File.Delete(source);
-        Assert.False(File.Exists(source));
+        FileHandleAssert.Released(source);
     }
 
 
@@ -70,8 +69,7 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
         );
 #pragma warning restore VSTHRD003
 
-        File.Delete(source);
-        Assert.False(File.Exists(source));
+        FileHandleAssert.Released(source);
     }
 
 
@@ -93,8 +91,7 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
                 .RunAsync(null, cts.Token)
         );
 
-        File.Delete(source);
-        Assert.False(File.Exists(source));
+        FileHandleAssert.Released(source);
         Assert.False(File.Exists(target));
         Assert.Empty(Directory.GetFiles(_tempDir, "*.tmp"));
     }
