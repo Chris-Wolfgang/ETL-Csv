@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -534,6 +535,10 @@ public class CsvAttributeMappingTests
             new CsvLoaderOptions<DateRecord>
             {
                 LeaveOpen = true,
+                // The invariant culture's default DateTime text is "04/12/1995 00:00:00", so the
+                // exact row below is written only when the property's Format is applied. Under a
+                // culture whose default is ISO (sv-SE) a substring check would pass without it.
+                Culture = CultureInfo.InvariantCulture,
             }
         );
 
@@ -549,6 +554,6 @@ public class CsvAttributeMappingTests
         using var reader = new StreamReader(stream, Encoding.UTF8);
         var text = await reader.ReadToEndAsync();
 
-        Assert.Contains("1995-04-12", text, StringComparison.Ordinal);
+        Assert.Equal("name,dob\r\nAlice,1995-04-12\r\n", text);
     }
 }
