@@ -346,12 +346,9 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
             .CsvLoader(target)
             .RunAsync();
 
-        // A locked file would throw IOException here.
-        File.Delete(source);
-        File.Delete(target);
-
-        Assert.False(File.Exists(source));
-        Assert.False(File.Exists(target));
+        // A handle still open would throw IOException here, on every platform.
+        FileHandleAssert.Released(source);
+        FileHandleAssert.Released(target);
     }
 
 
@@ -395,8 +392,7 @@ public sealed class EtlPipelineCsvExtensionsTests : IDisposable
 #pragma warning restore VSTHRD003
 
         // The reader must have been disposed even though the pipeline threw.
-        File.Delete(source);
-        Assert.False(File.Exists(source));
+        FileHandleAssert.Released(source);
     }
 
 
