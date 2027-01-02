@@ -273,9 +273,12 @@ jobs:
             }
           }
 
-      - name: Generate versions.json for every version
-        # Writes a versions.json (consumed by the version-switcher dropdown) into
-        # each version's output directory.  All URLs are rooted under versions/.
+      - name: Generate the root versions.json
+        # Writes versions.json at the site root, where the version picker
+        # (docfx_project/public/version-picker.js) reads it. All URLs are rooted
+        # under versions/. A tag is listed when its docs were built in this run
+        # or its versions/<tag>/ folder is already on gh-pages (keep_files keeps
+        # those folders, so a tag whose rebuild failed still has live docs).
         shell: pwsh
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -314,21 +317,31 @@ jobs:
             Get-ChildItem -Path $versionsDir -Directory | Select-Object -ExpandProperty Name
           } else { @() }
 
+          # Folders already published (same probe as docfx.yaml). No gh-pages branch
+          # yet, or a failed fetch, leaves the set empty: only built tags are listed.
+          git fetch --no-tags --depth=1 origin gh-pages 2>&1 | Out-Host
+          $deployedTags = @()
+          if ($LASTEXITCODE -eq 0) {
+            $deployedTags = @(git ls-tree -d --name-only FETCH_HEAD versions/ 2>$null | ForEach-Object { Split-Path $_ -Leaf })
+          }
+          else {
+            Write-Host "::warning::Could not fetch gh-pages; versions.json lists only the versions built in this run."
+          }
+          $global:LASTEXITCODE = 0
+
           [array]$versions = @([PSCustomObject]@{ version = 'latest'; url = "${base}versions/latest/" })
           foreach ($t in $orderedTags) {
-            if ($builtTags -contains $t) {
+            if ($builtTags -contains $t -or $deployedTags -contains $t) {
               $versions += [PSCustomObject]@{ version = $t; url = "${base}versions/$t/" }
             } else {
-              Write-Host "::notice::Skipping versions.json entry for $t — no built docs under versions/$t/"
+              Write-Host "::notice::Skipping versions.json entry for $t — no docs under versions/$t/ built in this run or on gh-pages"
             }
           }
 
           $versionsJson = ConvertTo-Json -InputObject $versions -Depth 3
 
-          Get-ChildItem -Path (Join-Path $outDir 'versions') -Directory | ForEach-Object {
-            $versionsJson | Set-Content -Path (Join-Path $_.FullName 'versions.json') -Encoding utf8NoBOM
-            Write-Host "Wrote versions.json to $($_.Name)/"
-          }
+          $versionsJson | Set-Content -Path (Join-Path $outDir 'versions.json') -Encoding utf8NoBOM
+          Write-Host "Wrote versions.json to the site root"
 
           Write-Host "Generated versions.json with $($versions.Count) entries: $($versions | ForEach-Object { $_.version })"
 
