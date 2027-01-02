@@ -222,7 +222,11 @@ internal sealed class CsvRecordBinder
         {
             var converter = CsvValueConverter.For(type);
             var culture = _source.Culture;
-            return () => Convert(converter, _source.GetField(0), culture, format: null, StringTypeName);
+            var typeName = type.Name;
+
+            // CsvHelper named String here whatever the record type; the library names the type the field
+            // failed to convert to (#1019).
+            return () => Convert(converter, _source.GetField(0), culture, format: null, typeName);
         }
 
         if (type == typeof(object))
