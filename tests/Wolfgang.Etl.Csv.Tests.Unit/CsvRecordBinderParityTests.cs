@@ -121,6 +121,9 @@ public class CsvRecordBinderParityTests
     // mistake the library throws as InvalidOperationException where CsvHelper's ConfigurationException was
     // reported as a CsvDataException. Everything else the scenario logs must still match.
     //
+    // The intended difference (#1019): a primitive record type whose field does not convert names its own
+    // type (Int32) in the message, where CsvHelper named String.
+    //
     // The intended difference (#984): a discriminator type with no layout of its own binds with its own
     // convention layout, where CsvHelper bound it with its base type's layout, dropping its own columns or
     // failing to construct it.
@@ -147,6 +150,10 @@ public class CsvRecordBinderParityTests
                 "reading exception: 4|1|kind|d|CsvDataException Other 'The record could not be read. (line 4, column 1, 'kind')' line 4 column 1 'kind' raw 'd,2,x\n' inner null\nfailure: CsvDataException Other 'The record could not be read. (line 4, column 1, 'kind')' line 4 column 1 'kind' raw 'd,2,x\n' inner null\n",
                 "record: Derived{Extra='x', Id=2}\n"
             ),
+        },
+        ["primitive record"] = new[]
+        {
+            ("could not be converted to String.", "could not be converted to Int32."),
         },
         ["string record"] = new[]
         {
@@ -364,7 +371,7 @@ public class CsvRecordBinderParityTests
 
         Assert.Equal
         (
-            (CsvDataErrorKind.Conversion, "The value '' could not be converted to String."),
+            (CsvDataErrorKind.Conversion, "The value '' could not be converted to Int32."),
             (failure.Kind, failure.Detail)
         );
     }
