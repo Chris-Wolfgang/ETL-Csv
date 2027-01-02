@@ -111,7 +111,7 @@
     <!-- Literal year range, never a build-date year: a DateTime.UtcNow-derived value changes the
          package metadata with the build date and defeats docs/reproducible-build-verification.md.
          Bump the end year in the first release PR of each year. -->
-    <Copyright>Copyright (c) 2026 Chris Wolfgang</Copyright>
+    <Copyright>Copyright (c) 2026-2027 Chris Wolfgang</Copyright>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
