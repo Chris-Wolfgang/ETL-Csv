@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Wolfgang.Etl.Csv;
 using Wolfgang.Etl.Csv.Examples.ResumableExtraction;
 
