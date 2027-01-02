@@ -113,7 +113,7 @@ internal static class CsvBindingBuilder
             ApplyAttributes(binding, membersByKey, property);
         }
 
-        ValidateNoDuplicateAttributes(type, properties);
+        ValidateNoDuplicateAttributes(type, properties, binding);
 
         return binding;
     }
@@ -453,8 +453,11 @@ internal static class CsvBindingBuilder
 
 
     // The attribute path's counterpart of FindDuplicateColumn: two [CsvColumn] properties bound to the
-    // same index (or, when header-bound, the same name) would silently read the same field.
-    private static void ValidateNoDuplicateAttributes(Type type, PropertyInfo[] properties)
+    // same index (or, when header-bound, the same name) would silently read the same field. The members
+    // the attributes leave to the convention count too (#989): one bound by its property name must not
+    // share a [CsvColumn] name, and its position (its column when the file has no header) must not be a
+    // [CsvColumn] index.
+    private static void ValidateNoDuplicateAttributes(Type type, PropertyInfo[] properties, CsvRecordBinding binding)
     {
         var seenIndices = new Dictionary<int, string>();
         var seenNames = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -495,6 +498,39 @@ internal static class CsvBindingBuilder
                 }
 
                 seenNames.Add(name, property.Name);
+            }
+        }
+
+        ValidateNoConventionDuplicates(type, binding, seenIndices, seenNames);
+    }
+
+
+
+    // The members left to the convention against the [CsvColumn] indexes and names (#989).
+    private static void ValidateNoConventionDuplicates
+    (
+        Type type,
+        CsvRecordBinding binding,
+        Dictionary<int, string> seenIndices,
+        Dictionary<string, string> seenNames
+    )
+    {
+        foreach (var member in binding.Members.Where(m => !m.Ignore && !m.IsIndexSet && !m.IsNameSet))
+        {
+            if (seenNames.TryGetValue(member.Name, out var firstByName))
+            {
+                throw new InvalidOperationException
+                (
+                    $"Duplicate column name '{member.Name}' on property '{member.Property.Name}' of type '{type.FullName}' (already bound by [CsvColumn] on '{firstByName}')."
+                );
+            }
+
+            if (seenIndices.TryGetValue(member.Index, out var firstByIndex))
+            {
+                throw new InvalidOperationException
+                (
+                    $"Duplicate column index {member.Index} on property '{member.Property.Name}' of type '{type.FullName}' (its position by convention; already bound by [CsvColumn] on '{firstByIndex}')."
+                );
             }
         }
     }
