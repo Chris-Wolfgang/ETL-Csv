@@ -75,11 +75,10 @@ public class CsvBindingBuilderTests
     [MemberData(nameof(ConventionTypes))]
     public void The_flattened_layout_matches_the_header_CsvHelper_writes(Type type, bool hasHeaderRecord)
     {
-        _ = hasHeaderRecord;
-        var expected = WriteHeader(type);
+        var expected = WriteHeader(type, hasHeaderRecord);
 
         var actual = CsvBindingBuilder
-            .Convention(type, hasHeaderRecord: true)
+            .Convention(type, hasHeaderRecord)
             .Flatten()
             .Where(m => m.Member.CanWrite)
             .Select(m => m.Member.Name)
@@ -395,10 +394,10 @@ public class CsvBindingBuilderTests
 
 
 
-    private static List<string> WriteHeader(Type type)
+    private static List<string> WriteHeader(Type type, bool hasHeaderRecord)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using (var csv = new CsvWriter(writer, new CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n" }))
+        using (var csv = new CsvWriter(writer, new CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n", HasHeaderRecord = hasHeaderRecord }))
         {
             csv.WriteHeader(type);
         }

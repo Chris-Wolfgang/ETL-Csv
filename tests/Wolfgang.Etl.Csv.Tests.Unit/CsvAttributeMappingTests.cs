@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -231,33 +232,54 @@ public class CsvAttributeMappingTests
 
 
 
+    // The attributes point every property at a different column from the ColumnMaps below, so the
+    // values read show which of the two the extractor bound by.
+    [ExcludeFromCodeCoverage]
+    public sealed record AttributedPriceRecord
+    {
+        [CsvColumn(Index = 0)]
+        public string ProductNumber { get; set; } = string.Empty;
+
+        [CsvColumn(Index = 1)]
+        public decimal RetailPrice { get; set; }
+
+        [CsvColumn(Index = 3)]
+        public decimal MSRP { get; set; }
+    }
+
+
+
     [Fact]
     public async Task ExtractAsync_when_runtime_ColumnMaps_set_binds_by_index_and_overrides_attributes()
     {
-        // Layout: garbage,garbage,ProductNumber,garbage,RetailPrice,garbage,MSRP
-        var csv = "x,y,P-12345,z,9.99,q,14.50\r\nx,y,P-67890,z,4.50,q,7.75\r\n";
-        var sut = new CsvExtractor<PriceRecord>(Reader(csv))
+        // Columns 0, 1 and 3 are where the attributes point; 2, 4 and 6 are where the ColumnMaps point.
+        var csv = "x,1.00,P-12345,2.00,9.99,3.00,14.50\r\nx,1.00,P-67890,2.00,4.50,3.00,7.75\r\n";
+        var sut = new CsvExtractor<AttributedPriceRecord>(Reader(csv))
         {
             HasHeaderRecord = false,
             ColumnMaps = new[]
             {
-                new CsvColumnMap(nameof(PriceRecord.ProductNumber)) { Index = 2 },
-                new CsvColumnMap(nameof(PriceRecord.RetailPrice))   { Index = 4 },
-                new CsvColumnMap(nameof(PriceRecord.MSRP))          { Index = 6 },
+                new CsvColumnMap(nameof(AttributedPriceRecord.ProductNumber)) { Index = 2 },
+                new CsvColumnMap(nameof(AttributedPriceRecord.RetailPrice))   { Index = 4 },
+                new CsvColumnMap(nameof(AttributedPriceRecord.MSRP))          { Index = 6 },
             },
         };
 
-        var results = new List<PriceRecord>();
+        var results = new List<AttributedPriceRecord>();
         await foreach (var item in sut.ExtractAsync())
         {
             results.Add(item);
         }
 
-        Assert.Equal(2, results.Count);
-        Assert.Equal("P-12345", results[0].ProductNumber);
-        Assert.Equal(9.99m, results[0].RetailPrice);
-        Assert.Equal(14.50m, results[0].MSRP);
-        Assert.Equal("P-67890", results[1].ProductNumber);
+        Assert.Equal
+        (
+            new[]
+            {
+                new AttributedPriceRecord { ProductNumber = "P-12345", RetailPrice = 9.99m, MSRP = 14.50m },
+                new AttributedPriceRecord { ProductNumber = "P-67890", RetailPrice = 4.50m, MSRP = 7.75m },
+            },
+            results
+        );
     }
 
 
