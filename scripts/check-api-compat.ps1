@@ -10,10 +10,12 @@
     against both. Any breaking change (removed type, removed member,
     signature change, etc.) is reported with a non-zero exit code.
 
-    Designed to run pre-release as a guard against accidental API breakage.
-    SemVer policy: PATCH/MINOR releases must NOT break ABI; MAJOR releases
-    may, but the diff should still be reviewed and called out in the
-    migration guide (docs/migration/).
+    An optional manual run of the check that package validation
+    (EnablePackageValidation in the csproj) enforces on every pack; use it to
+    list every break before writing CompatibilitySuppressions.xml entries and
+    the changelog fragment. Policy (docs/abi-stability.md): PATCH never breaks
+    ABI; before 1.0 a MINOR may, recorded as a breaking change; from 1.0 only
+    a MAJOR may, with a migration guide (docs/migration/).
 
 .PARAMETER BaselineVersion
     The published Wolfgang.Etl.Csv version to diff against. Defaults to
