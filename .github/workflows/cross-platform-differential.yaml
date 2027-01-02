@@ -1,9 +1,10 @@
 # Cross-platform / multi-arch differential (#72). Stages 1/2/3 in pr.yaml prove
 # the suite PASSES on Linux/Windows/macOS, but they never diff the results
-# against each other, and ARM64 is untested. This workflow runs the same net10.0
-# test set on linux-x64, linux-arm64, macos-arm64 and windows-x64, reduces each
-# run to a sorted "TestName=Outcome" manifest, and fails if any platform's
-# manifest diverges from the linux-x64 baseline.
+# against each other (Stages 4/5 add linux-arm64 and windows-arm64, also without a
+# diff). This workflow runs the same net10.0 test set on linux-x64, linux-arm64,
+# macos-arm64 and windows-x64, reduces each run to a sorted "TestName=Outcome"
+# manifest, and fails if any platform's manifest diverges from the linux-x64
+# baseline.
 #
 # Divergence-by-design: tests that are legitimately platform-specific must be
 # tagged [Trait("Category","PlatformSpecific")] so they can be excluded here

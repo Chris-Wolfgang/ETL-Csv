@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
 
       # The policy files decide what passes, so a PR must not be able to bring its own:
-      # take them from main (fail closed), the way pr.yaml takes its trusted config.
+      # take them from main (fail closed). (pr.yaml runs the PR's own config; this audit does not.)
       # The Protected Files Guard (protected-files.yaml) lists .github/license-audit/*.json, so a PR that
       # changes them is either configuration-only (merges on review, audited with the
       # OLD policy) or fails the guard until the policy change is split out.
