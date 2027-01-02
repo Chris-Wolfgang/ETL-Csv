@@ -81,6 +81,7 @@
     <File Path="docs/DOCFX-VERSION-PICKER.md" />
     <File Path="docs/license-audit.md" />
     <File Path="docs/README-FORMATTING.md" />
+    <File Path="docs/REPRODUCIBLE-BUILD.md" />
     <File Path="docs/RELEASE-WORKFLOW-SETUP.md" />
     <File Path="docs/reproducible-build-verification.md" />
     <File Path="docs/WORKFLOW_SECURITY.md" />
@@ -89,6 +90,10 @@
   <Folder Name="/.root/docs/adr/">
     <File Path="docs/adr/0000-record-architecture-decisions.md" />
     <File Path="docs/adr/0001-csvhelper-as-internal-parser.md" />
+    <File Path="docs/adr/0002-async-only-io-via-banned-symbols.md" />
+    <File Path="docs/adr/0003-trim-and-native-aot-annotations.md" />
+    <File Path="docs/adr/0004-derive-assemblyversion-from-the-minor.md" />
+    <File Path="docs/adr/0005-reader-writer-and-file-ownership.md" />
     <File Path="docs/adr/index.md" />
     <File Path="docs/adr/README.md" />
     <File Path="docs/adr/TEMPLATE.md" />
@@ -100,6 +105,10 @@
   </Folder>
   <Folder Name="/.root/docs/migration/">
     <File Path="docs/migration/README.md" />
+  </Folder>
+  <Folder Name="/.root/docs/review/">
+    <File Path="docs/review/flows.md" />
+    <File Path="docs/review/ledger-2026-12-31.md" />
   </Folder>
   <Folder Name="/.root/scripts/">
     <File Path="scripts/tfm-parity.ps1" />
