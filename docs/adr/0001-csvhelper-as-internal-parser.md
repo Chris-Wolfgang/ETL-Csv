@@ -1,6 +1,6 @@
 # 0001 — CsvHelper as the internal parser, parser-agnostic public surface
 
-- **Status:** Accepted
+- **Status:** Accepted; partly superseded by [0007](0007-library-owned-binding-csvhelper-confined-to-engine.md) (binding and conversion are now the library's own; CsvHelper class maps and type converters are no longer used)
 - **Date:** 2026-06-20
 - **Decision maker(s):** @Chris-Wolfgang
 

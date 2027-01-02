@@ -9,7 +9,8 @@ namespace Wolfgang.Etl.Csv.Benchmarks;
 
 /// <summary>
 /// Exercises the reader/writer hot paths with a record that contains a
-/// <see cref="DateTime"/> field, isolating CsvHelper's date parse/format path.
+/// <see cref="DateTime"/> field, isolating the library's date parse/format path
+/// (<c>CsvValueConverter</c> in the library's own binder).
 /// </summary>
 [MemoryDiagnoser]
 public class DateTimeBenchmarks

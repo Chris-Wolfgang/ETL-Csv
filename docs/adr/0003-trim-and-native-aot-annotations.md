@@ -1,6 +1,6 @@
 # 0003 — Trim and Native AOT: annotate the entry points, do not claim the library is trim-safe
 
-- **Status:** Accepted
+- **Status:** Accepted; partly superseded by [0007](0007-library-owned-binding-csvhelper-confined-to-engine.md) (the unsafe reflection is now in the library's own binder, not in CsvHelper)
 - **Date:** 2026-11-17
 - **Decision maker(s):** @Chris-Wolfgang
 

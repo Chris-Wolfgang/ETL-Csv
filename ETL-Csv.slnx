@@ -94,6 +94,7 @@
     <File Path="docs/adr/0003-trim-and-native-aot-annotations.md" />
     <File Path="docs/adr/0004-derive-assemblyversion-from-the-minor.md" />
     <File Path="docs/adr/0005-reader-writer-and-file-ownership.md" />
+    <File Path="docs/adr/0007-library-owned-binding-csvhelper-confined-to-engine.md" />
     <File Path="docs/adr/index.md" />
     <File Path="docs/adr/README.md" />
     <File Path="docs/adr/TEMPLATE.md" />
