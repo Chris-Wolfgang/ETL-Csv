@@ -84,7 +84,7 @@ public class CsvRuntimeMapCacheTests
 
     private static async Task<Pair> ExtractAsync(string csv, IReadOnlyList<CsvColumnMap> maps)
     {
-        var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)));
+        using var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv)));
         var extractor = new CsvExtractor<Pair>
         (
             reader,

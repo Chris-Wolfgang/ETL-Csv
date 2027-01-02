@@ -13,9 +13,11 @@ public class CsvOptionsValidationTests
     [InlineData(null)]
     public void CsvExtractor_when_Delimiter_is_null_or_empty_throws_naming_options(string? delimiter)
     {
+        using var reader = NewReader();
+
         var ex = Assert.Throws<ArgumentException>
         (
-            () => new CsvExtractor<PersonRecord>(NewReader(), new CsvExtractorOptions<PersonRecord> { Delimiter = delimiter! })
+            () => new CsvExtractor<PersonRecord>(reader, new CsvExtractorOptions<PersonRecord> { Delimiter = delimiter! })
         );
 
         Assert.Equal("options", ex.ParamName);
@@ -30,12 +32,13 @@ public class CsvOptionsValidationTests
         var discriminator = new CsvDiscriminatorBuilder<PersonRecord>("Kind")
             .Map<PersonRecord>("p")
             .Build();
+        using var reader = NewReader();
 
         var ex = Assert.Throws<ArgumentException>
         (
             () => new CsvExtractor<PersonRecord>
             (
-                NewReader(),
+                reader,
                 new CsvExtractorOptions<PersonRecord> { HasHeaderRecord = false, Discriminator = discriminator }
             )
         );
@@ -51,9 +54,11 @@ public class CsvOptionsValidationTests
     [InlineData(null)]
     public void CsvLoader_when_Delimiter_is_null_or_empty_throws_naming_options(string? delimiter)
     {
+        using var writer = NewWriter();
+
         var ex = Assert.Throws<ArgumentException>
         (
-            () => new CsvLoader<PersonRecord>(NewWriter(), new CsvLoaderOptions<PersonRecord> { Delimiter = delimiter! })
+            () => new CsvLoader<PersonRecord>(writer, new CsvLoaderOptions<PersonRecord> { Delimiter = delimiter! })
         );
 
         Assert.Equal("options", ex.ParamName);
@@ -67,9 +72,11 @@ public class CsvOptionsValidationTests
     [InlineData(null)]
     public void CsvLoader_when_NewLine_is_null_or_empty_throws_naming_options(string? newLine)
     {
+        using var writer = NewWriter();
+
         var ex = Assert.Throws<ArgumentException>
         (
-            () => new CsvLoader<PersonRecord>(NewWriter(), new CsvLoaderOptions<PersonRecord> { NewLine = newLine! })
+            () => new CsvLoader<PersonRecord>(writer, new CsvLoaderOptions<PersonRecord> { NewLine = newLine! })
         );
 
         Assert.Equal("options", ex.ParamName);

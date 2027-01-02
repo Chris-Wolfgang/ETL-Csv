@@ -102,7 +102,9 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
     public async Task A_path_source_pipeline_can_be_enumerated_more_than_once()
     {
         var source = WriteFile("src.csv", Content);
-        var pipeline = EtlPipeline.Create().CsvExtractor<PersonRecord>(source);
+        var pipeline = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source);
 
         var first = await CountAsync(pipeline.AsAsyncEnumerable());
         var second = await CountAsync(pipeline.AsAsyncEnumerable());
@@ -138,7 +140,10 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
     {
         var source = WriteFile("src.csv", Content);
         var target = Path.Combine(_tempDir, "out.csv");
-        var sink = EtlPipeline.Create().CsvExtractor<PersonRecord>(source).CsvLoader(target);
+        var sink = EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target);
 
         await sink.RunAsync();
         var firstOutput = File.ReadAllText(target);
@@ -158,7 +163,11 @@ public sealed class EtlPipelineCsvPathBuilderTests : IDisposable
         var source = WriteFile("src.csv", Content);
         var target = WriteFile("out.csv", "OLD\r\n");
 
-        await EtlPipeline.Create().CsvExtractor<PersonRecord>(source).CsvLoader(target).RunAsync();
+        await EtlPipeline
+            .Create()
+            .CsvExtractor<PersonRecord>(source)
+            .CsvLoader(target)
+            .RunAsync();
 
         Assert.Equal(Content, File.ReadAllText(target));
         Assert.Empty(Directory.GetFiles(_tempDir, "*.tmp"));

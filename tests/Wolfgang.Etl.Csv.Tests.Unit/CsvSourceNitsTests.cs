@@ -201,23 +201,6 @@ public sealed class CsvSourceNitsTests
 
 
     [Fact]
-    public async Task WriteCheckpointAsync_when_the_temp_file_cannot_be_written_rethrows()
-    {
-        // A checkpoint in a folder that does not exist makes the temp-file open fail inside the guarded
-        // write; the cleanup path runs (best effort) and the original exception propagates.
-        var path = Path.Combine(Path.GetTempPath(), "csvchk-missing-" + Guid.NewGuid().ToString("N"), "checkpoint.txt");
-
-        _ = await Assert.ThrowsAsync<DirectoryNotFoundException>
-        (
-            async () => await CsvCheckpointExtensions.WriteCheckpointAsync(path, 7)
-        );
-
-        Assert.False(File.Exists(path));
-    }
-
-
-
-    [Fact]
     public async Task WriteCheckpointAsync_when_the_temp_file_cleanup_also_fails_rethrows_the_original_open_failure()
     {
         // In a folder that does not exist the cleanup's File.Delete fails too (on Windows it throws
@@ -232,6 +215,7 @@ public sealed class CsvSourceNitsTests
 
         Assert.Contains("FileStream", ex.StackTrace, StringComparison.Ordinal);
         Assert.DoesNotContain("File.Delete", ex.StackTrace, StringComparison.Ordinal);
+        Assert.False(File.Exists(path));
     }
 
 

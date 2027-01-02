@@ -7,7 +7,7 @@ using Xunit;
 namespace Wolfgang.Etl.Csv.Tests.Unit;
 
 /// <summary>
-/// The options records inherit the per-stage-kind base records from Wolfgang.Etl.Abstractions 0.24 (ADR-0009),
+/// The options records inherit the per-stage-kind base records that Wolfgang.Etl.Abstractions introduced in 0.24 (ADR-0009),
 /// so the four settings every base stage shares travel through the same record as the CSV settings and are
 /// applied by the base constructor.
 /// </summary>
